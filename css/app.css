@@ -290,3 +290,36 @@ svg.chev{width:20px;height:20px;flex:none}
 .rs-scroll{overflow-x:auto;margin:0 -18px;padding:0 18px;scrollbar-width:thin}
 .rs-scroll .rs-inner{display:inline-flex;flex-direction:column;align-items:center;min-width:100%}
 .rs-scroll.wide .rs-inner{align-items:flex-start}
+
+/* Erinnerungen */
+.first{display:flex;gap:14px;align-items:flex-start;width:100%;text-align:left;background:none;border:0;border-bottom:1px solid var(--line);padding:14px 0;font:inherit;color:var(--ink);cursor:pointer}
+li:last-child>.first{border-bottom:0}
+.first .dotc{flex:none;width:28px;height:28px;border-radius:50%;border:2px dashed var(--line);display:grid;place-items:center;color:#fff}
+.first.on .dotc{background:var(--rose,#d98a8a);border:0}
+.first .dotc svg{width:16px;height:16px}
+.first .body{display:flex;flex-direction:column;gap:3px;min-width:0}
+.first .title{font-weight:700;line-height:1.35}
+.first .meta{font-size:13.5px;color:var(--muted)}
+.letter{display:block;width:100%;text-align:left;border:0;font:inherit;color:var(--ink);cursor:pointer}
+.lt{font-family:var(--serif,Fraunces,serif);font-size:18px;line-height:1.45;margin:0;white-space:pre-wrap}
+.bookcover{text-align:center;padding:26px 10px 10px}
+.bookcover h2{font-family:var(--serif,Fraunces,serif);font-size:30px;margin:4px 0}
+.timeline{list-style:none;margin:18px 0;padding:0 0 0 22px;border-left:2px solid var(--line)}
+.timeline li{position:relative;margin:0 0 22px;break-inside:avoid}
+.timeline li::before{content:"";position:absolute;left:-30px;top:4px;width:14px;height:14px;border-radius:50%;background:var(--accent);border:3px solid var(--bg)}
+.timeline li.tl-letter::before{background:var(--rose-ink)}
+.timeline .when{display:block;font-size:12.5px;font-weight:800;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;margin-bottom:3px}
+.timeline p{margin:4px 0 0}
+/* Gelüste */
+.crave{align-items:center}
+.crave .rank{width:28px;text-align:center;font-weight:800;color:var(--muted)}
+.crave .bar{height:6px;border-radius:6px;background:var(--surface-2);margin-top:6px;overflow:hidden}
+.crave .bar span{display:block;height:100%;background:var(--sun-ink);border-radius:6px;opacity:.6}
+.crave .num{min-width:22px;text-align:center;font-size:18px}
+.cntbtn{border:1.5px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;min-width:40px;height:40px;font:800 15px var(--sans);cursor:pointer}
+.cntbtn.plus{background:var(--sun-soft);color:var(--sun-ink);border-color:transparent;min-width:48px}
+@media print{
+  nav.tabs,.top,.no-print,.toast,h1{display:none!important}
+  body{background:#fff;color:#000}
+  .timeline li::before{border-color:#fff}
+}

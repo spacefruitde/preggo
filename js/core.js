@@ -10,7 +10,10 @@ const DEFAULT = {
   bingo: { marked: [], custom: [], counts: {}, tally: {} },
   names: { turn: 'sie', votes: { sie: {}, partner: {} }, custom: [], filter: 'alle' },
   contractions: [],
-  foodRecent: []
+  foodRecent: [],
+  moments: { firsts: {}, customFirsts: [], letters: [] },
+  bucket: [],
+  cravings: []
 };
 
 function migrate() {

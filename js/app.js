@@ -6,6 +6,7 @@ import { TASKS, MILESTONES } from './data/tasks.js';
 import { FOODS, RULES, CATS, EATEN, FOOD_SOURCES } from './data/foods.js';
 import { NORMAL, BINGO, NAMES, BAG, CONTACT_ROLES, GUIDE, GUIDE_SOURCES } from './data/extras.js';
 import { MYTHS, WORRIES } from './data/myths.js';
+import { FIRSTS, BUCKET_IDEAS, CRAVING_IDEAS } from './data/moments.js';
 
 const app = $('#app');
 const ui = { planTab: 'aufgaben', foodQ: '', foodCat: null, setupMethod: null, timerTick: null };
@@ -24,10 +25,13 @@ const routes = {
   wehen: () => viewTimer(),
   geld: () => viewGuide(),
   wissen: a => viewWissen(a),
+  momente: a => viewMoments(a),
+  bucket: () => viewBucket(),
+  gelueste: () => viewCravings(),
   einstellungen: () => viewSettings(),
   setup: () => viewSetup()
 };
-const TAB_OF = { heute: 'heute', woche: 'woche', planen: 'planen', essen: 'essen', mehr: 'mehr', normal: 'mehr', bingo: 'mehr', namen: 'mehr', tasche: 'mehr', wehen: 'mehr', geld: 'mehr', wissen: 'mehr', einstellungen: 'mehr' };
+const TAB_OF = { heute: 'heute', woche: 'woche', planen: 'planen', essen: 'essen', mehr: 'mehr', normal: 'mehr', bingo: 'mehr', namen: 'mehr', tasche: 'mehr', wehen: 'mehr', geld: 'mehr', wissen: 'mehr', momente: 'mehr', bucket: 'mehr', gelueste: 'mehr', einstellungen: 'mehr' };
 
 function route() {
   const [name, arg] = location.hash.replace(/^#\/?/, '').split('/');
@@ -170,7 +174,8 @@ function viewToday() {
     <div class="tiles">
       <a class="tile" href="#/essen"><div class="ic">${icon('food')}</div><b>Darf ich das essen?</b><span>Antwort in einem Satz</span></a>
       <a class="tile sage" href="#/normal"><div class="ic">${icon('q')}</div><b>Ist das normal?</b><span>Beschwerden ruhig einordnen</span></a>
-    </div>`;
+    </div>
+    ${state.moments.letters.some(l => l.w === p.w) ? '' : `<a class="card rose cardlink" href="#/momente/briefe"><span class="chev">${icon('next')}</span><div class="sec"><div class="ic">${icon('heart')}</div><div><p class="eyebrow">Brief der Woche</p><p style="margin:0">Ein Satz an euer Baby in SSW ${p.w}?</p></div></div></a>`}`;
 }
 
 /* ================= Woche ================= */
@@ -332,6 +337,9 @@ function viewMore() {
     ['normal', 'q', 'Ist das normal?', 'Beschwerden in drei Stufen', 'sage'],
     ['wissen', 'book', 'Mythen & Sorgen', 'Faktencheck, ruhig erklärt', 'rose'],
     ['geld', 'euro', 'Elterngeld & Co.', 'Behörden entspannt erklärt', 'sun'],
+    ['momente', 'heart', 'Erinnerungen', 'Erste Male und Briefe ans Baby', 'rose'],
+    ['bucket', 'sparkle', 'Bucket-Liste', 'Was ihr vorher noch erleben wollt', 'sage'],
+    ['gelueste', 'food', 'Gelüste', 'Eure Heißhunger-Hitliste', 'sun'],
     ['tasche', 'bag', 'Kliniktasche', 'Packliste zum Abhaken', ''],
     ['wehen', 'timer', 'Wehen-Timer', 'Abstände und Dauer', 'rose'],
     ['namen', 'star', 'Namen finden', 'Treffer nur bei doppeltem Ja', ''],
@@ -406,6 +414,93 @@ function viewBag() {
       <input class="check" type="checkbox" ${state.bag.done[i.id] ? 'checked' : ''} data-act="toggleBag" data-id="${esc(i.id)}" aria-label="${esc(i.t)}"><div class="body"><div class="title">${esc(i.t)}</div></div>
       ${i.custom ? `<button class="iconbtn" data-act="delBag" data-id="${i.id}" aria-label="Löschen">${icon('trash')}</button>` : ''}</li>`).join('')}</ul></div>`).join('')}
     <div class="btnrow"><button class="btn line" data-act="addBag">${icon('plus')} Eigenes hinzufügen</button>${done ? `<button class="btn ghost" data-act="resetBag">Zurücksetzen</button>` : ''}</div>`;
+}
+
+/* --- Erinnerungen --- */
+const sswOf = d => { const x = 280 - daysBetween(d, state.setup.et); return x < 0 ? 'vor SSW 0' : `SSW ${Math.floor(x / 7)}+${x % 7}`; };
+const firstTitle = k => FIRSTS.flatMap(g => g.items).find(([key]) => key === k)?.[1] || state.moments.customFirsts.find(c => c.id === k)?.t || '';
+function viewMoments(tab) {
+  const t = ['erste', 'briefe', 'buch'].includes(tab) ? tab : 'erste';
+  const m = state.moments;
+  const nFirst = Object.keys(m.firsts).length;
+  const seg = `<div class="seg no-print" role="tablist">${[['erste', 'Erste Male'], ['briefe', 'Briefe'], ['buch', 'Buch']].map(([k, l]) => `<button role="tab" aria-selected="${t === k}" data-act="momTab" data-tab="${k}">${l}</button>`).join('')}</div>`;
+  let body = '';
+  if (t === 'erste') {
+    const row = (k, title, custom) => { const f = m.firsts[k]; return `<li><button class="first ${f ? 'on' : ''}" data-act="first" data-id="${esc(k)}"><span class="dotc">${f ? icon('check') : ''}</span><span class="body"><span class="title">${esc(title)}</span>${f ? `<span class="meta">${fmtLong(f.d)} · ${sswOf(f.d)}${f.note ? ` · ${esc(f.note)}` : ''}</span>` : ''}</span></button></li>`; };
+    const groups = [...FIRSTS.map(g => ({ g: g.g, items: g.items.map(([k, ti]) => [k, ti]) }))];
+    if (m.customFirsts.length) groups.push({ g: 'Eure eigenen', items: m.customFirsts.map(c => [c.id, c.t, true]) });
+    body = `<p class="muted">${nFirst ? `${nFirst} Momente festgehalten.` : 'Tippt einen Moment an, wenn er passiert ist. Datum und ein Satz dazu reichen.'}</p>
+      ${groups.map(g => `<div class="group-h"><h2>${esc(g.g)}</h2></div><div class="card" style="padding:4px 18px"><ul class="list">${g.items.map(([k, ti, c]) => row(k, ti, c)).join('')}</ul></div>`).join('')}
+      <div class="btnrow"><button class="btn line" data-act="addFirst">${icon('plus')} Eigenen Moment hinzufügen</button></div>`;
+  } else if (t === 'briefe') {
+    const list = [...m.letters].sort((a, b) => b.d.localeCompare(a.d));
+    const w = preg().w;
+    const mine = list.some(l => l.w === w);
+    body = `<div class="card tint"><p class="eyebrow">SSW ${w}</p><p style="margin:0 0 12px">${mine ? 'Diese Woche habt ihr schon geschrieben. Noch ein Satz geht immer.' : 'Ein Satz an euer Baby diese Woche? Was ihr gerade fühlt, was passiert ist, was ihr euch wünscht.'}</p>
+      <button class="btn" data-act="addLetter">${icon('edit')} Brief schreiben</button></div>
+      ${list.length ? list.map(l => `<button class="card letter" data-act="editLetter" data-id="${l.id}"><p class="eyebrow">SSW ${l.w} · von ${esc(who(l.by))} · ${fmtShort(l.d)}</p><p class="lt">${esc(l.t)}</p></button>`).join('') : `<div class="empty"><div class="big">💌</div><p>Noch keine Briefe. Der erste ist der schönste.</p></div>`}`;
+  } else {
+    const items = [
+      ...Object.entries(m.firsts).map(([k, f]) => ({ d: f.d, kind: 'first', t: firstTitle(k), note: f.note })),
+      ...m.letters.map(l => ({ d: l.d, kind: 'letter', t: l.t, by: l.by }))
+    ].filter(i => i.t).sort((a, b) => a.d.localeCompare(b.d));
+    const names = [state.people.sie, state.people.partner].filter(Boolean).join(' & ');
+    body = `<div class="book">
+      <div class="bookcover"><p class="eyebrow">Unser Erinnerungsbuch</p><h2>Auf dem Weg zu dir</h2>${names ? `<p class="muted">${esc(names)}</p>` : ''}<p class="small muted">Errechneter Termin ${fmtLong(state.setup.et)}</p></div>
+      ${items.length ? `<ol class="timeline">${items.map(i => `<li class="tl-${i.kind}"><span class="when">${fmtLong(i.d)} · ${sswOf(i.d)}</span>${i.kind === 'first' ? `<b>${esc(i.t)}</b>${i.note ? `<p>${esc(i.note)}</p>` : ''}` : `<p class="lt">„${esc(i.t)}“</p><span class="small muted">von ${esc(who(i.by))}</span>`}</li>`).join('')}</ol>`
+        : `<div class="empty"><div class="big">📖</div><p>Das Buch füllt sich mit euren ersten Malen und Briefen.</p></div>`}
+      </div>
+      ${items.length ? `<div class="btnrow no-print"><button class="btn" data-act="printBook">${icon('download')} Als PDF sichern oder drucken</button></div>` : ''}`;
+  }
+  return `${top('Erinnerungen')}${seg}${body}`;
+}
+function firstSheet(k) {
+  const f = state.moments.firsts[k];
+  const custom = state.moments.customFirsts.find(c => c.id === k);
+  sheet({ title: firstTitle(k), submit: f ? 'Speichern' : 'Festhalten', fields: [
+      { name: 'd', label: 'Wann?', type: 'date', value: f?.d || iso(today()) },
+      { name: 'note', label: 'Ein Satz dazu (optional)', type: 'textarea', value: f?.note || '', placeholder: 'z. B. Beim Frühstück, wir mussten beide lachen.' }],
+    onSubmit: d => { state.moments.firsts[k] = { d: d.d || iso(today()), note: d.note }; save(); route(); toast('Festgehalten 💛'); },
+    onDelete: f || custom ? () => { const old = f; delete state.moments.firsts[k]; if (custom && !f) state.moments.customFirsts = state.moments.customFirsts.filter(c => c.id !== k); save(); route(); toast(f ? 'Entfernt' : 'Gelöscht', () => { if (old) state.moments.firsts[k] = old; else state.moments.customFirsts.push(custom); save(); route(); }); } : null });
+}
+function letterSheet(l) {
+  const isNew = !l;
+  sheet({ title: isNew ? `Brief in SSW ${preg().w}` : `Brief aus SSW ${l.w}`, submit: isNew ? 'Speichern' : 'Ändern', fields: [
+      { name: 't', label: 'Liebes Baby, …', type: 'textarea', value: l?.t || '', placeholder: 'Heute haben wir dich zum ersten Mal …' },
+      { name: 'by', label: 'Von', type: 'select', value: l?.by || 'beide', options: WHO_ORDER.map(k => [k, who(k)]) }],
+    onSubmit: d => { if (!d.t) return false; if (isNew) state.moments.letters.push({ id: 'l' + uid(), w: preg().w, d: iso(today()), t: d.t, by: d.by }); else Object.assign(l, { t: d.t, by: d.by }); save(); route(); },
+    onDelete: isNew ? null : () => { const i = state.moments.letters.indexOf(l); state.moments.letters.splice(i, 1); save(); route(); toast('Brief gelöscht', () => { state.moments.letters.splice(i, 0, l); save(); route(); }); } });
+}
+
+/* --- Bucket-Liste --- */
+function viewBucket() {
+  const b = state.bucket, open = b.filter(i => !i.done), done = b.filter(i => i.done);
+  const have = new Set(b.map(i => i.t.toLowerCase()));
+  const ideas = BUCKET_IDEAS.filter(t => !have.has(t.toLowerCase()));
+  const w = preg().w, left = Math.max(0, 40 - w);
+  const row = i => `<li class="item ${i.done ? 'done' : ''}"><input class="check" type="checkbox" ${i.done ? 'checked' : ''} data-act="toggleBucket" data-id="${i.id}" aria-label="${esc(i.t)}"><div class="body"><div class="title">${esc(i.t)}</div>${i.done ? `<div class="meta">erlebt am ${fmtShort(i.d)}</div>` : ''}</div><button class="iconbtn" data-act="delBucket" data-id="${i.id}" aria-label="Löschen">${icon('trash')}</button></li>`;
+  return `${top('Bucket-Liste')}
+    <p class="muted">Was wollt ihr zu zweit noch erleben, bevor ihr zu dritt seid? ${left ? `Noch etwa ${left} Wochen Zeit, ganz ohne Druck.` : ''}</p>
+    ${b.length ? `<div class="card" style="padding:4px 18px"><ul class="list">${open.map(row).join('')}${done.map(row).join('')}</ul></div>` : `<div class="empty"><div class="big">✨</div><p>Noch leer. Tippt unten eine Idee an oder schreibt eure eigene.</p></div>`}
+    <div class="btnrow"><button class="btn" data-act="addBucket">${icon('plus')} Eigener Wunsch</button></div>
+    ${ideas.length ? `<p class="eyebrow" style="margin-top:22px">Ideen zum Antippen</p><div class="chips">${ideas.map(t => `<button class="chip" data-act="bucketIdea" data-t="${esc(t)}">+ ${esc(t)}</button>`).join('')}</div>` : ''}`;
+}
+
+/* --- Gelüste --- */
+function viewCravings() {
+  const c = [...state.cravings].sort((a, b) => b.n - a.n || a.t.localeCompare(b.t));
+  const max = c[0]?.n || 1;
+  return `${top('Gelüste')}
+    <p class="muted">Jeder Heißhunger zählt. Bei jedem neuen Mal +1 tippen, oben steht eure Hitliste.</p>
+    ${c.length ? `<div class="card" style="padding:4px 18px"><ul class="list">${c.map((i, n) => `<li class="item crave"><span class="rank">${n < 3 ? ['🥇', '🥈', '🥉'][n] : n + 1}</span><div class="body"><div class="title">${esc(i.t)}</div><div class="bar"><span style="width:${i.n / max * 100}%"></span></div></div><button class="cntbtn" data-act="craveMinus" data-id="${i.id}" aria-label="Eins weniger">−</button><b class="num">${i.n}</b><button class="cntbtn plus" data-act="cravePlus" data-id="${i.id}" aria-label="Noch einmal">+1</button></li>`).join('')}</ul></div>`
+      : `<div class="empty"><div class="big">🥒</div><p>Noch keine Gelüste. Was war das Seltsamste bisher?</p></div>`}
+    <div class="btnrow"><button class="btn" data-act="addCrave">${icon('plus')} Neues Gelüst</button></div>
+    <p class="small muted" style="margin-top:16px">Heißhunger ist normal. Nur Lust auf Erde, Kreide oder Eis am Stück (Pica) bitte in der Praxis erwähnen, das kann auf Eisenmangel hindeuten.</p>`;
+}
+function addCrave(t) {
+  const ex = state.cravings.find(c => c.t.toLowerCase() === t.toLowerCase());
+  if (ex) ex.n++; else state.cravings.push({ id: 'g' + uid(), t, n: 1 });
+  save(); route();
 }
 
 /* --- Wehen-Timer --- */
@@ -551,7 +646,10 @@ function mergeState(a, b) {
     bag: { done: orMap(a.bag.done, b.bag?.done), custom: byId(a.bag.custom, b.bag?.custom) },
     bingo: a.bingo,
     names: { ...a.names, custom: [...new Set([...a.names.custom, ...(b.names?.custom || [])])], votes: { sie: { ...b.names?.votes?.sie, ...a.names.votes.sie }, partner: { ...b.names?.votes?.partner, ...a.names.votes.partner } } },
-    contractions: a.contractions
+    contractions: a.contractions,
+    moments: { firsts: { ...b.moments?.firsts, ...a.moments.firsts }, customFirsts: byId(a.moments.customFirsts, b.moments?.customFirsts), letters: byId(a.moments.letters, b.moments?.letters) },
+    bucket: byId(a.bucket, b.bucket),
+    cravings: byId(b.cravings, a.cravings).map(c => ({ ...c, n: Math.max(c.n, (a.cravings.find(x => x.id === c.id) || {}).n || 0, (b.cravings?.find(x => x.id === c.id) || {}).n || 0) }))
   };
 }
 
@@ -604,6 +702,18 @@ document.addEventListener('click', e => {
     case 'cycleWho': e.preventDefault(); cycleWho(id); break;
     case 'planTab': go('#/planen/' + el.dataset.tab); break;
     case 'wissenTab': go('#/wissen/' + el.dataset.tab); break;
+    case 'momTab': go('#/momente/' + el.dataset.tab); break;
+    case 'first': firstSheet(id); break;
+    case 'addFirst': sheet({ title: 'Eigener Moment', submit: 'Weiter', fields: [{ name: 't', label: 'Was ist passiert?', required: true, placeholder: 'z. B. Erste Spieluhr gekauft' }], onSubmit: d => { if (!d.t) return false; const nid = 'm' + uid(); state.moments.customFirsts.push({ id: nid, t: d.t }); save(); route(); setTimeout(() => firstSheet(nid), 250); } }); break;
+    case 'addLetter': letterSheet(); break;
+    case 'editLetter': letterSheet(state.moments.letters.find(l => l.id === id)); break;
+    case 'printBook': window.print(); break;
+    case 'addBucket': sheet({ title: 'Eigener Wunsch', submit: 'Hinzufügen', fields: [{ name: 't', label: 'Was wollt ihr noch erleben?', required: true }], onSubmit: d => { if (!d.t) return false; state.bucket.push({ id: 'k' + uid(), t: d.t, done: false }); save(); route(); } }); break;
+    case 'bucketIdea': state.bucket.push({ id: 'k' + uid(), t: el.dataset.t, done: false }); save(); route(); break;
+    case 'delBucket': { const i = state.bucket.findIndex(x => x.id === id), old = state.bucket[i]; state.bucket.splice(i, 1); save(); route(); toast('Gelöscht', () => { state.bucket.splice(i, 0, old); save(); route(); }); break; }
+    case 'addCrave': sheet({ title: 'Neues Gelüst', submit: 'Hinzufügen', body: `<div class="chips">${CRAVING_IDEAS.map(t => `<button type="button" class="chip" onclick="this.closest('form').t.value=this.textContent">${esc(t)}</button>`).join('')}</div>`, fields: [{ name: 't', label: 'Worauf hattest du Lust?', required: true }], onSubmit: d => { if (!d.t) return false; addCrave(d.t); } }); break;
+    case 'cravePlus': { const c = state.cravings.find(x => x.id === id); c.n++; save(); route(); break; }
+    case 'craveMinus': { const i = state.cravings.findIndex(x => x.id === id), c = state.cravings[i]; if (c.n > 1) { c.n--; save(); route(); } else { state.cravings.splice(i, 1); save(); route(); toast('Entfernt', () => { state.cravings.splice(i, 0, c); save(); route(); }); } break; }
     case 'addTask': sheet({ title: 'Eigenes To-do', submit: 'Hinzufügen', fields: [{ name: 't', label: 'Was ist zu tun?', required: true }, { name: 'who', label: 'Wer kümmert sich?', type: 'select', value: 'beide', options: WHO_ORDER.map(k => [k, who(k)]) }], onSubmit: d => { if (!d.t) return false; state.tasks.custom.push({ id: 'c' + uid(), t: d.t, who: d.who }); save(); route(); } }); break;
     case 'delCustom': { const i = state.tasks.custom.findIndex(t => t.id === id), old = state.tasks.custom[i]; state.tasks.custom.splice(i, 1); save(); route(); toast('Gelöscht', () => { state.tasks.custom.splice(i, 0, old); save(); route(); }); break; }
     case 'hideTask': state.tasks.hidden[id] = true; save(); route(); toast('Ausgeblendet', () => { delete state.tasks.hidden[id]; save(); route(); }); break;
@@ -647,6 +757,7 @@ document.addEventListener('change', e => {
   if (el.id === 'sdate' || el.id === 'scycle') updatePreview();
   if (act === 'toggleTask') { state.tasks.done[id] = el.checked; if (!el.checked) delete state.tasks.done[id]; save(); setTimeout(route, el.checked ? 350 : 0); if (el.checked) toast('Erledigt 🌿', () => { delete state.tasks.done[id]; save(); route(); }); }
   if (act === 'toggleQ') { const q = state.questions.find(x => x.id === id); q.done = el.checked; save(); setTimeout(route, 250); }
+  if (act === 'toggleBucket') { const b = state.bucket.find(x => x.id === id); b.done = el.checked; b.d = el.checked ? iso(today()) : null; save(); setTimeout(route, 300); if (el.checked) toast('Erlebt ✨'); }
   if (act === 'toggleBag') { if (el.checked) state.bag.done[id] = true; else delete state.bag.done[id]; save(); route(); }
   if (act === 'importData' && el.files[0]) importData(el.files[0]);
 });
