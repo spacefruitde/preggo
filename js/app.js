@@ -160,7 +160,7 @@ function viewToday() {
   const tri = ['', 'Erstes Drittel', 'Zweites Drittel', 'Letztes Drittel'][p.tri];
   return `
     <p class="muted small" style="margin:8px 0 0">${fmtLong(iso(today()))}</p>
-    <div class="hero">${ring(p)}<div><p class="eyebrow">${tri}</p><h1>${greeting()}</h1><p class="muted" style="margin:0">${p.w + 1}. Schwangerschaftswoche · ${daysTxt}</p></div></div>
+    <div class="hero">${ring(p)}<div><p class="eyebrow">${tri}</p><h1>${greeting()}</h1><p class="muted" style="margin:0">${p.w} Wochen und ${p.d} ${p.d === 1 ? 'Tag' : 'Tage'} schwanger, also in der ${p.w + 1}. Woche · ${daysTxt}</p><button class="linkbtn" data-act="sswInfo">${icon('info')} Wie wird gezählt?</button></div></div>
     ${babyCard(wk)}
     <div class="group-h"><h2>Gerade dran</h2></div>
     <div class="card">
@@ -702,6 +702,7 @@ document.addEventListener('click', e => {
     case 'cycleWho': e.preventDefault(); cycleWho(id); break;
     case 'planTab': go('#/planen/' + el.dataset.tab); break;
     case 'wissenTab': go('#/wissen/' + el.dataset.tab); break;
+    case 'sswInfo': { const q = preg(); sheet({ title: 'Was heißt ' + q.w + '+' + q.d + '?', body: `<p><b>${q.w}+${q.d}</b> ist die Schreibweise aus Mutterpass und Praxis: <b>${q.w} volle Wochen und ${q.d} ${q.d === 1 ? 'Tag' : 'Tage'}</b>. Damit seid ihr in der <b>${q.w + 1}. Schwangerschaftswoche</b>, so wie man mit 30 Jahren im 31. Lebensjahr ist.</p><p>Gezählt wird ab dem ersten Tag der letzten Periode, nicht ab der Befruchtung. Die liegt meist etwa zwei Wochen später. Deshalb ist das Baby selbst rund zwei Wochen jünger, als die SSW sagt.</p><p class="small muted">Eine Schwangerschaft dauert so gezählt etwa 40 Wochen, der errechnete Termin ist 40+0.</p>` }); break; }
     case 'momTab': go('#/momente/' + el.dataset.tab); break;
     case 'first': firstSheet(id); break;
     case 'addFirst': sheet({ title: 'Eigener Moment', submit: 'Weiter', fields: [{ name: 't', label: 'Was ist passiert?', required: true, placeholder: 'z. B. Erste Spieluhr gekauft' }], onSubmit: d => { if (!d.t) return false; const nid = 'm' + uid(); state.moments.customFirsts.push({ id: nid, t: d.t }); save(); route(); setTimeout(() => firstSheet(nid), 250); } }); break;
