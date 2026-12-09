@@ -37,11 +37,36 @@ function todoHTML(t, w) {
     </div></div>`;
 }
 
+const METHODS = {
+  et: ['Ich kenne den ET (z. B. aus dem Mutterpass)', 'Errechneter Geburtstermin'],
+  lmp: ['Erster Tag der letzten Periode', 'Erster Tag der letzten Periode'],
+  conc: ['Datum der Befruchtung / des Eisprungs', 'Datum der Befruchtung'],
+  ivf5: ['Kinderwunschbehandlung: Transfer Tag-5-Embryo', 'Datum des Transfers'],
+  ivf3: ['Kinderwunschbehandlung: Transfer Tag-3-Embryo', 'Datum des Transfers']
+};
+function addDays(iso, n) { const d = new Date(iso + 'T12:00:00'); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); }
+function calcEt(m, date, cycle) {
+  if (m === 'et') return date;
+  if (m === 'lmp') return addDays(date, 280 + (cycle - 28)); // erweiterte Naegele-Regel
+  if (m === 'conc') return addDays(date, 266);
+  if (m === 'ivf5') return addDays(date, 261);
+  if (m === 'ivf3') return addDays(date, 263);
+}
 function setup() {
+  const m = store.get('method', 'lmp');
   return `<h1>Willkommen bei Preggo</h1>
   <p class="sub">Ruhig planen, mit Vorfreude. Alles bleibt auf diesem Gerät.</p>
-  <div class="card"><label>Errechneter Geburtstermin (ET)<br><input type="date" id="et"></label>
-  <button class="btn" id="saveEt">Los geht's</button></div>`;
+  <div class="card"><label>Wovon wollt ihr ausgehen?<br><select id="method">${Object.entries(METHODS).map(([k, v]) => `<option value="${k}" ${k === m ? 'selected' : ''}>${v[0]}</option>`).join('')}</select></label>
+  <p><label>${METHODS[m][1]}<br><input type="date" id="d"></label></p>
+  ${m === 'lmp' ? `<p><label>Durchschnittliche Zykluslänge (Tage)<br><input type="number" id="cycle" value="28" min="20" max="45" inputmode="numeric"></label></p>` : ''}
+  <p class="small" id="preview"></p>
+  <button class="btn" id="saveEt">Los geht's</button></div>
+  <p class="small">Weicht der Ultraschall deutlich ab, legt die Praxis den ET oft neu fest. Dann einfach „Ich kenne den ET“ wählen und den Termin aus dem Mutterpass eintragen.</p>`;
+}
+function etFromForm() {
+  const d = $('#d') && $('#d').value; if (!d) return null;
+  const c = parseInt(($('#cycle') || {}).value || 28, 10) || 28;
+  return calcEt(store.get('method', 'lmp'), d, Math.min(45, Math.max(20, c)));
 }
 
 function heute(p) {
@@ -94,7 +119,7 @@ function render() {
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-tab]');
   if (b) { tab = b.dataset.tab; location.hash = tab; render(); scrollTo(0, 0); }
-  if (e.target.id === 'saveEt' && $('#et').value) { store.set('et', $('#et').value); render(); }
+  if (e.target.id === 'saveEt') { const et = etFromForm(); if (et) { store.set('et', et); render(); } }
   if (e.target.id === 'resetEt') { store.set('et', null); render(); }
   if (e.target.id === 'addTodo') {
     const v = $('#newTodo').value.trim(); if (!v) return;
@@ -102,11 +127,14 @@ document.addEventListener('click', e => {
   }
 });
 document.addEventListener('change', e => {
+  if (e.target.id === 'method') { store.set('method', e.target.value); render(); return; }
+  if (e.target.id === 'd' || e.target.id === 'cycle') { const et = etFromForm(); $('#preview').textContent = et ? 'Errechneter Termin: ' + new Date(et + 'T12:00:00').toLocaleDateString('de-DE', { day: 'numeric', month: 'long', year: 'numeric' }) : ''; }
   const id = e.target.dataset.done, w = e.target.dataset.who;
   if (id) { const d = store.get('done', {}); d[id] = e.target.checked; store.set('done', d); render(); }
   if (w) { const m = store.get('who', {}); m[w] = e.target.value; store.set('who', m); }
 });
 document.addEventListener('input', e => {
+  if (e.target.id === 'cycle') { const et = etFromForm(); if (et) $('#preview').textContent = 'Errechneter Termin: ' + new Date(et + 'T12:00:00').toLocaleDateString('de-DE', { day: 'numeric', month: 'long', year: 'numeric' }); }
   if (e.target.id === 'q') { store.set('q', e.target.value); const pos = e.target.selectionStart; render(); const q = $('#q'); q.focus(); q.setSelectionRange(pos, pos); }
 });
 render();
