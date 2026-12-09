@@ -7,6 +7,7 @@ import { FOODS, RULES, CATS, EATEN, FOOD_SOURCES } from './data/foods.js';
 import { NORMAL, BINGO, NAMES, BAG, CONTACT_ROLES, GUIDE, GUIDE_SOURCES } from './data/extras.js';
 import { MYTHS, WORRIES } from './data/myths.js';
 import { FIRSTS, BUCKET_IDEAS, CRAVING_IDEAS } from './data/moments.js';
+import { WHY } from './data/food-why.js';
 
 const app = $('#app');
 const ui = { planTab: 'aufgaben', foodQ: '', foodCat: null, setupMethod: null, timerTick: null };
@@ -299,7 +300,7 @@ function planContacts() {
 function viewFood() {
   return `<h1 style="margin-top:14px">Darf ich das essen?</h1>
     <div class="search" style="margin:14px 0">${icon('search')}<input type="search" id="fq" placeholder="z. B. Sushi, Mozzarella, Tiramisu" value="${esc(ui.foodQ)}" aria-label="Lebensmittel suchen" autocomplete="off" enterkeyhint="search"></div>
-    <div class="chips" role="group" aria-label="Kategorie">${CATS.map(([k, l]) => `<button class="chip" aria-pressed="${ui.foodCat === k}" data-act="foodCat" data-i="${k}">${l}</button>`).join('')}</div>
+    <div id="fcats" ${ui.foodQ ? 'hidden' : ''}><div class="chips" role="group" aria-label="Kategorie">${CATS.map(([k, l]) => `<button class="chip" aria-pressed="${ui.foodCat === k}" data-act="foodCat" data-i="${k}">${l}</button>`).join('')}</div></div>
     <div id="fres">${foodResults()}</div>
     <details class="acc" ${ui.foodQ || ui.foodCat ? '' : 'open'} style="background:var(--accent-soft);box-shadow:none"><summary><span class="grow">Das Wichtigste in 5 Regeln</span>${icon('next', 'chev')}</summary>
       <div class="inner"><ol class="rules">${RULES.map(([t, d]) => `<li><b>${esc(t)}.</b> ${esc(d)}</li>`).join('')}</ol></div></details>
@@ -310,18 +311,34 @@ function foodResults() {
   const q = norm(ui.foodQ.trim());
   let list = FOODS;
   if (ui.foodCat) list = list.filter(f => f.c === ui.foodCat);
-  if (q) list = list.filter(f => norm(f.n + ' ' + f.alt).includes(q)).sort((a, b) => norm(a.n).indexOf(q) - norm(b.n).indexOf(q));
+  if (q) list = list.filter(f => norm(f.n + ' ' + f.alt).includes(q)).sort((a, b) => { const r = f => { const i = norm(f.n).indexOf(q); return i < 0 ? 999 : i; }; return r(a) - r(b) || a.n.length - b.n.length; });
   if (!q && !ui.foodCat) {
     const pop = ['Sushi mit rohem Fisch', 'Mozzarella', 'Räucherlachs (kalt geräuchert)', 'Kaffee / Filterkaffee', 'Salami', 'Tiramisu', 'Weichgekochtes Ei', 'Camembert / Brie', 'Fencheltee / Anistee / Kümmeltee', 'Ingwer'];
     list = pop.map(n => FOODS.find(f => f.n === n)).filter(Boolean);
   }
   const lbl = { ja: 'Ja', wenn: 'Ja, wenn …', nein: 'Lieber nicht' };
   if (!list.length) return `<div class="card empty"><p><b>Nicht in der Liste.</b> Die 5 Regeln unten helfen fast immer weiter. Im Zweifel: durchgegart, pasteurisiert, frisch.</p></div>`;
-  return `${!q && !ui.foodCat ? `<p class="eyebrow" style="margin:14px 4px 0">Häufig gefragt · ${FOODS.length} Einträge insgesamt</p>` : `<p class="eyebrow" style="margin:14px 4px 0">${list.length} Treffer</p>`}<div class="card">${list.map(f => `<div class="food">
+  return `${!q && !ui.foodCat ? `<p class="eyebrow" style="margin:14px 4px 0">Häufig gefragt · ${FOODS.length} Einträge insgesamt</p>` : `<p class="eyebrow" style="margin:14px 4px 0">${list.length} Treffer</p>`}<div class="card">${list.map(f => `<div class="food tap" data-act="food" data-id="${f.id}" role="button" tabindex="0">
       <div class="name"><span style="flex:1">${esc(f.n)}</span><span class="verdict ${f.v}">${lbl[f.v]}</span></div>
       <p>${esc(f.a)}</p>
+      <span class="more">Warum? Mehr erfahren ›</span>
       ${f.v !== 'ja' && f.x.length ? `<button class="btn sm ghost eaten" data-act="eaten" data-id="${f.id}">Schon gegessen, was nun?</button>` : ''}
     </div>`).join('')}</div>`;
+}
+const whyOf = f => WHY.filter(w => w.k.some(k => f.x.includes(k)) || ((!w.cat || w.cat === f.c) && w.re.test(f.n + ' ' + f.a))).slice(0, 3);
+function foodSheet(f) {
+  const lbl = { ja: 'Ja', wenn: 'Ja, wenn …', nein: 'Lieber nicht' };
+  const why = whyOf(f);
+  const cat = (CATS.find(([k]) => k === f.c) || [])[1];
+  const block = w => `<div class="why"><h4>${esc(w.t)}</h4>
+    <p><b>Was ist das?</b> ${esc(w.what)}</p><p><b>Warum aufpassen?</b> ${esc(w.why)}</p><p><b>Wie viel ist okay?</b> ${esc(w.much)}</p></div>`;
+  const d = sheet({ title: f.n, body: `<p style="margin:0 0 6px"><span class="verdict ${f.v}">${lbl[f.v]}</span>${cat ? ` <span class="small muted">· ${esc(cat)}</span>` : ''}</p>
+    <p style="font-size:18px;margin:8px 0 14px"><b>${esc(f.a)}</b></p>
+    ${why.length ? why.map(block).join('') : `<div class="card sage" style="margin:0"><p style="margin:0">${f.v === 'ja' ? 'Hier gibt es nichts Besonderes zu beachten. Wie immer gilt: frisch, gut gewaschen, gut durchgegart und abwechslungsreich.' : 'Im Zweifel helfen die 5 Regeln: durchgegart, pasteurisiert, frisch. Bei Unsicherheit kurz bei Hebamme oder Praxis nachfragen.'}</p></div>`}
+    ${f.v !== 'ja' && f.x.length ? `<button type="button" class="btn line block" data-eaten style="margin-top:14px">Schon gegessen, was nun?</button>` : ''}
+    <p class="tiny muted" style="margin-top:14px">Allgemeine Information nach BfR, Netzwerk Gesund ins Leben und Embryotox. Keine medizinische Beratung.</p>` });
+  const btn = d.querySelector('[data-eaten]');
+  if (btn) btn.onclick = () => { d.close(); setTimeout(() => showEaten(f), 200); };
 }
 function showEaten(f) {
   const body = f.x.map(k => EATEN[k]).filter(Boolean).map(e => `
@@ -727,6 +744,7 @@ document.addEventListener('click', e => {
     case 'editContact': contactSheet(state.contacts.find(c => c.id === id)); break;
     case 'foodCat': { const i = el.dataset.i; ui.foodCat = ui.foodCat === i ? null : i; $$('[data-act=foodCat]').forEach(b => b.setAttribute('aria-pressed', b.dataset.i === ui.foodCat)); $('#fres').innerHTML = foodResults(); break; }
     case 'eaten': showEaten(FOODS.find(f => f.id === id)); break;
+    case 'food': foodSheet(FOODS.find(f => f.id === id)); break;
     case 'addBag': sheet({ title: 'Eigenes für die Tasche', submit: 'Hinzufügen', fields: [{ name: 't', label: 'Was soll mit?', required: true }], onSubmit: d => { if (!d.t) return false; state.bag.custom.push({ id: 'b' + uid(), t: d.t }); save(); route(); } }); break;
     case 'delBag': state.bag.custom = state.bag.custom.filter(c => c.id !== id); save(); route(); break;
     case 'resetBag': { const old = state.bag.done; state.bag.done = {}; save(); route(); toast('Liste zurückgesetzt', () => { state.bag.done = old; save(); route(); }); break; }
@@ -762,10 +780,14 @@ document.addEventListener('change', e => {
   if (act === 'toggleBag') { if (el.checked) state.bag.done[id] = true; else delete state.bag.done[id]; save(); route(); }
   if (act === 'importData' && el.files[0]) importData(el.files[0]);
 });
+document.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && (e.target.id === 'fq' || e.target.id === 'wq')) { e.preventDefault(); e.target.blur(); }
+  if ((e.key === 'Enter' || e.key === ' ') && e.target.classList?.contains('tap')) { e.preventDefault(); e.target.click(); }
+});
 document.addEventListener('input', e => {
   if (e.target.id === 'sdate' || e.target.id === 'scycle') updatePreview();
   if (e.target.id === 'wq') { ui.wissenQ = e.target.value; $('#wres').innerHTML = wissenResults(); }
-  if (e.target.id === 'fq') { ui.foodQ = e.target.value; if (ui.foodQ && ui.foodCat) { ui.foodCat = null; $$('[data-act=foodCat]').forEach(b => b.setAttribute('aria-pressed', 'false')); } $('#fres').innerHTML = foodResults(); }
+  if (e.target.id === 'fq') { ui.foodQ = e.target.value; if (ui.foodQ && ui.foodCat) { ui.foodCat = null; $$('[data-act=foodCat]').forEach(b => b.setAttribute('aria-pressed', 'false')); } $('#fcats').hidden = !!ui.foodQ; $('#fres').innerHTML = foodResults(); }
 });
 document.addEventListener('submit', e => {
   if (e.target.dataset.act !== 'addQ') return;
