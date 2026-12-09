@@ -40,7 +40,7 @@ function todoHTML(t, w) {
 const METHODS = {
   et: ['Ich kenne den ET (z. B. aus dem Mutterpass)', 'Errechneter Geburtstermin'],
   lmp: ['Erster Tag der letzten Periode', 'Erster Tag der letzten Periode'],
-  conc: ['Datum der Befruchtung / des Eisprungs', 'Datum der Befruchtung'],
+  conc: ['Eisprung bekannt (z. B. per Test oder Zyklus-App)', 'Datum des Eisprungs'],
   ivf5: ['Kinderwunschbehandlung: Transfer Tag-5-Embryo', 'Datum des Transfers'],
   ivf3: ['Kinderwunschbehandlung: Transfer Tag-3-Embryo', 'Datum des Transfers']
 };
@@ -59,6 +59,7 @@ function setup() {
   <div class="card"><label>Wovon wollt ihr ausgehen?<br><select id="method">${Object.entries(METHODS).map(([k, v]) => `<option value="${k}" ${k === m ? 'selected' : ''}>${v[0]}</option>`).join('')}</select></label>
   <p><label>${METHODS[m][1]}<br><input type="date" id="d"></label></p>
   ${m === 'lmp' ? `<p><label>Durchschnittliche Zykluslänge (Tage)<br><input type="number" id="cycle" value="28" min="20" max="45" inputmode="numeric"></label></p>` : ''}
+  ${m === 'conc' ? `<p class="small">Die Befruchtung passiert innerhalb etwa eines Tages nach dem Eisprung. Das Datum vom Sex kann bis zu 5 Tage davor liegen, das ist also nicht dasselbe.</p>` : ''}
   <p class="small" id="preview"></p>
   <button class="btn" id="saveEt">Los geht's</button></div>
   <p class="small">Weicht der Ultraschall deutlich ab, legt die Praxis den ET oft neu fest. Dann einfach „Ich kenne den ET“ wählen und den Termin aus dem Mutterpass eintragen.</p>`;
