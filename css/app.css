@@ -333,3 +333,9 @@ li:last-child>.first{border-bottom:0}
 .why{border-top:1px solid var(--line);padding:12px 0 2px}
 .why h4{font-family:var(--serif);font-size:19px;margin:0 0 6px}
 .why p{margin:6px 0;font-size:15px;line-height:1.5}
+
+.sclear{position:absolute;right:9px;top:50%;transform:translateY(-50%);width:36px;height:36px;border:0;border-radius:50%;background:var(--surface-2);color:var(--muted);display:grid;place-items:center;cursor:pointer}
+.sclear[hidden]{display:none}
+.search .sclear svg{position:static;transform:none;width:16px;height:16px}
+.search input{padding-right:52px}
+.search input[type=search]::-webkit-search-cancel-button{-webkit-appearance:none;display:none}

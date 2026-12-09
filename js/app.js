@@ -299,7 +299,7 @@ function planContacts() {
 /* ================= Essen ================= */
 function viewFood() {
   return `<h1 style="margin-top:14px">Darf ich das essen?</h1>
-    <div class="search" style="margin:14px 0">${icon('search')}<input type="search" id="fq" placeholder="z. B. Sushi, Mozzarella, Tiramisu" value="${esc(ui.foodQ)}" aria-label="Lebensmittel suchen" autocomplete="off" enterkeyhint="search"></div>
+    <div class="search" style="margin:14px 0">${icon('search')}<input type="search" id="fq" placeholder="z. B. Sushi, Mozzarella, Tiramisu" value="${esc(ui.foodQ)}" aria-label="Lebensmittel suchen" autocomplete="off" enterkeyhint="search"><button class="sclear" data-act="clearSearch" aria-label="Suche leeren" ${ui.foodQ ? '' : 'hidden'}>${icon('x')}</button></div>
     <div id="fcats" ${ui.foodQ ? 'hidden' : ''}><div class="chips" role="group" aria-label="Kategorie">${CATS.map(([k, l]) => `<button class="chip" aria-pressed="${ui.foodCat === k}" data-act="foodCat" data-i="${k}">${l}</button>`).join('')}</div></div>
     <div id="fres">${foodResults()}</div>
     <details class="acc" ${ui.foodQ || ui.foodCat ? '' : 'open'} style="background:var(--accent-soft);box-shadow:none"><summary><span class="grow">Das Wichtigste in 5 Regeln</span>${icon('next', 'chev')}</summary>
@@ -413,7 +413,7 @@ function viewWissen(tab) {
   return `${top('Mythen & Sorgen')}
     <p class="muted">Gut gemeinte Ratschläge im Faktencheck und bekannte Sorgen, ruhig erklärt. Das meiste davon ist selten oder gut behandelbar.</p>
     <div class="seg" role="tablist"><button role="tab" aria-selected="${t === 'mythen'}" data-act="wissenTab" data-tab="mythen">Mythen · ${MYTHS.length}</button><button role="tab" aria-selected="${t === 'sorgen'}" data-act="wissenTab" data-tab="sorgen">Sorgen erklärt · ${WORRIES.length}</button></div>
-    <div class="search" style="margin:12px 0">${icon('search')}<input type="search" id="wq" placeholder="${t === 'sorgen' ? 'z. B. Diabetes, Kaiserschnitt' : 'z. B. Kaffee, Katze, Arme heben'}" value="${esc(ui.wissenQ || '')}" aria-label="Suchen" autocomplete="off" enterkeyhint="search"></div>
+    <div class="search" style="margin:12px 0">${icon('search')}<input type="search" id="wq" placeholder="${t === 'sorgen' ? 'z. B. Diabetes, Kaiserschnitt' : 'z. B. Kaffee, Katze, Arme heben'}" value="${esc(ui.wissenQ || '')}" aria-label="Suchen" autocomplete="off" enterkeyhint="search"><button class="sclear" data-act="clearSearch" aria-label="Suche leeren" ${ui.wissenQ ? '' : 'hidden'}>${icon('x')}</button></div>
     <div id="wres">${wissenResults()}</div>
     <div class="card rose" style="margin-top:18px"><p style="margin:0"><b>Eure Sorge ist nicht dabei?</b> Schreibt sie auf die Fragenliste für die nächste Vorsorge. Bei akuten Beschwerden lieber einmal zu oft anrufen.</p>
       <div class="btnrow"><a class="btn line" href="#/planen/fragen">${icon('q')} Zur Fragenliste</a></div></div>
@@ -744,6 +744,7 @@ document.addEventListener('click', e => {
     case 'editContact': contactSheet(state.contacts.find(c => c.id === id)); break;
     case 'foodCat': { const i = el.dataset.i; ui.foodCat = ui.foodCat === i ? null : i; $$('[data-act=foodCat]').forEach(b => b.setAttribute('aria-pressed', b.dataset.i === ui.foodCat)); $('#fres').innerHTML = foodResults(); break; }
     case 'eaten': showEaten(FOODS.find(f => f.id === id)); break;
+    case 'clearSearch': { const inp = el.parentElement.querySelector('input'); inp.value = ''; inp.dispatchEvent(new Event('input', { bubbles: true })); inp.focus(); break; }
     case 'food': foodSheet(FOODS.find(f => f.id === id)); break;
     case 'addBag': sheet({ title: 'Eigenes für die Tasche', submit: 'Hinzufügen', fields: [{ name: 't', label: 'Was soll mit?', required: true }], onSubmit: d => { if (!d.t) return false; state.bag.custom.push({ id: 'b' + uid(), t: d.t }); save(); route(); } }); break;
     case 'delBag': state.bag.custom = state.bag.custom.filter(c => c.id !== id); save(); route(); break;
@@ -785,6 +786,7 @@ document.addEventListener('keydown', e => {
   if ((e.key === 'Enter' || e.key === ' ') && e.target.classList?.contains('tap')) { e.preventDefault(); e.target.click(); }
 });
 document.addEventListener('input', e => {
+  const sc = e.target.parentElement?.querySelector?.('.sclear'); if (sc) sc.hidden = !e.target.value;
   if (e.target.id === 'sdate' || e.target.id === 'scycle') updatePreview();
   if (e.target.id === 'wq') { ui.wissenQ = e.target.value; $('#wres').innerHTML = wissenResults(); }
   if (e.target.id === 'fq') { ui.foodQ = e.target.value; if (ui.foodQ && ui.foodCat) { ui.foodCat = null; $$('[data-act=foodCat]').forEach(b => b.setAttribute('aria-pressed', 'false')); } $('#fcats').hidden = !!ui.foodQ; $('#fres').innerHTML = foodResults(); }
