@@ -1,12 +1,13 @@
 import { state, save, replaceState, resetState, uid, esc, who, WHO_ORDER, today, iso, parse, addDays, daysBetween, fmt, fmtLong, fmtShort,
   METHODS, calcEt, preg, dateOfWeek, icon, $, $$, toast, sheet, download } from './core.js';
 import { WEEKS, SOURCES_WEEK } from './data/weeks.js';
+import { FRUIT_ART, LEN_MM } from './data/fruits.js';
 import { TASKS, MILESTONES } from './data/tasks.js';
 import { FOODS, RULES, CATS, EATEN, FOOD_SOURCES } from './data/foods.js';
 import { NORMAL, BINGO, NAMES, BAG, CONTACT_ROLES, GUIDE, GUIDE_SOURCES } from './data/extras.js';
 
 const app = $('#app');
-const ui = { planTab: 'aufgaben', foodQ: '', foodCat: -1, setupMethod: null, timerTick: null };
+const ui = { planTab: 'aufgaben', foodQ: '', foodCat: null, setupMethod: null, timerTick: null };
 
 /* ================= Router ================= */
 const routes = {
@@ -62,6 +63,9 @@ function viewSetup() {
       ${m === 'lmp' ? `<label class="f"><span>Durchschnittliche Zykluslänge</span><input type="number" id="scycle" inputmode="numeric" min="20" max="45" value="${esc(s.cycle || 28)}"><div class="hint">Meist 28 Tage. Bei längerem Zyklus verschiebt sich der Termin nach hinten.</div></label>` : ''}
       ${info.hint ? `<p class="hint">${esc(info.hint)}</p>` : ''}
       <div class="preview" id="spreview" aria-live="polite"></div>
+      <p class="eyebrow" style="margin-top:14px">Wie heißt ihr? <span style="text-transform:none;letter-spacing:0;font-weight:600">(optional)</span></p>
+      <div class="row"><label class="f"><span class="small">Schwangere</span><input type="text" id="s_sie" value="${esc(state.people.sie)}" placeholder="Name" autocomplete="given-name"></label>
+      <label class="f"><span class="small">Partner:in</span><input type="text" id="s_partner" value="${esc(state.people.partner)}" placeholder="Name" autocomplete="off"></label></div>
       <button class="btn block" data-act="saveSetup">${s.et ? 'Speichern' : 'Los geht’s'}</button>
       ${s.et ? `<button class="btn block ghost" style="margin-top:10px" data-act="cancelSetup">Abbrechen</button>` : ''}
     </div>
@@ -127,7 +131,7 @@ function ring(p) {
 function babyCard(wk, link = true) {
   const W = WEEKS[Math.min(41, Math.max(4, wk))];
   return `<${link ? `a href="#/woche/${wk}" class="card tint cardlink"` : 'div class="card tint"'}>
-    <div class="baby"><div class="fruit" aria-hidden="true">${W.e}</div>
+    <div class="baby"><div class="fruit" aria-hidden="true">${FRUIT_ART[W.f] || W.e}</div>
     <div><div class="eyebrow">Euer Baby ist etwa so groß wie</div><h3 style="font-size:24px;margin:2px 0 0">${esc(W.f.charAt(0).toUpperCase() + W.f.slice(1))}</h3>
     <div class="facts"><span>Länge <b>${W.len}</b></span>${W.wt ? `<span>Gewicht <b>${W.wt}</b></span>` : ''}</div></div></div>
     ${link ? `<p class="small" style="margin-top:12px">${esc(W.baby)}</p><span class="small" style="font-weight:800;color:var(--accent-ink)">Diese Woche lesen ›</span>` : ''}
@@ -183,6 +187,7 @@ function viewWeek(arg) {
       <a class="iconbtn" href="#/woche/${Math.min(41, n + 1)}" aria-label="Nächste Woche" ${n === 41 ? 'style="visibility:hidden"' : ''}>${icon('next')}</a>
     </div>
     ${babyCard(n, false)}
+    ${realSize(n)}
     <div class="card"><div class="sec"><div class="ic">${icon('baby')}</div><div><h3>Baby</h3><p>${esc(W.baby)}</p></div></div></div>
     <div class="card"><div class="sec"><div class="ic">${icon('body')}</div><div><h3>Körper</h3><p>${esc(W.body)}</p></div></div></div>
     <div class="card sage"><div class="sec"><div class="ic">${icon('heart')}</div><div><h3>Für ${esc(who('partner'))}</h3><p>${esc(W.partner)}</p></div></div></div>
@@ -191,6 +196,28 @@ function viewWeek(arg) {
     <p class="disclaimer">Preggo informiert, ersetzt aber keine Hebamme oder Ärztin. Bei Unsicherheit lieber einmal zu viel anrufen.<br>Mehr lesen: ${SOURCES_WEEK.map(([t, u]) => `<a href="${u}" target="_blank" rel="noopener">${esc(t)}</a>`).join(' · ')}</p>`;
 }
 after.woche = () => { const a = $('#wstrip a[aria-current]'); a?.scrollIntoView({ inline: 'center', block: 'nearest' }); };
+
+// Originalgröße: ungefähr 6 CSS-Pixel pro Millimeter auf Handys, 3,78 am Computer
+const pxPerMm = () => (matchMedia('(pointer: coarse)').matches && Math.min(screen.width, screen.height) < 700) ? 6.05 : 3.78;
+function ruler(mm, px) {
+  const w = Math.ceil(mm * px) + 1, ticks = [];
+  for (let i = 0; i <= mm; i++) ticks.push(`<line x1="${(i * px + .5).toFixed(1)}" y1="0" x2="${(i * px + .5).toFixed(1)}" y2="${i % 10 === 0 ? 14 : i % 5 === 0 ? 10 : 6}" stroke="currentColor" stroke-width="1"/>`);
+  const labels = []; for (let c = 0; c * 10 <= mm; c++) labels.push(`<text x="${c * 10 * px + .5}" y="26" font-size="10" text-anchor="${c ? 'middle' : 'start'}" fill="currentColor">${c}</text>`);
+  return `<svg class="ruler" width="${w + 12}" height="30" viewBox="0 0 ${w + 12} 30" aria-hidden="true">${ticks.join('')}${labels.join('')}<text x="${w + 2}" y="26" font-size="10" fill="currentColor">cm</text></svg>`;
+}
+function realSize(n) {
+  const W = WEEKS[n], L = LEN_MM[n], px = pxPerMm(), size = L * px / 0.9;
+  if (L * px <= 760) {
+    const rmm = Math.max(10, Math.ceil(L / 10) * 10);
+    return `<div class="card realsize"><p class="eyebrow">In Originalgröße</p>
+      <div class="rs-scroll ${L * px > 300 ? 'wide' : ''}"><div class="rs-inner"><div class="rs-stage"><div class="rs-art" style="width:${size.toFixed(1)}px;height:${size.toFixed(1)}px">${FRUIT_ART[W.f]}</div></div>
+      <div class="rs-ruler">${ruler(rmm, px)}</div></div></div>
+      ${L * px > 300 ? '<p class="tiny muted" style="margin:4px 0 0">Passt nicht ganz aufs Display, zum Ansehen seitlich wischen.</p>' : ''}
+      <p class="tiny muted" style="margin:6px 0 0">Ungefähr so groß ist euer Baby gerade wirklich${L <= 4 ? ', winzig, aber schon da' : ''}. Die Darstellung hängt etwas vom Bildschirm ab.</p></div>`;
+  }
+  const phones = (L / 147).toFixed(1).replace('.', ',');
+  return `<div class="card realsize"><p class="eyebrow">In Originalgröße</p><p style="margin:0">Zu groß für den Bildschirm: Euer Baby ist jetzt etwa <b>${(L / 10).toFixed(0)} cm</b> lang, das sind etwa <b>${phones}</b> Handylängen hintereinander.</p></div>`;
+}
 
 /* ================= Planen ================= */
 const PLAN_TABS = [['aufgaben', 'Aufgaben'], ['termine', 'Termine'], ['fragen', 'Fragen'], ['kontakte', 'Kontakte']];
@@ -265,9 +292,9 @@ function planContacts() {
 function viewFood() {
   return `<h1 style="margin-top:14px">Darf ich das essen?</h1>
     <div class="search" style="margin:14px 0">${icon('search')}<input type="search" id="fq" placeholder="z. B. Sushi, Mozzarella, Tiramisu" value="${esc(ui.foodQ)}" aria-label="Lebensmittel suchen" autocomplete="off" enterkeyhint="search"></div>
-    <div class="chips" role="group" aria-label="Kategorie">${CATS.map((c, i) => `<button class="chip" aria-pressed="${ui.foodCat === i}" data-act="foodCat" data-i="${i}">${c}</button>`).join('')}</div>
+    <div class="chips" role="group" aria-label="Kategorie">${CATS.map(([k, l]) => `<button class="chip" aria-pressed="${ui.foodCat === k}" data-act="foodCat" data-i="${k}">${l}</button>`).join('')}</div>
     <div id="fres">${foodResults()}</div>
-    <details class="acc" ${ui.foodQ || ui.foodCat >= 0 ? '' : 'open'} style="background:var(--accent-soft);box-shadow:none"><summary><span class="grow">Das Wichtigste in 5 Regeln</span>${icon('next', 'chev')}</summary>
+    <details class="acc" ${ui.foodQ || ui.foodCat ? '' : 'open'} style="background:var(--accent-soft);box-shadow:none"><summary><span class="grow">Das Wichtigste in 5 Regeln</span>${icon('next', 'chev')}</summary>
       <div class="inner"><ol class="rules">${RULES.map(([t, d]) => `<li><b>${esc(t)}.</b> ${esc(d)}</li>`).join('')}</ol></div></details>
     <p class="disclaimer">Quellen: ${FOOD_SOURCES.map(([t, u]) => `<a href="${u}" target="_blank" rel="noopener">${esc(t)}</a>`).join(' · ')}. Allgemeine Information, keine medizinische Beratung.</p>`;
 }
@@ -275,15 +302,15 @@ const norm = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '
 function foodResults() {
   const q = norm(ui.foodQ.trim());
   let list = FOODS;
-  if (ui.foodCat >= 0) list = list.filter(f => f.c === ui.foodCat);
+  if (ui.foodCat) list = list.filter(f => f.c === ui.foodCat);
   if (q) list = list.filter(f => norm(f.n + ' ' + f.alt).includes(q)).sort((a, b) => norm(a.n).indexOf(q) - norm(b.n).indexOf(q));
-  if (!q && ui.foodCat < 0) {
-    const pop = ['sushi_roh', 'mozzarella', 'raeucherlachs', 'kaffee', 'salami', 'tiramisu', 'ei_weich', 'camembert'];
-    list = pop.map(id => FOODS.find(f => f.id === id));
+  if (!q && !ui.foodCat) {
+    const pop = ['Sushi mit rohem Fisch', 'Mozzarella', 'Räucherlachs (kalt geräuchert)', 'Kaffee / Filterkaffee', 'Salami', 'Tiramisu', 'Weichgekochtes Ei', 'Camembert / Brie', 'Fencheltee / Anistee / Kümmeltee', 'Ingwer'];
+    list = pop.map(n => FOODS.find(f => f.n === n)).filter(Boolean);
   }
   const lbl = { ja: 'Ja', wenn: 'Ja, wenn …', nein: 'Lieber nicht' };
   if (!list.length) return `<div class="card empty"><p><b>Nicht in der Liste.</b> Die 5 Regeln unten helfen fast immer weiter. Im Zweifel: durchgegart, pasteurisiert, frisch.</p></div>`;
-  return `${!q && ui.foodCat < 0 ? '<p class="eyebrow" style="margin:14px 4px 0">Häufig gefragt</p>' : ''}<div class="card">${list.map(f => `<div class="food">
+  return `${!q && !ui.foodCat ? `<p class="eyebrow" style="margin:14px 4px 0">Häufig gefragt · ${FOODS.length} Einträge insgesamt</p>` : `<p class="eyebrow" style="margin:14px 4px 0">${list.length} Treffer</p>`}<div class="card">${list.map(f => `<div class="food">
       <div class="name"><span style="flex:1">${esc(f.n)}</span><span class="verdict ${f.v}">${lbl[f.v]}</span></div>
       <p>${esc(f.a)}</p>
       ${f.v !== 'ja' && f.x.length ? `<button class="btn sm ghost eaten" data-act="eaten" data-id="${f.id}">Schon gegessen, was nun?</button>` : ''}
@@ -416,8 +443,9 @@ function vote(yes) {
 function bingoCard() {
   if (!state.bingo.cells || state.bingo.cells.length !== 24) {
     const pool = [...BINGO, ...state.bingo.custom].sort(() => Math.random() - .5).slice(0, 24);
-    state.bingo.cells = pool; state.bingo.marked = []; save();
+    state.bingo.cells = pool; state.bingo.marked = []; state.bingo.counts = {}; save();
   }
+  state.bingo.counts ||= {}; state.bingo.tally ||= {};
   const c = state.bingo.cells.slice(); c.splice(12, 0, '★');
   return c;
 }
@@ -429,11 +457,13 @@ function hasBingo(m) {
   return lines.some(l => l.every(x => set.has(x)));
 }
 function viewBingo() {
-  const cells = bingoCard();
+  const cells = bingoCard(), cnt = state.bingo.counts;
+  const top5 = Object.entries(state.bingo.tally).filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1]).slice(0, 5);
   return `${top('Bullshit-Bingo')}
-    <p class="muted">Für all die gut gemeinten Sprüche. Wer einen hört, tippt das Feld an. Fünf in einer Reihe: Bingo, und ihr dürft euch etwas Schönes gönnen.</p>
-    <div class="bingo">${cells.map((t, i) => i === 12 ? `<button class="free" disabled>Preggo</button>` : `<button aria-pressed="${state.bingo.marked.includes(i)}" data-act="bingo" data-i="${i}">${esc(t)}</button>`).join('')}</div>
-    <div class="btnrow"><button class="btn line" data-act="addBingo">${icon('plus')} Eigener Spruch</button><button class="btn ghost" data-act="newBingo">Neue Karte</button></div>`;
+    <p class="muted">Für all die gut gemeinten Sprüche. Wer einen hört, tippt das Feld an, jedes weitere Mal zählt mit. Fünf in einer Reihe: Bingo, und ihr dürft euch etwas Schönes gönnen.</p>
+    <div class="bingo">${cells.map((t, i) => i === 12 ? `<button class="free" disabled>Preggo</button>` : `<button aria-pressed="${(cnt[i] || 0) > 0}" data-act="bingo" data-i="${i}" aria-label="${esc(t)}, ${cnt[i] || 0} Mal gehört">${esc(t)}${cnt[i] > 1 ? `<span class="cnt">×${cnt[i]}</span>` : ''}</button>`).join('')}</div>
+    <div class="btnrow"><button class="btn line" data-act="addBingo">${icon('plus')} Eigener Spruch</button><button class="btn ghost" data-act="newBingo">Neue Karte</button></div>
+    ${top5.length ? `<div class="group-h"><h2>Eure Hitliste</h2></div><div class="card"><ol class="rules">${top5.map(([t, n]) => `<li><b>${esc(t)}</b> <span class="muted small">· ${n}×</span></li>`).join('')}</ol></div>` : ''}`;
 }
 
 /* --- Einstellungen --- */
@@ -537,7 +567,7 @@ document.addEventListener('click', e => {
   const el = e.target.closest('[data-act]'); if (!el) return;
   const act = el.dataset.act, id = el.dataset.id;
   switch (act) {
-    case 'saveSetup': { const r = setupEt(); if (!r) { toast('Bitte ein Datum wählen'); $('#sdate').focus(); return; } state.setup = { ...r, method: ui.setupMethod }; save(); go('#/heute'); break; }
+    case 'saveSetup': { const r = setupEt(); if (!r) { toast('Bitte ein Datum wählen'); $('#sdate').focus(); return; } state.setup = { ...r, method: ui.setupMethod }; state.people.sie = $('#s_sie').value.trim(); state.people.partner = $('#s_partner').value.trim(); save(); go('#/heute'); break; }
     case 'cancelSetup': history.back(); break;
     case 'cycleWho': e.preventDefault(); cycleWho(id); break;
     case 'planTab': go('#/planen/' + el.dataset.tab); break;
@@ -551,7 +581,7 @@ document.addEventListener('click', e => {
     case 'delQ': { const i = state.questions.findIndex(q => q.id === id), old = state.questions[i]; state.questions.splice(i, 1); save(); route(); toast('Frage gelöscht', () => { state.questions.splice(i, 0, old); save(); route(); }); break; }
     case 'addContact': contactSheet(); break;
     case 'editContact': contactSheet(state.contacts.find(c => c.id === id)); break;
-    case 'foodCat': { const i = +el.dataset.i; ui.foodCat = ui.foodCat === i ? -1 : i; $$('[data-act=foodCat]').forEach(b => b.setAttribute('aria-pressed', +b.dataset.i === ui.foodCat)); $('#fres').innerHTML = foodResults(); break; }
+    case 'foodCat': { const i = el.dataset.i; ui.foodCat = ui.foodCat === i ? null : i; $$('[data-act=foodCat]').forEach(b => b.setAttribute('aria-pressed', b.dataset.i === ui.foodCat)); $('#fres').innerHTML = foodResults(); break; }
     case 'eaten': showEaten(FOODS.find(f => f.id === id)); break;
     case 'addBag': sheet({ title: 'Eigenes für die Tasche', submit: 'Hinzufügen', fields: [{ name: 't', label: 'Was soll mit?', required: true }], onSubmit: d => { if (!d.t) return false; state.bag.custom.push({ id: 'b' + uid(), t: d.t }); save(); route(); } }); break;
     case 'delBag': state.bag.custom = state.bag.custom.filter(c => c.id !== id); save(); route(); break;
@@ -563,9 +593,16 @@ document.addEventListener('click', e => {
     case 'vote': vote(el.dataset.v === '1'); break;
     case 'addName': sheet({ title: 'Eigener Name', submit: 'Hinzufügen', fields: [{ name: 'n', label: 'Name', required: true }], onSubmit: d => { if (!d.n) return false; state.names.custom.unshift(d.n); save(); route(); } }); break;
     case 'resetNames': { const old = structuredClone(state.names.votes); state.names.votes[state.names.turn] = {}; save(); route(); toast(`Stimmen von ${who(state.names.turn)} gelöscht`, () => { state.names.votes = old; save(); route(); }); break; }
-    case 'bingo': { const i = +el.dataset.i, m = state.bingo.marked, had = hasBingo(m); const k = m.indexOf(i); if (k >= 0) m.splice(k, 1); else m.push(i); save(); route(); if (!had && hasBingo(m)) toast('BINGO! 🎉 Zeit für ein Eis.'); break; }
+    case 'bingo': {
+      const i = +el.dataset.i, b = state.bingo, text = b.cells[i > 12 ? i - 1 : i];
+      const had = hasBingo(Object.keys(b.counts).filter(k => b.counts[k] > 0).map(Number));
+      b.counts[i] = (b.counts[i] || 0) + 1; b.tally[text] = (b.tally[text] || 0) + 1; save(); route();
+      const undo = () => { b.counts[i]--; b.tally[text]--; save(); route(); };
+      if (!had && hasBingo(Object.keys(b.counts).filter(k => b.counts[k] > 0).map(Number))) toast('BINGO! 🎉 Zeit für ein Eis.', undo);
+      else toast(b.counts[i] > 1 ? `Schon ${b.counts[i]}× gehört` : 'Gehört!', undo);
+      break; }
     case 'newBingo': state.bingo.cells = null; save(); route(); break;
-    case 'addBingo': sheet({ title: 'Eigener Spruch', submit: 'Hinzufügen', fields: [{ name: 't', label: 'Was habt ihr gehört?', required: true }], onSubmit: d => { if (!d.t) return false; state.bingo.custom.push(d.t); const i = Math.floor(Math.random() * 24); if (state.bingo.cells) { state.bingo.cells[i] = d.t; state.bingo.marked = state.bingo.marked.filter(x => x !== (i >= 12 ? i + 1 : i)); } save(); route(); } }); break;
+    case 'addBingo': sheet({ title: 'Eigener Spruch', submit: 'Hinzufügen', fields: [{ name: 't', label: 'Was habt ihr gehört?', required: true }], onSubmit: d => { if (!d.t) return false; state.bingo.custom.push(d.t); const i = Math.floor(Math.random() * 24); if (state.bingo.cells) { state.bingo.cells[i] = d.t; delete state.bingo.counts[i >= 12 ? i + 1 : i]; } save(); route(); } }); break;
     case 'saveNames': state.people.sie = $('#n_sie').value.trim(); state.people.partner = $('#n_partner').value.trim(); save(); toast('Gespeichert'); break;
     case 'exportData': exportData(); break;
     case 'resetAll': sheet({ title: 'Alle Daten löschen?', body: '<p>Termin, Aufgaben, Termine, Fragen, Kontakte und alles andere werden von diesem Gerät gelöscht. Das lässt sich nicht rückgängig machen. Tipp: Vorher exportieren.</p>', submit: 'Ja, alles löschen', onSubmit: () => { resetState(); go('#/setup'); } }); break;
@@ -582,7 +619,7 @@ document.addEventListener('change', e => {
 });
 document.addEventListener('input', e => {
   if (e.target.id === 'sdate' || e.target.id === 'scycle') updatePreview();
-  if (e.target.id === 'fq') { ui.foodQ = e.target.value; $('#fres').innerHTML = foodResults(); }
+  if (e.target.id === 'fq') { ui.foodQ = e.target.value; if (ui.foodQ && ui.foodCat) { ui.foodCat = null; $$('[data-act=foodCat]').forEach(b => b.setAttribute('aria-pressed', 'false')); } $('#fres').innerHTML = foodResults(); }
 });
 document.addEventListener('submit', e => {
   if (e.target.dataset.act !== 'addQ') return;

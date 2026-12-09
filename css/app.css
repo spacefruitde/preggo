@@ -280,3 +280,13 @@ svg.chev{width:20px;height:20px;flex:none}
 .welcome .logo{border-radius:20px}
 .meta svg{flex:none}
 .toast span{white-space:nowrap}
+.fruit svg{width:72px;height:72px}
+.realsize .rs-stage{min-height:60px;display:flex;align-items:center;justify-content:center;padding:10px 0}
+.rs-art svg{width:100%;height:100%;display:block}
+.rs-ruler{color:var(--muted);overflow:hidden;display:flex;justify-content:center}
+.bingo button{position:relative}
+.bingo .cnt{position:absolute;top:3px;right:4px;font-size:10px;font-weight:900;background:#fff;color:var(--accent-ink);border-radius:999px;padding:0 4px;line-height:15px}
+
+.rs-scroll{overflow-x:auto;margin:0 -18px;padding:0 18px;scrollbar-width:thin}
+.rs-scroll .rs-inner{display:inline-flex;flex-direction:column;align-items:center;min-width:100%}
+.rs-scroll.wide .rs-inner{align-items:flex-start}

@@ -7,7 +7,7 @@ const DEFAULT = {
   tasks: { done: {}, who: {}, hidden: {}, custom: [] },
   appts: [], questions: [], contacts: [],
   bag: { done: {}, custom: [] },
-  bingo: { marked: [], custom: [] },
+  bingo: { marked: [], custom: [], counts: {}, tally: {} },
   names: { turn: 'sie', votes: { sie: {}, partner: {} }, custom: [], filter: 'alle' },
   contractions: [],
   foodRecent: []
