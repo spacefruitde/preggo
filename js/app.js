@@ -5,6 +5,7 @@ import { FRUIT_ART, LEN_MM } from './data/fruits.js';
 import { TASKS, MILESTONES } from './data/tasks.js';
 import { FOODS, RULES, CATS, EATEN, FOOD_SOURCES } from './data/foods.js';
 import { NORMAL, BINGO, NAMES, BAG, CONTACT_ROLES, GUIDE, GUIDE_SOURCES } from './data/extras.js';
+import { MYTHS, WORRIES } from './data/myths.js';
 
 const app = $('#app');
 const ui = { planTab: 'aufgaben', foodQ: '', foodCat: null, setupMethod: null, timerTick: null };
@@ -22,10 +23,11 @@ const routes = {
   tasche: () => viewBag(),
   wehen: () => viewTimer(),
   geld: () => viewGuide(),
+  wissen: a => viewWissen(a),
   einstellungen: () => viewSettings(),
   setup: () => viewSetup()
 };
-const TAB_OF = { heute: 'heute', woche: 'woche', planen: 'planen', essen: 'essen', mehr: 'mehr', normal: 'mehr', bingo: 'mehr', namen: 'mehr', tasche: 'mehr', wehen: 'mehr', geld: 'mehr', einstellungen: 'mehr' };
+const TAB_OF = { heute: 'heute', woche: 'woche', planen: 'planen', essen: 'essen', mehr: 'mehr', normal: 'mehr', bingo: 'mehr', namen: 'mehr', tasche: 'mehr', wehen: 'mehr', geld: 'mehr', wissen: 'mehr', einstellungen: 'mehr' };
 
 function route() {
   const [name, arg] = location.hash.replace(/^#\/?/, '').split('/');
@@ -328,6 +330,7 @@ function showEaten(f) {
 function viewMore() {
   const tiles = [
     ['normal', 'q', 'Ist das normal?', 'Beschwerden in drei Stufen', 'sage'],
+    ['wissen', 'book', 'Mythen & Sorgen', 'Faktencheck, ruhig erklärt', 'rose'],
     ['geld', 'euro', 'Elterngeld & Co.', 'Behörden entspannt erklärt', 'sun'],
     ['tasche', 'bag', 'Kliniktasche', 'Packliste zum Abhaken', ''],
     ['wehen', 'timer', 'Wehen-Timer', 'Abstände und Dauer', 'rose'],
@@ -361,6 +364,35 @@ function viewGuide() {
     ${GUIDE.map((g, i) => `<details class="acc" ${i === 0 ? 'open' : ''}><summary><span class="grow">${esc(g.t)}</span>${icon('next', 'chev')}</summary><div class="inner">
       ${g.calm ? `<p class="small" style="background:var(--sage-soft);color:var(--sage-ink);padding:8px 12px;border-radius:12px"><b>Beruhigung:</b> ${esc(g.calm)}</p>` : ''}${g.body}</div></details>`).join('')}
     <p class="disclaimer">Stand Dezember 2026. Keine Steuer- oder Rechtsberatung. Quellen: ${GUIDE_SOURCES.map(([t, u]) => `<a href="${u}" target="_blank" rel="noopener">${esc(t)}</a>`).join(' · ')}</p>`;
+}
+
+/* --- Mythen & Sorgen --- */
+const VERDICT = { mythos: ['Mythos', 'now'], teils: ['Teils wahr', 'soon'], stimmt: ['Stimmt', 'ok'] };
+function wissenResults() {
+  const q = norm(ui.wissenQ || '');
+  if (ui.wissenTab === 'sorgen') {
+    const list = WORRIES.filter(w => !q || norm([w.t, w.what, w.often, w.check, w.help, w.calm].join(' ')).includes(q));
+    if (!list.length) return `<p class="muted" style="text-align:center;margin:24px 0">Dazu haben wir noch nichts. Notiert es euch für die nächste Vorsorge.</p>`;
+    const row = (l, t) => t ? `<p class="small" style="margin:10px 0 0"><b>${l}</b><br>${esc(t)}</p>` : '';
+    return list.map(w => `<details class="acc"><summary><span class="grow">${esc(w.t)}</span>${icon('next', 'chev')}</summary><div class="inner">
+      ${w.calm ? `<p class="small" style="background:var(--sage-soft);color:var(--sage-ink);padding:8px 12px;border-radius:12px;margin:0"><b>Beruhigung:</b> ${esc(w.calm)}</p>` : ''}
+      ${row('Was ist das?', w.what)}${row('Wie häufig?', w.often)}${row('Wie wird es erkannt?', w.check)}${row('Was hilft?', w.help)}</div></details>`).join('');
+  }
+  const list = MYTHS.filter(m => !q || norm(m.q + ' ' + m.a).includes(q));
+  if (!list.length) return `<p class="muted" style="text-align:center;margin:24px 0">Diesen Spruch kennen wir noch nicht. Ab damit ins Bingo.</p>`;
+  return list.map(m => { const [l, c] = VERDICT[m.v]; return `<details class="acc"><summary><span class="grow">„${esc(m.q)}“</span><span class="pill ${c}">${l}</span></summary><div class="inner"><p class="small" style="margin:0">${esc(m.a)}</p></div></details>`; }).join('');
+}
+function viewWissen(tab) {
+  ui.wissenTab = tab === 'sorgen' ? 'sorgen' : 'mythen';
+  const t = ui.wissenTab;
+  return `${top('Mythen & Sorgen')}
+    <p class="muted">Gut gemeinte Ratschläge im Faktencheck und bekannte Sorgen, ruhig erklärt. Das meiste davon ist selten oder gut behandelbar.</p>
+    <div class="seg" role="tablist"><button role="tab" aria-selected="${t === 'mythen'}" data-act="wissenTab" data-tab="mythen">Mythen · ${MYTHS.length}</button><button role="tab" aria-selected="${t === 'sorgen'}" data-act="wissenTab" data-tab="sorgen">Sorgen erklärt · ${WORRIES.length}</button></div>
+    <div class="search" style="margin:12px 0">${icon('search')}<input type="search" id="wq" placeholder="${t === 'sorgen' ? 'z. B. Diabetes, Kaiserschnitt' : 'z. B. Kaffee, Katze, Arme heben'}" value="${esc(ui.wissenQ || '')}" aria-label="Suchen" autocomplete="off" enterkeyhint="search"></div>
+    <div id="wres">${wissenResults()}</div>
+    <div class="card rose" style="margin-top:18px"><p style="margin:0"><b>Eure Sorge ist nicht dabei?</b> Schreibt sie auf die Fragenliste für die nächste Vorsorge. Bei akuten Beschwerden lieber einmal zu oft anrufen.</p>
+      <div class="btnrow"><a class="btn line" href="#/planen/fragen">${icon('q')} Zur Fragenliste</a></div></div>
+    <p class="disclaimer">Entwürfe nach familienplanung.de (BIÖG), Netzwerk Gesund ins Leben, RKI und AWMF-Leitlinien. Allgemeine Information, keine Diagnose.</p>`;
 }
 
 function viewBag() {
@@ -571,6 +603,7 @@ document.addEventListener('click', e => {
     case 'cancelSetup': history.back(); break;
     case 'cycleWho': e.preventDefault(); cycleWho(id); break;
     case 'planTab': go('#/planen/' + el.dataset.tab); break;
+    case 'wissenTab': go('#/wissen/' + el.dataset.tab); break;
     case 'addTask': sheet({ title: 'Eigenes To-do', submit: 'Hinzufügen', fields: [{ name: 't', label: 'Was ist zu tun?', required: true }, { name: 'who', label: 'Wer kümmert sich?', type: 'select', value: 'beide', options: WHO_ORDER.map(k => [k, who(k)]) }], onSubmit: d => { if (!d.t) return false; state.tasks.custom.push({ id: 'c' + uid(), t: d.t, who: d.who }); save(); route(); } }); break;
     case 'delCustom': { const i = state.tasks.custom.findIndex(t => t.id === id), old = state.tasks.custom[i]; state.tasks.custom.splice(i, 1); save(); route(); toast('Gelöscht', () => { state.tasks.custom.splice(i, 0, old); save(); route(); }); break; }
     case 'hideTask': state.tasks.hidden[id] = true; save(); route(); toast('Ausgeblendet', () => { delete state.tasks.hidden[id]; save(); route(); }); break;
@@ -619,6 +652,7 @@ document.addEventListener('change', e => {
 });
 document.addEventListener('input', e => {
   if (e.target.id === 'sdate' || e.target.id === 'scycle') updatePreview();
+  if (e.target.id === 'wq') { ui.wissenQ = e.target.value; $('#wres').innerHTML = wissenResults(); }
   if (e.target.id === 'fq') { ui.foodQ = e.target.value; if (ui.foodQ && ui.foodCat) { ui.foodCat = null; $$('[data-act=foodCat]').forEach(b => b.setAttribute('aria-pressed', 'false')); } $('#fres').innerHTML = foodResults(); }
 });
 document.addEventListener('submit', e => {

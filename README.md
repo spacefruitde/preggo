@@ -10,7 +10,7 @@ Statische PWA ohne Build-Schritt und ohne Server: Alle Daten bleiben lokal im Br
 - **Woche:** Seiten für SSW 4 bis 41 mit Baby, Körper, Für Partner:in, Gut zu wissen, Wann anrufen
 - **Planen:** ca. 35 Aufgaben mit Zeitfenstern (Jetzt, Bald, Später, Erledigt), Zuständigkeit, eigene To-dos; Termine mit Kalender-Export (.ics) inkl. Meilensteinen; Fragenliste; Kontakte mit Anruf-Knopf
 - **Essen:** ca. 380 Lebensmittel, Gewürze, Tees, Getränke und Gerichte in 15 Kategorien und Gerichte mit Antwort in einem Satz, Kategorien, 5 Regeln, „Schon gegessen, was nun?“ mit Folgefragen
-- **Mehr:** Ist das normal? (3 Stufen), Elterngeld & Co., Kliniktasche, Wehen-Timer, Namen-Swipe für zwei, Bullshit-Bingo
+- **Mehr:** Ist das normal? (3 Stufen), Mythen & Sorgen (Faktencheck und häufige Sorgen erklärt), Elterngeld & Co., Kliniktasche, Wehen-Timer, Namen-Swipe für zwei, Bullshit-Bingo
 - **Teilen:** Export/Import als Datei, mit Zusammenführen
 
 ## Struktur
