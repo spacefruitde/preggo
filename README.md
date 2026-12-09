@@ -1,19 +1,24 @@
 # Preggo
 
-Ruhige Schwangerschafts-App für zwei. Erster Stand: statische PWA ohne Backend, alle Daten bleiben lokal im Browser (localStorage).
+Ruhige Schwangerschafts-App für zwei. Leitprinzip: Ruhe und Vorfreude statt To-do-Druck.
 
-- **Heute:** SSW aus dem ET, Countdown, Babygröße der Woche, die nächsten To-dos
-- **To-dos:** realistische Zeitfenster (ab SSW / bis SSW), abhakbar, Zuständigkeit Partner:in / Schwangere / beide, eigene To-dos
-- **Essen:** Lebensmittel-Check mit Antwort in einem Satz, „Schon gegessen, was nun?“, die 5 Regeln, Quellen
+Statische PWA ohne Build-Schritt und ohne Server: Alle Daten bleiben lokal im Browser (localStorage). Kein Konto, kein Tracking, keine Drittanbieter (Schriften liegen im Repo).
 
-Inhalte sind Entwürfe und sollten mit Hebamme/Quellen gegengeprüft werden.
+## Funktionen
+- **Heute:** SSW aus dem ET, Fortschrittsring, Babygröße, die 3 wichtigsten Aufgaben oder „Gerade ist nichts zu tun“, nächster Termin, Tipp für Partner:in
+- **ET-Rechner:** letzte Periode (mit Zykluslänge), bekannter ET, Eisprung, Embryotransfer
+- **Woche:** Seiten für SSW 4 bis 41 mit Baby, Körper, Für Partner:in, Gut zu wissen, Wann anrufen
+- **Planen:** ca. 35 Aufgaben mit Zeitfenstern (Jetzt, Bald, Später, Erledigt), Zuständigkeit, eigene To-dos; Termine mit Kalender-Export (.ics) inkl. Meilensteinen; Fragenliste; Kontakte mit Anruf-Knopf
+- **Essen:** ca. 110 Lebensmittel und Gerichte mit Antwort in einem Satz, Kategorien, 5 Regeln, „Schon gegessen, was nun?“ mit Folgefragen
+- **Mehr:** Ist das normal? (3 Stufen), Elterngeld & Co., Kliniktasche, Wehen-Timer, Namen-Swipe für zwei, Bullshit-Bingo
+- **Teilen:** Export/Import als Datei, mit Zusammenführen
 
-## Starten
+## Struktur
+- `js/core.js` Speicher, Datum, Icons, Sheets
+- `js/app.js` Router und Ansichten
+- `js/data/` Inhalte (Wochen, Aufgaben, Lebensmittel, Extras) – Entwürfe nach familienplanung.de, BfR, Netzwerk Gesund ins Leben, familienportal.de. Bitte gegenlesen.
 
+## Lokal starten
 ```
 python3 -m http.server 8000
 ```
-dann http://localhost:8000 öffnen. Für das Handy: auf GitHub Pages (oder Netlify/Vercel) hosten, im Browser öffnen, „Zum Home-Bildschirm“.
-
-## Als Nächstes
-Wochenseiten, Termine + ICS, gemeinsamer Paar-Bereich mit Supabase (EU), Web Push.

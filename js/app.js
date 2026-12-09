@@ -1,0 +1,615 @@
+import { state, save, replaceState, resetState, uid, esc, who, WHO_ORDER, today, iso, parse, addDays, daysBetween, fmt, fmtLong, fmtShort,
+  METHODS, calcEt, preg, dateOfWeek, icon, $, $$, toast, sheet, download } from './core.js';
+import { WEEKS, SOURCES_WEEK } from './data/weeks.js';
+import { TASKS, MILESTONES } from './data/tasks.js';
+import { FOODS, RULES, CATS, EATEN, FOOD_SOURCES } from './data/foods.js';
+import { NORMAL, BINGO, NAMES, BAG, CONTACT_ROLES, GUIDE, GUIDE_SOURCES } from './data/extras.js';
+
+const app = $('#app');
+const ui = { planTab: 'aufgaben', foodQ: '', foodCat: -1, setupMethod: null, timerTick: null };
+
+/* ================= Router ================= */
+const routes = {
+  heute: () => viewToday(),
+  woche: n => viewWeek(n),
+  planen: t => viewPlan(t),
+  essen: () => viewFood(),
+  mehr: () => viewMore(),
+  normal: () => viewNormal(),
+  bingo: () => viewBingo(),
+  namen: () => viewNames(),
+  tasche: () => viewBag(),
+  wehen: () => viewTimer(),
+  geld: () => viewGuide(),
+  einstellungen: () => viewSettings(),
+  setup: () => viewSetup()
+};
+const TAB_OF = { heute: 'heute', woche: 'woche', planen: 'planen', essen: 'essen', mehr: 'mehr', normal: 'mehr', bingo: 'mehr', namen: 'mehr', tasche: 'mehr', wehen: 'mehr', geld: 'mehr', einstellungen: 'mehr' };
+
+function route() {
+  const [name, arg] = location.hash.replace(/^#\/?/, '').split('/');
+  let r = name || 'heute';
+  if (!state.setup?.et && r !== 'setup') r = 'setup';
+  clearInterval(ui.timerTick);
+  document.body.classList.toggle('no-tabs', r === 'setup');
+  $$('nav.tabs a').forEach(a => { if (a.dataset.tab === TAB_OF[r]) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
+  app.innerHTML = (routes[r] || routes.heute)(arg);
+  after[r]?.(arg);
+  document.title = 'Preggo';
+}
+const after = {};
+const go = h => { if (location.hash === h) route(); else location.hash = h; };
+window.addEventListener('hashchange', () => { route(); scrollTo(0, 0); });
+
+const top = (title, back = '#/mehr', extra = '') => `<div class="top"><a class="iconbtn" href="${back}" aria-label="Zurück">${icon('back')}</a><div class="grow"></div>${extra}</div><h1>${title}</h1>`;
+
+/* ================= Setup ================= */
+function viewSetup() {
+  const s = state.setup || {};
+  const m = ui.setupMethod || s.method || 'lmp';
+  ui.setupMethod = m;
+  const info = METHODS[m];
+  return `<section class="welcome">
+    <img class="logo" src="icon.svg" alt="">
+    <h1>${s.et ? 'Termin anpassen' : 'Willkommen bei Preggo'}</h1>
+    <p class="muted">Ruhig planen, mit Vorfreude. Alles bleibt auf diesem Gerät, ohne Konto, ohne Werbung.</p>
+    <div class="card">
+      <p class="eyebrow">Wovon geht ihr aus?</p>
+      <div class="methods" role="radiogroup">
+        ${Object.entries(METHODS).map(([k, v]) => `<label class="method"><input type="radio" name="method" value="${k}" ${k === m ? 'checked' : ''} data-act="method"> ${esc(v.label)}</label>`).join('')}
+      </div>
+      <label class="f"><span>${esc(info.field)}</span><input type="date" id="sdate" value="${s.method === m ? esc(s.input || '') : ''}" max="${iso(addDays(iso(today()), m === 'et' ? 300 : 0))}"></label>
+      ${m === 'lmp' ? `<label class="f"><span>Durchschnittliche Zykluslänge</span><input type="number" id="scycle" inputmode="numeric" min="20" max="45" value="${esc(s.cycle || 28)}"><div class="hint">Meist 28 Tage. Bei längerem Zyklus verschiebt sich der Termin nach hinten.</div></label>` : ''}
+      ${info.hint ? `<p class="hint">${esc(info.hint)}</p>` : ''}
+      <div class="preview" id="spreview" aria-live="polite"></div>
+      <button class="btn block" data-act="saveSetup">${s.et ? 'Speichern' : 'Los geht’s'}</button>
+      ${s.et ? `<button class="btn block ghost" style="margin-top:10px" data-act="cancelSetup">Abbrechen</button>` : ''}
+    </div>
+    <p class="tiny muted center">Die SSW wird immer ab dem ersten Tag der letzten Periode gezählt, egal wie ihr den Termin bestimmt. Weicht der Ultraschall ab, legt die Praxis den ET neu fest. Dann einfach „Wir kennen den ET schon“ wählen.</p>
+  </section>`;
+}
+function setupEt() {
+  const d = $('#sdate')?.value; if (!d) return null;
+  const c = Math.min(45, Math.max(20, parseInt($('#scycle')?.value || 28, 10) || 28));
+  return { et: calcEt(ui.setupMethod, d, c), input: d, cycle: c };
+}
+function updatePreview() {
+  const r = setupEt(), el = $('#spreview'); if (!el) return;
+  if (!r) { el.textContent = ''; return; }
+  const diff = daysBetween(iso(today()), r.et);
+  const since = 280 - diff;
+  el.innerHTML = diff < -30 || since < 0 ? '<span class="small muted">Das Datum passt nicht ganz, bitte prüfen.</span>' :
+    `ET: ${fmt(r.et, { day: 'numeric', month: 'long', year: 'numeric' })} <span class="small muted">· heute SSW ${Math.floor(since / 7)}+${since % 7}</span>`;
+}
+after.setup = () => { updatePreview(); };
+
+/* ================= Aufgaben-Logik ================= */
+function allTasks() {
+  return TASKS.filter(t => !state.tasks.hidden[t.id]).concat(state.tasks.custom.map(c => ({ ...c, custom: true })));
+}
+function taskStatus(t, p) {
+  if (state.tasks.done[t.id]) return { g: 'done' };
+  if (t.from == null) return { g: 'now', cls: '', label: 'eigenes To-do' };
+  const untilDate = dateOfWeek(t.until);
+  if (p.w < t.from) {
+    const inW = t.from - p.w;
+    return { g: inW <= 4 ? 'soon' : 'later', cls: '', label: t.after ? 'nach der Geburt' : `ab ${fmtShort(dateOfWeek(t.from))}` };
+  }
+  if (t.after && p.w < 40) return { g: 'soon', cls: '', label: 'nach der Geburt' };
+  if (p.w >= t.until) return { g: 'now', cls: 'now', label: 'am besten jetzt' };
+  if (t.until - p.w <= 2) return { g: 'now', cls: 'soon', label: `bis ${fmtShort(untilDate)}` };
+  return { g: 'now', cls: 'ok', label: `in Ruhe bis ${fmtShort(untilDate)}` };
+}
+function taskItem(t, p, { compact = false } = {}) {
+  const st = taskStatus(t, p), done = st.g === 'done';
+  const w = state.tasks.who[t.id] || t.who || 'beide';
+  return `<li class="item ${done ? 'done' : ''}">
+    <input class="check" type="checkbox" ${done ? 'checked' : ''} data-act="toggleTask" data-id="${t.id}" aria-label="${esc(t.t)} erledigt">
+    <div class="body"><div class="title">${esc(t.t)}</div>
+      <div class="meta">
+        ${done ? '<span class="pill ok">erledigt</span>' : `<span class="pill ${st.cls}">${esc(st.label)}</span>`}
+        ${t.early && !done ? '<span class="pill early">früh dran</span>' : ''}
+        <button class="whobtn ${w}" data-act="cycleWho" data-id="${t.id}" aria-label="Zuständig: ${esc(who(w))}, tippen zum Ändern">${esc(who(w))}</button>
+      </div>
+      ${!compact && (t.why || t.cond) ? `<details class="more"><summary>Warum, wann?</summary><div class="inner">${t.cond ? `<p><b>Nur relevant:</b> ${esc(t.cond)}</p>` : ''}${esc(t.why || '')}${t.link ? ` <a href="${t.link}" target="_blank" rel="noopener">Mehr</a>` : ''}
+        ${t.custom ? `<p><button class="linkbtn" data-act="delCustom" data-id="${t.id}">To-do löschen</button></p>` : (!t.custom && t.cond ? `<p><button class="linkbtn" data-act="hideTask" data-id="${t.id}">Betrifft uns nicht, ausblenden</button></p>` : '')}</div></details>` : ''}
+    </div></li>`;
+}
+
+/* ================= Heute ================= */
+function ring(p) {
+  const r = 52, c = 2 * Math.PI * r;
+  return `<div class="ring" role="img" aria-label="${Math.round(p.pct * 100)} Prozent geschafft">
+    <svg viewBox="0 0 120 120"><circle cx="60" cy="60" r="${r}" fill="none" stroke="var(--surface-2)" stroke-width="10"/>
+    <circle cx="60" cy="60" r="${r}" fill="none" stroke="var(--accent)" stroke-width="10" stroke-linecap="round" stroke-dasharray="${c}" stroke-dashoffset="${c * (1 - p.pct)}"/></svg>
+    <div class="lbl"><div><b>${p.w}+${p.d}</b><br><span>SSW</span></div></div></div>`;
+}
+function babyCard(wk, link = true) {
+  const W = WEEKS[Math.min(41, Math.max(4, wk))];
+  return `<${link ? `a href="#/woche/${wk}" class="card tint cardlink"` : 'div class="card tint"'}>
+    <div class="baby"><div class="fruit" aria-hidden="true">${W.e}</div>
+    <div><div class="eyebrow">Euer Baby ist etwa so groß wie</div><h3 style="font-size:24px;margin:2px 0 0">${esc(W.f.charAt(0).toUpperCase() + W.f.slice(1))}</h3>
+    <div class="facts"><span>Länge <b>${W.len}</b></span>${W.wt ? `<span>Gewicht <b>${W.wt}</b></span>` : ''}</div></div></div>
+    ${link ? `<p class="small" style="margin-top:12px">${esc(W.baby)}</p><span class="small" style="font-weight:800;color:var(--accent-ink)">Diese Woche lesen ›</span>` : ''}
+  </${link ? 'a' : 'div'}>`;
+}
+function greeting() {
+  const h = new Date().getHours();
+  const n = [state.people.sie, state.people.partner].filter(Boolean).join(' & ');
+  return (h < 11 ? 'Guten Morgen' : h < 18 ? 'Hallo' : 'Guten Abend') + (n ? ', ' + esc(n) : '');
+}
+function viewToday() {
+  const p = preg();
+  const wk = Math.min(41, Math.max(4, p.w));
+  const W = WEEKS[wk];
+  const tasks = allTasks().map(t => [t, taskStatus(t, p)]).filter(([, s]) => s.g === 'now').sort((a, b) => (a[0].until ?? 99) - (b[0].until ?? 99));
+  const next = allTasks().map(t => [t, taskStatus(t, p)]).filter(([t, s]) => (s.g === 'soon' || s.g === 'later') && t.from != null && !t.after).sort((a, b) => a[0].from - b[0].from)[0];
+  const appt = state.appts.filter(a => a.date >= iso(today())).sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time))[0];
+  const openQ = state.questions.filter(q => !q.done).length;
+  const daysTxt = p.days > 1 ? `noch ${p.days} Tage bis zum ET` : p.days === 1 ? 'morgen ist ET' : p.days === 0 ? 'heute ist ET' : `${-p.days} Tage über ET, ganz normal`;
+  const tri = ['', 'Erstes Drittel', 'Zweites Drittel', 'Letztes Drittel'][p.tri];
+  return `
+    <p class="muted small" style="margin:8px 0 0">${fmtLong(iso(today()))}</p>
+    <div class="hero">${ring(p)}<div><p class="eyebrow">${tri}</p><h1>${greeting()}</h1><p class="muted" style="margin:0">${p.w + 1}. Schwangerschaftswoche · ${daysTxt}</p></div></div>
+    ${babyCard(wk)}
+    <div class="group-h"><h2>Gerade dran</h2></div>
+    <div class="card">
+      ${tasks.length ? `<ul class="list">${tasks.slice(0, 3).map(([t]) => taskItem(t, p, { compact: true })).join('')}</ul>
+        ${tasks.length > 3 ? `<p class="small" style="margin-top:8px"><a href="#/planen/aufgaben">${tasks.length - 3} weitere ansehen ›</a></p>` : ''}`
+      : `<div class="empty" style="padding:8px"><div class="big">🌿</div><p><b>Gerade ist nichts zu tun.</b></p>${next ? `<p class="small">Als Nächstes ab ${fmt(dateOfWeek(next[0].from))}: ${esc(next[0].t)}</p>` : ''}</div>`}
+    </div>
+    ${appt ? `<a class="card flat cardlink" href="#/planen/termine"><span class="chev">${icon('next')}</span><p class="eyebrow">Nächster Termin</p><h3>${esc(appt.title)}</h3><p class="muted small" style="margin:0">${fmtLong(appt.date)}${appt.time ? ', ' + appt.time + ' Uhr' : ''}${openQ ? ` · ${openQ} offene Frage${openQ > 1 ? 'n' : ''}` : ''}</p></a>` : ''}
+    <div class="card sage"><div class="sec"><div class="ic">${icon('heart')}</div><div><p class="eyebrow">Für ${esc(who('partner'))}</p><p style="margin:0">${esc(W.partner)}</p></div></div></div>
+    ${W.call ? `<div class="callout"><b>Wann anrufen:</b> ${esc(W.call)}</div>` : ''}
+    <div class="tiles">
+      <a class="tile" href="#/essen"><div class="ic">${icon('food')}</div><b>Darf ich das essen?</b><span>Antwort in einem Satz</span></a>
+      <a class="tile sage" href="#/normal"><div class="ic">${icon('q')}</div><b>Ist das normal?</b><span>Beschwerden ruhig einordnen</span></a>
+    </div>`;
+}
+
+/* ================= Woche ================= */
+function viewWeek(arg) {
+  const p = preg();
+  const cur = Math.min(41, Math.max(4, p.w));
+  const n = Math.min(41, Math.max(4, parseInt(arg || cur, 10) || cur));
+  const W = WEEKS[n];
+  const range = `${fmtShort(dateOfWeek(n))} bis ${fmtShort(addDays(dateOfWeek(n), 6))}`;
+  const strip = Object.keys(WEEKS).map(k => `<a href="#/woche/${k}" class="${+k === cur ? 'cur' : ''}" ${+k === n ? 'aria-current="true"' : ''}><small>SSW</small>${k}</a>`).join('');
+  return `
+    <div class="weekstrip" id="wstrip">${strip}</div>
+    <div class="weeknav">
+      <a class="iconbtn" href="#/woche/${Math.max(4, n - 1)}" aria-label="Vorherige Woche" ${n === 4 ? 'style="visibility:hidden"' : ''}>${icon('back')}</a>
+      <div class="grow"><p class="eyebrow">${n === cur ? 'Diese Woche' : n < cur ? 'Schon geschafft' : 'Kommt noch'}</p><h1 style="margin:2px 0">SSW ${n}</h1><p class="muted small" style="margin:0">${range}</p></div>
+      <a class="iconbtn" href="#/woche/${Math.min(41, n + 1)}" aria-label="Nächste Woche" ${n === 41 ? 'style="visibility:hidden"' : ''}>${icon('next')}</a>
+    </div>
+    ${babyCard(n, false)}
+    <div class="card"><div class="sec"><div class="ic">${icon('baby')}</div><div><h3>Baby</h3><p>${esc(W.baby)}</p></div></div></div>
+    <div class="card"><div class="sec"><div class="ic">${icon('body')}</div><div><h3>Körper</h3><p>${esc(W.body)}</p></div></div></div>
+    <div class="card sage"><div class="sec"><div class="ic">${icon('heart')}</div><div><h3>Für ${esc(who('partner'))}</h3><p>${esc(W.partner)}</p></div></div></div>
+    <div class="card sun"><div class="sec"><div class="ic">${icon('info')}</div><div><h3>Gut zu wissen</h3><p>${esc(W.know)}</p></div></div></div>
+    ${W.call ? `<div class="callout"><b>Wann anrufen:</b> ${esc(W.call)}</div>` : ''}
+    <p class="disclaimer">Preggo informiert, ersetzt aber keine Hebamme oder Ärztin. Bei Unsicherheit lieber einmal zu viel anrufen.<br>Mehr lesen: ${SOURCES_WEEK.map(([t, u]) => `<a href="${u}" target="_blank" rel="noopener">${esc(t)}</a>`).join(' · ')}</p>`;
+}
+after.woche = () => { const a = $('#wstrip a[aria-current]'); a?.scrollIntoView({ inline: 'center', block: 'nearest' }); };
+
+/* ================= Planen ================= */
+const PLAN_TABS = [['aufgaben', 'Aufgaben'], ['termine', 'Termine'], ['fragen', 'Fragen'], ['kontakte', 'Kontakte']];
+function viewPlan(t) {
+  ui.planTab = PLAN_TABS.some(([k]) => k === t) ? t : ui.planTab;
+  const body = { aufgaben: planTasks, termine: planAppts, fragen: planQuestions, kontakte: planContacts }[ui.planTab]();
+  return `<h1 style="margin-top:14px">Planen</h1>
+    <div class="seg" role="tablist">${PLAN_TABS.map(([k, l]) => `<button role="tab" aria-selected="${k === ui.planTab}" data-act="planTab" data-tab="${k}">${l}</button>`).join('')}</div>
+    ${body}`;
+}
+function planTasks() {
+  const p = preg();
+  const list = allTasks().map(t => [t, taskStatus(t, p)]);
+  const by = g => list.filter(([, s]) => s.g === g).sort((a, b) => (a[0].until ?? 99) - (b[0].until ?? 99) || (a[0].from ?? 0) - (b[0].from ?? 0));
+  const now = by('now'), soon = by('soon'), later = by('later').sort((a, b) => a[0].from - b[0].from), done = by('done');
+  const sect = (title, arr, hint, open = true) => arr.length ? `<details class="acc" ${open ? 'open' : ''}><summary><span class="grow">${title} <span class="muted small">${arr.length}</span></span>${icon('next', 'chev')}</summary><div class="inner">${hint ? `<p class="small muted">${hint}</p>` : ''}<ul class="list">${arr.map(([t]) => taskItem(t, p)).join('')}</ul></div></details>` : '';
+  const hidden = Object.keys(state.tasks.hidden).filter(k => state.tasks.hidden[k]).length;
+  return `<p class="muted small">Jede Aufgabe hat ein Zeitfenster: ab wann sie sinnvoll ist und bis wann es entspannt reicht.</p>
+    ${now.length ? sect('Jetzt', now, '') : `<div class="card sage"><p style="margin:0"><b>Gerade ist nichts zu tun.</b> Genießt die Zeit.</p></div>`}
+    ${sect('Bald', soon, 'In den nächsten Wochen oder rund um die Geburt.')}
+    ${sect('Später', later, 'Noch kein Thema. Die App zeigt sie, wenn es so weit ist.', false)}
+    ${sect('Erledigt', done, '', false)}
+    ${hidden ? `<p class="small center"><button class="linkbtn" data-act="unhideAll">${hidden} ausgeblendete Aufgabe${hidden > 1 ? 'n' : ''} wieder zeigen</button></p>` : ''}
+    <button class="fab" data-act="addTask" aria-label="Eigenes To-do hinzufügen">${icon('plus')}</button>`;
+}
+function planAppts() {
+  const t = iso(today());
+  const sorted = state.appts.slice().sort((a, b) => (a.date + (a.time || '')).localeCompare(b.date + (b.time || '')));
+  const up = sorted.filter(a => a.date >= t), past = sorted.filter(a => a.date < t).reverse();
+  const item = a => `<li class="item"><div class="body" data-act="editAppt" data-id="${a.id}" style="cursor:pointer">
+      <div class="title">${esc(a.title)}</div><div class="meta">${icon('cal', '').replace('<svg', '<svg width="15" height="15"')} ${fmtLong(a.date)}${a.time ? ', ' + esc(a.time) + ' Uhr' : ''}${a.place ? ` · ${esc(a.place)}` : ''}</div>
+      ${a.note ? `<p class="small muted" style="margin:6px 0 0">${esc(a.note)}</p>` : ''}</div>
+      <button class="iconbtn" data-act="editAppt" data-id="${a.id}" aria-label="Bearbeiten">${icon('edit')}</button></li>`;
+  const p = preg();
+  const ms = MILESTONES.map(m => ({ ...m, date: addDays(p.et, m.offset) })).filter(m => m.date >= t).sort((a, b) => a.date.localeCompare(b.date));
+  return `
+    ${up.length ? `<div class="card"><ul class="list">${up.map(item).join('')}</ul></div>` : `<div class="card empty"><div class="big">📅</div><p>Noch keine Termine. Tragt Vorsorge, Kurse und Infoabende ein, dann habt ihr beide alles im Blick.</p></div>`}
+    ${ms.length ? `<div class="card flat"><p class="eyebrow">Feste Meilensteine</p><ul class="list">${ms.map(m => `<li class="item"><div class="body"><div class="title">${esc(m.t)}</div><div class="meta">${fmtLong(m.date)}</div></div></li>`).join('')}</ul></div>` : ''}
+    <button class="btn block line" data-act="exportIcs">${icon('download')} In den Kalender übernehmen</button>
+    <p class="tiny muted center" style="margin-top:6px">Erstellt eine Kalenderdatei mit euren Terminen, den Meilensteinen und den Fristen offener Aufgaben. Auf dem iPhone öffnen und „Alle hinzufügen“ tippen.</p>
+    ${past.length ? `<details class="acc"><summary><span class="grow">Vergangen <span class="muted small">${past.length}</span></span>${icon('next', 'chev')}</summary><div class="inner"><ul class="list">${past.map(item).join('')}</ul></div></details>` : ''}
+    <button class="fab" data-act="addAppt" aria-label="Termin hinzufügen">${icon('plus')}</button>`;
+}
+function planQuestions() {
+  const open = state.questions.filter(q => !q.done), done = state.questions.filter(q => q.done);
+  const t = iso(today());
+  const appt = state.appts.filter(a => a.date >= t).sort((a, b) => a.date.localeCompare(b.date))[0];
+  const item = q => `<li class="item ${q.done ? 'done' : ''}"><input class="check" type="checkbox" ${q.done ? 'checked' : ''} data-act="toggleQ" data-id="${q.id}" aria-label="Gefragt">
+    <div class="body"><div class="title">${esc(q.text)}</div>${q.for ? `<div class="meta">für ${esc(q.for)}</div>` : ''}</div>
+    <button class="iconbtn" data-act="delQ" data-id="${q.id}" aria-label="Löschen">${icon('trash')}</button></li>`;
+  return `<p class="muted small">Sammelt hier alles, was ihr beim nächsten Termin fragen wollt, und hakt es dort ab.${appt ? ` Nächster Termin: <b>${esc(appt.title)}</b>, ${fmt(appt.date)}.` : ''}</p>
+    <form class="card" data-act="addQ" style="display:flex;gap:8px;align-items:center;padding:10px">
+      <input type="text" id="qtext" placeholder="Neue Frage, z. B. Darf ich noch joggen?" style="border:0;min-height:44px" autocomplete="off">
+      <select id="qfor" style="width:auto;min-height:44px" aria-label="Für wen"><option value="">für alle</option><option>Hebamme</option><option>Praxis</option><option>Klinik</option><option>Kinderarzt</option></select>
+      <button class="btn sm" type="submit" aria-label="Hinzufügen">${icon('plus')}</button>
+    </form>
+    ${open.length ? `<div class="card"><ul class="list">${open.map(item).join('')}</ul></div>` : `<div class="empty"><div class="big">💬</div><p>Keine offenen Fragen. Die kommen meistens nachts um drei, dann einfach hier notieren.</p></div>`}
+    ${done.length ? `<details class="acc"><summary><span class="grow">Schon gefragt <span class="muted small">${done.length}</span></span>${icon('next', 'chev')}</summary><div class="inner"><ul class="list">${done.map(item).join('')}</ul></div></details>` : ''}`;
+}
+function planContacts() {
+  const roleName = r => (CONTACT_ROLES.find(([k]) => k === r) || [, 'Kontakt'])[1];
+  const list = state.contacts.slice().sort((a, b) => CONTACT_ROLES.findIndex(([k]) => k === a.role) - CONTACT_ROLES.findIndex(([k]) => k === b.role));
+  return `${list.length ? `<div class="card"><ul class="list">${list.map(c => `<li class="item">
+      <div class="body" data-act="editContact" data-id="${c.id}" style="cursor:pointer"><div class="eyebrow">${esc(roleName(c.role))}</div><div class="title">${esc(c.name || roleName(c.role))}</div>${c.note ? `<div class="meta">${esc(c.note)}</div>` : ''}</div>
+      <div class="actions">${c.phone ? `<a class="iconbtn" href="tel:${esc(c.phone.replace(/[^\d+]/g, ''))}" aria-label="${esc(c.name)} anrufen" style="color:var(--sage-ink)">${icon('phone')}</a>` : ''}${c.email ? `<a class="iconbtn" href="mailto:${esc(c.email)}" aria-label="E-Mail an ${esc(c.name)}">${icon('mail')}</a>` : ''}</div></li>`).join('')}</ul></div>`
+    : `<div class="card empty"><div class="big">📞</div><p>Hebamme, Praxis, Kreißsaal, Kinderarzt: Mit einem Tipp anrufen, wenn es drauf ankommt.</p></div>`}
+    <div class="card rose"><p style="margin:0"><b>Notruf 112</b> · Ärztlicher Bereitschaftsdienst <a href="tel:116117">116 117</a></p></div>
+    <button class="fab" data-act="addContact" aria-label="Kontakt hinzufügen">${icon('plus')}</button>`;
+}
+
+/* ================= Essen ================= */
+function viewFood() {
+  return `<h1 style="margin-top:14px">Darf ich das essen?</h1>
+    <div class="search" style="margin:14px 0">${icon('search')}<input type="search" id="fq" placeholder="z. B. Sushi, Mozzarella, Tiramisu" value="${esc(ui.foodQ)}" aria-label="Lebensmittel suchen" autocomplete="off" enterkeyhint="search"></div>
+    <div class="chips" role="group" aria-label="Kategorie">${CATS.map((c, i) => `<button class="chip" aria-pressed="${ui.foodCat === i}" data-act="foodCat" data-i="${i}">${c}</button>`).join('')}</div>
+    <div id="fres">${foodResults()}</div>
+    <details class="acc" ${ui.foodQ || ui.foodCat >= 0 ? '' : 'open'} style="background:var(--accent-soft);box-shadow:none"><summary><span class="grow">Das Wichtigste in 5 Regeln</span>${icon('next', 'chev')}</summary>
+      <div class="inner"><ol class="rules">${RULES.map(([t, d]) => `<li><b>${esc(t)}.</b> ${esc(d)}</li>`).join('')}</ol></div></details>
+    <p class="disclaimer">Quellen: ${FOOD_SOURCES.map(([t, u]) => `<a href="${u}" target="_blank" rel="noopener">${esc(t)}</a>`).join(' · ')}. Allgemeine Information, keine medizinische Beratung.</p>`;
+}
+const norm = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ß/g, 'ss');
+function foodResults() {
+  const q = norm(ui.foodQ.trim());
+  let list = FOODS;
+  if (ui.foodCat >= 0) list = list.filter(f => f.c === ui.foodCat);
+  if (q) list = list.filter(f => norm(f.n + ' ' + f.alt).includes(q)).sort((a, b) => norm(a.n).indexOf(q) - norm(b.n).indexOf(q));
+  if (!q && ui.foodCat < 0) {
+    const pop = ['sushi_roh', 'mozzarella', 'raeucherlachs', 'kaffee', 'salami', 'tiramisu', 'ei_weich', 'camembert'];
+    list = pop.map(id => FOODS.find(f => f.id === id));
+  }
+  const lbl = { ja: 'Ja', wenn: 'Ja, wenn …', nein: 'Lieber nicht' };
+  if (!list.length) return `<div class="card empty"><p><b>Nicht in der Liste.</b> Die 5 Regeln unten helfen fast immer weiter. Im Zweifel: durchgegart, pasteurisiert, frisch.</p></div>`;
+  return `${!q && ui.foodCat < 0 ? '<p class="eyebrow" style="margin:14px 4px 0">Häufig gefragt</p>' : ''}<div class="card">${list.map(f => `<div class="food">
+      <div class="name"><span style="flex:1">${esc(f.n)}</span><span class="verdict ${f.v}">${lbl[f.v]}</span></div>
+      <p>${esc(f.a)}</p>
+      ${f.v !== 'ja' && f.x.length ? `<button class="btn sm ghost eaten" data-act="eaten" data-id="${f.id}">Schon gegessen, was nun?</button>` : ''}
+    </div>`).join('')}</div>`;
+}
+function showEaten(f) {
+  const body = f.x.map(k => EATEN[k]).filter(Boolean).map(e => `
+    ${f.x.length > 1 ? `<p class="eyebrow" style="margin-top:10px">${esc(e.t)}</p>` : ''}
+    <ol class="steps">${e.steps.map(s => { const [h, ...r] = s.split(': '); return `<li><b>${esc(h)}:</b> ${esc(r.join(': '))}</li>`; }).join('')}</ol>
+    ${e.faq.map(([q, a]) => `<details class="acc" style="box-shadow:none;border:1px solid var(--line)"><summary><span class="grow" style="font-weight:700;font-size:15px">${esc(q)}</span>${icon('next', 'chev')}</summary><div class="inner small">${esc(a)}</div></details>`).join('')}`).join('<hr>');
+  sheet({ title: f.n + ' gegessen?', body: `<div class="card sage" style="margin-top:0"><p style="margin:0"><b>Erst mal durchatmen.</b> Das passiert sehr vielen und geht fast immer gut.</p></div>${body}<p class="tiny muted" style="margin-top:14px">Allgemeine Information, keine Diagnose. Bei Unsicherheit die Praxis oder Hebamme anrufen.</p>` });
+}
+
+/* ================= Mehr ================= */
+function viewMore() {
+  const tiles = [
+    ['normal', 'q', 'Ist das normal?', 'Beschwerden in drei Stufen', 'sage'],
+    ['geld', 'euro', 'Elterngeld & Co.', 'Behörden entspannt erklärt', 'sun'],
+    ['tasche', 'bag', 'Kliniktasche', 'Packliste zum Abhaken', ''],
+    ['wehen', 'timer', 'Wehen-Timer', 'Abstände und Dauer', 'rose'],
+    ['namen', 'star', 'Namen finden', 'Treffer nur bei doppeltem Ja', ''],
+    ['bingo', 'grid', 'Bullshit-Bingo', 'Für gut gemeinte Sprüche', 'sun']
+  ];
+  return `<h1 style="margin-top:14px">Mehr</h1>
+    <div class="tiles">${tiles.map(([h, i, t, s, c]) => `<a class="tile ${c}" href="#/${h}"><div class="ic">${icon(i)}</div><b>${t}</b><span>${s}</span></a>`).join('')}</div>
+    <a class="card flat cardlink" href="#/einstellungen"><span class="chev">${icon('next')}</span><div class="sec"><div class="ic">${icon('gear')}</div><div><h3 style="margin:0">Einstellungen & Teilen</h3><p class="small muted" style="margin:0">Namen, Termin, Daten mit Partner:in teilen</p></div></div></a>`;
+}
+
+function viewNormal() {
+  const p = preg();
+  const rel = NORMAL.filter(n => p.w >= n.w[0] && p.w <= n.w[1]);
+  const rest = NORMAL.filter(n => !rel.includes(n));
+  const item = n => `<details class="acc"><summary><span class="grow">${esc(n.n)}</span>${icon('next', 'chev')}</summary><div class="inner">
+    ${n.g ? `<div class="lvl g"><span class="dot"></span><div><b>Typisch:</b> ${esc(n.g)}</div></div>` : ''}
+    ${n.y ? `<div class="lvl y"><span class="dot"></span><div><b>Beim nächsten Termin ansprechen:</b> ${esc(n.y)}</div></div>` : ''}
+    ${n.r ? `<div class="lvl r"><span class="dot"></span><div><b>Sofort anrufen:</b> ${esc(n.r)}</div></div>` : ''}</div></details>`;
+  return `${top('Ist das normal?')}
+    <p class="muted">Häufige Beschwerden ruhig eingeordnet: <span style="color:var(--sage-ink);font-weight:800">typisch</span>, <span style="color:var(--sun-ink);font-weight:800">ansprechen</span> oder <span style="color:var(--rose-ink);font-weight:800">sofort anrufen</span>.</p>
+    <p class="eyebrow" style="margin-top:18px">Häufig in SSW ${p.w}</p>${rel.map(item).join('')}
+    ${rest.length ? `<p class="eyebrow" style="margin-top:18px">Andere Zeiten</p>${rest.map(item).join('')}` : ''}
+    <div class="card rose" style="margin-top:18px"><p style="margin:0"><b>Im Zweifel immer anrufen.</b> Kreißsäle sind rund um die Uhr erreichbar und freuen sich über einen Anruf zu viel lieber als einen zu wenig. Notruf 112.</p></div>
+    <p class="disclaimer">Allgemeine Information nach familienplanung.de und den Mutterschafts-Richtlinien. Keine Diagnose.</p>`;
+}
+
+function viewGuide() {
+  return `${top('Elterngeld & Co.')}
+    <div class="card tint"><p style="margin:0"><b>Erst mal durchatmen.</b> Fast alles hier hat Zeit bis kurz vor oder nach der Geburt.</p></div>
+    ${GUIDE.map((g, i) => `<details class="acc" ${i === 0 ? 'open' : ''}><summary><span class="grow">${esc(g.t)}</span>${icon('next', 'chev')}</summary><div class="inner">
+      ${g.calm ? `<p class="small" style="background:var(--sage-soft);color:var(--sage-ink);padding:8px 12px;border-radius:12px"><b>Beruhigung:</b> ${esc(g.calm)}</p>` : ''}${g.body}</div></details>`).join('')}
+    <p class="disclaimer">Stand Dezember 2026. Keine Steuer- oder Rechtsberatung. Quellen: ${GUIDE_SOURCES.map(([t, u]) => `<a href="${u}" target="_blank" rel="noopener">${esc(t)}</a>`).join(' · ')}</p>`;
+}
+
+function viewBag() {
+  const all = BAG.map(g => ({ ...g, items: g.items.map((t, i) => ({ id: g.g + ':' + i, t })) }));
+  if (state.bag.custom.length) all.push({ g: 'Eigene', items: state.bag.custom.map(c => ({ id: c.id, t: c.t, custom: true })) });
+  const total = all.reduce((s, g) => s + g.items.length, 0), done = all.reduce((s, g) => s + g.items.filter(i => state.bag.done[i.id]).length, 0);
+  return `${top('Kliniktasche')}
+    <p class="muted">${done} von ${total} eingepackt. Ab etwa SSW 34 griffbereit, aber kein Stress.</p>
+    <div style="height:8px;background:var(--surface-2);border-radius:8px;overflow:hidden;margin:8px 0 4px"><div style="height:100%;width:${total ? done / total * 100 : 0}%;background:var(--sage);border-radius:8px"></div></div>
+    ${all.map(g => `<div class="group-h"><h2>${esc(g.g)}</h2></div><div class="card"><ul class="list">${g.items.map(i => `<li class="item ${state.bag.done[i.id] ? 'done' : ''}">
+      <input class="check" type="checkbox" ${state.bag.done[i.id] ? 'checked' : ''} data-act="toggleBag" data-id="${esc(i.id)}" aria-label="${esc(i.t)}"><div class="body"><div class="title">${esc(i.t)}</div></div>
+      ${i.custom ? `<button class="iconbtn" data-act="delBag" data-id="${i.id}" aria-label="Löschen">${icon('trash')}</button>` : ''}</li>`).join('')}</ul></div>`).join('')}
+    <div class="btnrow"><button class="btn line" data-act="addBag">${icon('plus')} Eigenes hinzufügen</button>${done ? `<button class="btn ghost" data-act="resetBag">Zurücksetzen</button>` : ''}</div>`;
+}
+
+/* --- Wehen-Timer --- */
+const mmss = ms => { const s = Math.round(ms / 1000); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
+function viewTimer() {
+  const c = state.contractions, running = c.length && !c[c.length - 1].e;
+  const fin = c.filter(x => x.e);
+  const hour = fin.filter(x => x.s > Date.now() - 3600e3);
+  const intervals = hour.slice(1).map((x, i) => x.s - hour[i].s);
+  const avgI = intervals.length ? intervals.reduce((a, b) => a + b) / intervals.length : 0;
+  const avgD = hour.length ? hour.reduce((a, x) => a + (x.e - x.s), 0) / hour.length : 0;
+  return `${top('Wehen-Timer')}
+    <p class="muted">Tippe, wenn eine Wehe beginnt, und wieder, wenn sie vorbei ist.</p>
+    <div class="timer"><button class="bigbtn ${running ? 'on' : ''}" data-act="contraction" id="cbtn">${running ? `Wehe läuft<br><span id="clive" style="font-size:30px">0:00</span>` : 'Wehe beginnt'}</button></div>
+    <div class="stats"><div><b>${hour.length}</b><span>in 1 Stunde</span></div><div><b>${avgI ? mmss(avgI) : '–'}</b><span>Ø Abstand</span></div><div><b>${avgD ? mmss(avgD) : '–'}</b><span>Ø Dauer</span></div></div>
+    <div class="card sun" style="margin-top:16px"><p style="margin:0;font-size:15px"><b>Faustregel vieler Kliniken beim ersten Kind:</b> Wehen etwa alle 5 Minuten, jeweils rund 1 Minute lang, über etwa eine Stunde, dann im Kreißsaal anrufen. Bei Blasensprung, Blutung oder wenn ihr unsicher seid: sofort anrufen.</p></div>
+    ${fin.length ? `<div class="group-h"><h2>Verlauf</h2><span class="grow"></span><button class="linkbtn" data-act="clearContractions">Löschen</button></div>
+    <div class="card"><ul class="list">${fin.slice(-12).reverse().map((x, i, arr) => `<li class="item"><div class="body"><div class="title">${new Date(x.s).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit', second: '2-digit' })}</div><div class="meta">Dauer ${mmss(x.e - x.s)}${arr[i + 1] ? ` · Abstand ${mmss(x.s - arr[i + 1].s)}` : ''}</div></div></li>`).join('')}</ul></div>` : ''}`;
+}
+after.wehen = () => {
+  const c = state.contractions, last = c[c.length - 1];
+  if (last && !last.e) ui.timerTick = setInterval(() => { const el = $('#clive'); if (el) el.textContent = mmss(Date.now() - last.s); }, 500);
+};
+
+/* --- Namen --- */
+function namePool() {
+  const f = state.names.filter;
+  const base = f === 'm' ? NAMES.m : f === 'w' ? NAMES.w : f === 'n' ? NAMES.n : [...NAMES.w, ...NAMES.m, ...NAMES.n];
+  const pool = [...new Set([...state.names.custom, ...base])];
+  // stabil gemischt
+  return pool.map(n => [n, [...n].reduce((h, c) => (h * 31 + c.charCodeAt(0)) % 9973, 7)]).sort((a, b) => a[1] - b[1]).map(x => x[0]);
+}
+function viewNames() {
+  const turn = state.names.turn, votes = state.names.votes;
+  const pool = namePool();
+  const next = pool.find(n => !(n in votes[turn]));
+  const matches = pool.filter(n => votes.sie[n] && votes.partner[n]);
+  return `${top('Namen finden')}
+    <p class="muted">Ihr swipet getrennt. Ein Treffer entsteht nur, wenn ihr beide Ja sagt.</p>
+    <div class="seg" role="tablist" aria-label="Wer swipet?">${['sie', 'partner'].map(k => `<button role="tab" aria-selected="${turn === k}" data-act="nameTurn" data-k="${k}">${esc(who(k))}</button>`).join('')}</div>
+    <div class="chips">${[['alle', 'Alle'], ['w', 'Mädchen'], ['m', 'Jungen'], ['n', 'Neutral']].map(([k, l]) => `<button class="chip" aria-pressed="${state.names.filter === k}" data-act="nameFilter" data-k="${k}">${l}</button>`).join('')}</div>
+    <div class="swipe">${next ? `<div class="namecard" id="ncard" data-name="${esc(next)}"><span class="eyebrow">${esc(who(turn))} entscheidet</span><b>${esc(next)}</b></div>` : `<div class="namecard"><span class="big">✨</span><b style="font-size:26px">Alle durch!</b><span class="muted small">Fügt eigene Namen hinzu oder wechselt den Filter.</span></div>`}</div>
+    ${next ? `<div class="swipebtns"><button class="round no" data-act="vote" data-v="0" aria-label="Nein">${icon('x')}</button><button class="round yes" data-act="vote" data-v="1" aria-label="Ja">${icon('heart')}</button></div>` : ''}
+    <div class="group-h"><h2>Eure Treffer</h2><span class="count">${matches.length}</span></div>
+    <div class="card">${matches.length ? `<div class="chips">${matches.map(n => `<span class="chip" style="cursor:default">💛 ${esc(n)}</span>`).join('')}</div>` : '<p class="muted small" style="margin:0">Noch keine. Beide müssen swipen, auf einem Handy nacheinander oder auf zwei Handys und dann teilen.</p>'}</div>
+    <div class="btnrow"><button class="btn line" data-act="addName">${icon('plus')} Eigener Name</button><button class="btn ghost" data-act="resetNames">Neu starten</button></div>`;
+}
+after.namen = () => {
+  const card = $('#ncard'); if (!card) return;
+  let x0 = null, dx = 0;
+  card.addEventListener('pointerdown', e => { x0 = e.clientX; card.setPointerCapture(e.pointerId); card.style.transition = 'none'; });
+  card.addEventListener('pointermove', e => { if (x0 == null) return; dx = e.clientX - x0; card.style.transform = `translateX(${dx}px) rotate(${dx / 20}deg)`; });
+  card.addEventListener('pointerup', () => { card.style.transition = ''; if (Math.abs(dx) > 90) vote(dx > 0); else card.style.transform = ''; x0 = null; dx = 0; });
+};
+function vote(yes) {
+  const card = $('#ncard'); if (!card) return;
+  const n = card.dataset.name, turn = state.names.turn;
+  card.classList.add(yes ? 'out-r' : 'out-l');
+  state.names.votes[turn][n] = yes ? 1 : 0;
+  const other = turn === 'sie' ? 'partner' : 'sie';
+  save();
+  if (yes && state.names.votes[other][n]) toast(`Treffer: ${n} 💛`);
+  setTimeout(route, 220);
+}
+
+/* --- Bingo --- */
+function bingoCard() {
+  if (!state.bingo.cells || state.bingo.cells.length !== 24) {
+    const pool = [...BINGO, ...state.bingo.custom].sort(() => Math.random() - .5).slice(0, 24);
+    state.bingo.cells = pool; state.bingo.marked = []; save();
+  }
+  const c = state.bingo.cells.slice(); c.splice(12, 0, '★');
+  return c;
+}
+function hasBingo(m) {
+  const set = new Set([...m, 12]);
+  const lines = [];
+  for (let i = 0; i < 5; i++) { lines.push([0, 1, 2, 3, 4].map(j => i * 5 + j)); lines.push([0, 1, 2, 3, 4].map(j => j * 5 + i)); }
+  lines.push([0, 6, 12, 18, 24], [4, 8, 12, 16, 20]);
+  return lines.some(l => l.every(x => set.has(x)));
+}
+function viewBingo() {
+  const cells = bingoCard();
+  return `${top('Bullshit-Bingo')}
+    <p class="muted">Für all die gut gemeinten Sprüche. Wer einen hört, tippt das Feld an. Fünf in einer Reihe: Bingo, und ihr dürft euch etwas Schönes gönnen.</p>
+    <div class="bingo">${cells.map((t, i) => i === 12 ? `<button class="free" disabled>Preggo</button>` : `<button aria-pressed="${state.bingo.marked.includes(i)}" data-act="bingo" data-i="${i}">${esc(t)}</button>`).join('')}</div>
+    <div class="btnrow"><button class="btn line" data-act="addBingo">${icon('plus')} Eigener Spruch</button><button class="btn ghost" data-act="newBingo">Neue Karte</button></div>`;
+}
+
+/* --- Einstellungen --- */
+function viewSettings() {
+  const p = preg();
+  return `${top('Einstellungen')}
+    <div class="card"><h3>Eure Namen</h3><p class="small muted">Optional, nur für die Anzeige. Bleibt auf diesem Gerät.</p>
+      <div class="row"><label class="f"><span>Schwangere</span><input type="text" id="n_sie" value="${esc(state.people.sie)}" placeholder="Schwangere"></label>
+      <label class="f"><span>Partner:in</span><input type="text" id="n_partner" value="${esc(state.people.partner)}" placeholder="Partner:in"></label></div>
+      <button class="btn sm" data-act="saveNames">Speichern</button></div>
+    <div class="card"><h3>Geburtstermin</h3><p>ET: <b>${fmt(p.et, { day: 'numeric', month: 'long', year: 'numeric' })}</b> · heute SSW ${p.w}+${p.d}</p><a class="btn sm ghost" href="#/setup">Termin ändern</a></div>
+    <div class="card"><h3>Mit Partner:in teilen</h3>
+      <p class="small">Preggo speichert alles nur auf diesem Gerät. Um euren Stand zu teilen, exportiert eine Datei und schickt sie euch, zum Beispiel per AirDrop oder Messenger. Auf dem anderen Handy importieren und „Zusammenführen“ wählen, dann kommen eure Aufgaben, Termine, Fragen, Kontakte und Namen-Stimmen zusammen.</p>
+      <div class="btnrow"><button class="btn" data-act="exportData">${icon('share')} Exportieren</button><label class="btn ghost" style="cursor:pointer">${icon('upload')} Importieren<input type="file" accept=".json,application/json" data-act="importData" class="sr"></label></div></div>
+    <div class="card"><h3>Datenschutz</h3><p class="small">Kein Konto, kein Server, keine Analyse-Tools, keine Werbung. Die App lädt nichts von Dritten nach. Löscht ihr die App oder die Browserdaten, sind auch die Daten weg, also ab und zu exportieren.</p>
+      <button class="btn sm danger" data-act="resetAll">Alle Daten löschen</button></div>
+    <p class="disclaimer">Preggo informiert, ersetzt aber keine Hebamme oder Ärztin. Inhalte sind Entwürfe nach öffentlichen Quellen, Stand Dezember 2026.</p>`;
+}
+
+/* ================= ICS ================= */
+function ics() {
+  const p = preg();
+  const stamp = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d+/, '');
+  const escI = s => String(s).replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\n/g, '\\n');
+  const day = d => d.replace(/-/g, '');
+  const ev = [];
+  const add = (id, summary, date, time, desc = '', loc = '') => {
+    const lines = ['BEGIN:VEVENT', `UID:${id}@preggo`, `DTSTAMP:${stamp}`];
+    if (time) { const [h, m] = time.split(':'); lines.push(`DTSTART:${day(date)}T${h}${m}00`, `DURATION:PT1H`); }
+    else lines.push(`DTSTART;VALUE=DATE:${day(date)}`, `DTEND;VALUE=DATE:${day(addDays(date, 1))}`);
+    lines.push(`SUMMARY:${escI(summary)}`);
+    if (desc) lines.push(`DESCRIPTION:${escI(desc)}`);
+    if (loc) lines.push(`LOCATION:${escI(loc)}`);
+    lines.push('END:VEVENT'); ev.push(lines.join('\r\n'));
+  };
+  state.appts.forEach(a => add(a.id, a.title, a.date, a.time, a.note, a.place));
+  MILESTONES.forEach(m => add(m.id, m.t, addDays(p.et, m.offset), '', 'Preggo-Meilenstein'));
+  allTasks().filter(t => !state.tasks.done[t.id] && t.until && !t.after && dateOfWeek(t.until) >= iso(today()))
+    .forEach(t => add('task-' + t.id, 'Spätestens: ' + t.t, dateOfWeek(t.until), '', (t.why || '') + ' (Zuständig: ' + who(state.tasks.who[t.id] || t.who) + ')'));
+  return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Preggo//DE', 'CALSCALE:GREGORIAN', 'X-WR-CALNAME:Preggo', ...ev, 'END:VCALENDAR'].join('\r\n');
+}
+
+/* ================= Teilen ================= */
+function mergeState(a, b) {
+  const byId = (x = [], y = []) => { const m = new Map(x.map(i => [i.id, i])); y.forEach(i => m.set(i.id, { ...m.get(i.id), ...i })); return [...m.values()]; };
+  const orMap = (x = {}, y = {}) => { const r = { ...x }; for (const k in y) r[k] = r[k] || y[k]; return r; };
+  return {
+    ...a,
+    setup: a.setup || b.setup,
+    people: { sie: a.people.sie || b.people?.sie || '', partner: a.people.partner || b.people?.partner || '' },
+    tasks: { done: orMap(a.tasks.done, b.tasks?.done), who: { ...b.tasks?.who, ...a.tasks.who }, hidden: orMap(a.tasks.hidden, b.tasks?.hidden), custom: byId(a.tasks.custom, b.tasks?.custom) },
+    appts: byId(a.appts, b.appts), questions: byId(a.questions, b.questions), contacts: byId(a.contacts, b.contacts),
+    bag: { done: orMap(a.bag.done, b.bag?.done), custom: byId(a.bag.custom, b.bag?.custom) },
+    bingo: a.bingo,
+    names: { ...a.names, custom: [...new Set([...a.names.custom, ...(b.names?.custom || [])])], votes: { sie: { ...b.names?.votes?.sie, ...a.names.votes.sie }, partner: { ...b.names?.votes?.partner, ...a.names.votes.partner } } },
+    contractions: a.contractions
+  };
+}
+
+/* ================= Events ================= */
+function cycleWho(id) {
+  const t = allTasks().find(x => x.id === id);
+  const cur = state.tasks.who[id] || t?.who || 'beide';
+  state.tasks.who[id] = WHO_ORDER[(WHO_ORDER.indexOf(cur) + 1) % 3];
+  save(); route();
+}
+function apptSheet(a = {}) {
+  const isNew = !a.id;
+  sheet({
+    title: isNew ? 'Neuer Termin' : 'Termin bearbeiten', submit: isNew ? 'Hinzufügen' : 'Speichern',
+    body: isNew ? `<div class="chips" style="margin-top:0">${['Vorsorge', 'Ultraschall', 'Hebamme', 'Kurs', 'Infoabend Klinik'].map(t => `<button type="button" class="chip" data-fill="${t}">${t}</button>`).join('')}</div>` : '',
+    fields: [
+      { name: 'title', label: 'Was?', value: a.title, required: true, placeholder: 'z. B. Vorsorge bei der Praxis' },
+      { name: 'date', label: 'Datum', type: 'date', value: a.date || iso(today()), required: true },
+      { name: 'time', label: 'Uhrzeit (optional)', type: 'time', value: a.time },
+      { name: 'place', label: 'Wo? (optional)', value: a.place },
+      { name: 'note', label: 'Notiz (optional)', type: 'textarea', value: a.note, placeholder: 'z. B. Mutterpass mitnehmen' }
+    ],
+    onSubmit: d => { if (!d.title || !d.date) return false; if (isNew) state.appts.push({ id: uid(), ...d }); else Object.assign(state.appts.find(x => x.id === a.id), d); save(); route(); toast(isNew ? 'Termin gespeichert' : 'Gespeichert'); },
+    onDelete: isNew ? null : () => { const i = state.appts.findIndex(x => x.id === a.id), old = state.appts[i]; state.appts.splice(i, 1); save(); route(); toast('Termin gelöscht', () => { state.appts.splice(i, 0, old); save(); route(); }); }
+  });
+  $$('[data-fill]').forEach(b => b.onclick = () => { $('#f_title').value = b.dataset.fill; $('#f_title').focus(); });
+}
+function contactSheet(c = {}) {
+  const isNew = !c.id;
+  sheet({
+    title: isNew ? 'Neuer Kontakt' : 'Kontakt bearbeiten', submit: isNew ? 'Hinzufügen' : 'Speichern',
+    fields: [
+      { name: 'role', label: 'Rolle', type: 'select', value: c.role || 'hebamme', options: CONTACT_ROLES },
+      { name: 'name', label: 'Name', value: c.name, placeholder: 'z. B. Hebammenpraxis Sonnenschein' },
+      { name: 'phone', label: 'Telefon', type: 'tel', value: c.phone },
+      { name: 'email', label: 'E-Mail (optional)', type: 'email', value: c.email },
+      { name: 'note', label: 'Notiz (optional)', value: c.note, placeholder: 'z. B. Sprechzeiten Mo bis Fr 8 bis 12 Uhr' }
+    ],
+    onSubmit: d => { if (!d.name && !d.phone) return false; if (isNew) state.contacts.push({ id: uid(), ...d }); else Object.assign(state.contacts.find(x => x.id === c.id), d); save(); route(); },
+    onDelete: isNew ? null : () => { const i = state.contacts.findIndex(x => x.id === c.id), old = state.contacts[i]; state.contacts.splice(i, 1); save(); route(); toast('Kontakt gelöscht', () => { state.contacts.splice(i, 0, old); save(); route(); }); }
+  });
+}
+
+document.addEventListener('click', e => {
+  const el = e.target.closest('[data-act]'); if (!el) return;
+  const act = el.dataset.act, id = el.dataset.id;
+  switch (act) {
+    case 'saveSetup': { const r = setupEt(); if (!r) { toast('Bitte ein Datum wählen'); $('#sdate').focus(); return; } state.setup = { ...r, method: ui.setupMethod }; save(); go('#/heute'); break; }
+    case 'cancelSetup': history.back(); break;
+    case 'cycleWho': e.preventDefault(); cycleWho(id); break;
+    case 'planTab': go('#/planen/' + el.dataset.tab); break;
+    case 'addTask': sheet({ title: 'Eigenes To-do', submit: 'Hinzufügen', fields: [{ name: 't', label: 'Was ist zu tun?', required: true }, { name: 'who', label: 'Wer kümmert sich?', type: 'select', value: 'beide', options: WHO_ORDER.map(k => [k, who(k)]) }], onSubmit: d => { if (!d.t) return false; state.tasks.custom.push({ id: 'c' + uid(), t: d.t, who: d.who }); save(); route(); } }); break;
+    case 'delCustom': { const i = state.tasks.custom.findIndex(t => t.id === id), old = state.tasks.custom[i]; state.tasks.custom.splice(i, 1); save(); route(); toast('Gelöscht', () => { state.tasks.custom.splice(i, 0, old); save(); route(); }); break; }
+    case 'hideTask': state.tasks.hidden[id] = true; save(); route(); toast('Ausgeblendet', () => { delete state.tasks.hidden[id]; save(); route(); }); break;
+    case 'unhideAll': state.tasks.hidden = {}; save(); route(); break;
+    case 'addAppt': apptSheet(); break;
+    case 'editAppt': apptSheet(state.appts.find(a => a.id === id)); break;
+    case 'exportIcs': download('preggo-termine.ics', ics(), 'text/calendar'); toast('Kalenderdatei erstellt'); break;
+    case 'delQ': { const i = state.questions.findIndex(q => q.id === id), old = state.questions[i]; state.questions.splice(i, 1); save(); route(); toast('Frage gelöscht', () => { state.questions.splice(i, 0, old); save(); route(); }); break; }
+    case 'addContact': contactSheet(); break;
+    case 'editContact': contactSheet(state.contacts.find(c => c.id === id)); break;
+    case 'foodCat': { const i = +el.dataset.i; ui.foodCat = ui.foodCat === i ? -1 : i; $$('[data-act=foodCat]').forEach(b => b.setAttribute('aria-pressed', +b.dataset.i === ui.foodCat)); $('#fres').innerHTML = foodResults(); break; }
+    case 'eaten': showEaten(FOODS.find(f => f.id === id)); break;
+    case 'addBag': sheet({ title: 'Eigenes für die Tasche', submit: 'Hinzufügen', fields: [{ name: 't', label: 'Was soll mit?', required: true }], onSubmit: d => { if (!d.t) return false; state.bag.custom.push({ id: 'b' + uid(), t: d.t }); save(); route(); } }); break;
+    case 'delBag': state.bag.custom = state.bag.custom.filter(c => c.id !== id); save(); route(); break;
+    case 'resetBag': { const old = state.bag.done; state.bag.done = {}; save(); route(); toast('Liste zurückgesetzt', () => { state.bag.done = old; save(); route(); }); break; }
+    case 'contraction': { const c = state.contractions, last = c[c.length - 1]; if (last && !last.e) last.e = Date.now(); else c.push({ s: Date.now() }); if (c.length > 200) c.splice(0, c.length - 200); save(); route(); break; }
+    case 'clearContractions': { const old = state.contractions; state.contractions = []; save(); route(); toast('Verlauf gelöscht', () => { state.contractions = old; save(); route(); }); break; }
+    case 'nameTurn': state.names.turn = el.dataset.k; save(); route(); break;
+    case 'nameFilter': state.names.filter = el.dataset.k; save(); route(); break;
+    case 'vote': vote(el.dataset.v === '1'); break;
+    case 'addName': sheet({ title: 'Eigener Name', submit: 'Hinzufügen', fields: [{ name: 'n', label: 'Name', required: true }], onSubmit: d => { if (!d.n) return false; state.names.custom.unshift(d.n); save(); route(); } }); break;
+    case 'resetNames': { const old = structuredClone(state.names.votes); state.names.votes[state.names.turn] = {}; save(); route(); toast(`Stimmen von ${who(state.names.turn)} gelöscht`, () => { state.names.votes = old; save(); route(); }); break; }
+    case 'bingo': { const i = +el.dataset.i, m = state.bingo.marked, had = hasBingo(m); const k = m.indexOf(i); if (k >= 0) m.splice(k, 1); else m.push(i); save(); route(); if (!had && hasBingo(m)) toast('BINGO! 🎉 Zeit für ein Eis.'); break; }
+    case 'newBingo': state.bingo.cells = null; save(); route(); break;
+    case 'addBingo': sheet({ title: 'Eigener Spruch', submit: 'Hinzufügen', fields: [{ name: 't', label: 'Was habt ihr gehört?', required: true }], onSubmit: d => { if (!d.t) return false; state.bingo.custom.push(d.t); const i = Math.floor(Math.random() * 24); if (state.bingo.cells) { state.bingo.cells[i] = d.t; state.bingo.marked = state.bingo.marked.filter(x => x !== (i >= 12 ? i + 1 : i)); } save(); route(); } }); break;
+    case 'saveNames': state.people.sie = $('#n_sie').value.trim(); state.people.partner = $('#n_partner').value.trim(); save(); toast('Gespeichert'); break;
+    case 'exportData': exportData(); break;
+    case 'resetAll': sheet({ title: 'Alle Daten löschen?', body: '<p>Termin, Aufgaben, Termine, Fragen, Kontakte und alles andere werden von diesem Gerät gelöscht. Das lässt sich nicht rückgängig machen. Tipp: Vorher exportieren.</p>', submit: 'Ja, alles löschen', onSubmit: () => { resetState(); go('#/setup'); } }); break;
+  }
+});
+document.addEventListener('change', e => {
+  const el = e.target, act = el.dataset.act, id = el.dataset.id;
+  if (act === 'method') { ui.setupMethod = el.value; const d = $('#sdate')?.value, c = $('#scycle')?.value; route(); if (d) { $('#sdate').value = d; } if (c && $('#scycle')) $('#scycle').value = c; updatePreview(); }
+  if (el.id === 'sdate' || el.id === 'scycle') updatePreview();
+  if (act === 'toggleTask') { state.tasks.done[id] = el.checked; if (!el.checked) delete state.tasks.done[id]; save(); setTimeout(route, el.checked ? 350 : 0); if (el.checked) toast('Erledigt 🌿', () => { delete state.tasks.done[id]; save(); route(); }); }
+  if (act === 'toggleQ') { const q = state.questions.find(x => x.id === id); q.done = el.checked; save(); setTimeout(route, 250); }
+  if (act === 'toggleBag') { if (el.checked) state.bag.done[id] = true; else delete state.bag.done[id]; save(); route(); }
+  if (act === 'importData' && el.files[0]) importData(el.files[0]);
+});
+document.addEventListener('input', e => {
+  if (e.target.id === 'sdate' || e.target.id === 'scycle') updatePreview();
+  if (e.target.id === 'fq') { ui.foodQ = e.target.value; $('#fres').innerHTML = foodResults(); }
+});
+document.addEventListener('submit', e => {
+  if (e.target.dataset.act !== 'addQ') return;
+  e.preventDefault();
+  const t = $('#qtext').value.trim(); if (!t) return;
+  state.questions.unshift({ id: uid(), text: t, for: $('#qfor').value, done: false });
+  save(); route(); $('#qtext').focus();
+});
+
+async function exportData() {
+  const name = `preggo-${iso(today())}.json`;
+  const text = JSON.stringify({ app: 'preggo', v: 2, exported: new Date().toISOString(), data: state }, null, 1);
+  const file = new File([text], name, { type: 'application/json' });
+  if (navigator.canShare?.({ files: [file] })) { try { await navigator.share({ files: [file], title: 'Preggo-Daten' }); return; } catch (err) { if (err.name === 'AbortError') return; } }
+  download(name, text, 'application/json');
+}
+async function importData(file) {
+  let data;
+  try { const j = JSON.parse(await file.text()); data = j.data || j; if (!data.tasks) throw 0; } catch { toast('Diese Datei kann Preggo nicht lesen'); return; }
+  sheet({
+    title: 'Daten importieren',
+    body: `<p>Wie sollen die Daten übernommen werden?</p><button type="button" class="btn block" id="imMerge">Zusammenführen</button><p class="tiny muted" style="margin:6px 0 14px">Empfohlen. Eure Einträge von beiden Geräten kommen zusammen.</p><button type="button" class="btn block ghost" id="imReplace">Ersetzen</button><p class="tiny muted" style="margin-top:6px">Alles auf diesem Gerät wird durch die Datei ersetzt.</p>`
+  });
+  $('#imMerge').onclick = () => { replaceState(mergeState(structuredClone(state), data)); $('dialog.sheet')?.close(); route(); toast('Zusammengeführt'); };
+  $('#imReplace').onclick = () => { replaceState(data); $('dialog.sheet')?.close(); route(); toast('Ersetzt'); };
+}
+
+/* ================= Start ================= */
+route();
+if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js');
