@@ -58,7 +58,7 @@ function viewSetup() {
   ui.setupMethod = m;
   const info = METHODS[m];
   return `<section class="welcome">
-    <img class="logo" src="icon.svg" alt="">
+    <img class="logo" src="icon.svg?v=2" alt="">
     <h1>${s.et ? 'Termin anpassen' : 'Willkommen bei Preggo'}</h1>
     <p class="muted">Ruhig planen, mit Vorfreude. Alles bleibt auf diesem Gerät, ohne Konto, ohne Werbung.</p>
     <div class="card">
