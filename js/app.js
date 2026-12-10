@@ -842,4 +842,9 @@ async function importData(file) {
 /* ================= Start ================= */
 route();
 loadPhotos().then(() => { if (photos.length && location.hash.startsWith('#/momente')) route(); });
-if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js');
+// Updates: Beim Zurückkehren in die App nach neuer Version schauen und dann einmal neu laden
+if ('serviceWorker' in navigator && location.protocol !== 'file:') {
+  const had = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.addEventListener('controllerchange', () => { if (had && !document.querySelector('dialog[open], .cam')) location.reload(); });
+  navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(r => document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') r.update(); }));
+}
