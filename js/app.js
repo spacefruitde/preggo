@@ -8,6 +8,7 @@ import { NORMAL, BINGO, NAMES, BAG, CONTACT_ROLES, GUIDE, GUIDE_SOURCES } from '
 import { MYTHS, WORRIES } from './data/myths.js';
 import { FIRSTS, BUCKET_IDEAS, CRAVING_IDEAS } from './data/moments.js';
 import { WHY } from './data/food-why.js';
+import { photos, photoUrl, loadPhotos, putPhoto, delPhoto, clearPhotos, sharePhoto, exportPhotos, importPhotos, addFromFile, openCamera } from './photos.js';
 
 const app = $('#app');
 const ui = { planTab: 'aufgaben', foodQ: '', foodCat: null, setupMethod: null, timerTick: null };
@@ -354,7 +355,7 @@ function viewMore() {
     ['normal', 'q', 'Ist das normal?', 'Beschwerden in drei Stufen', 'sage'],
     ['wissen', 'book', 'Mythen & Sorgen', 'Faktencheck, ruhig erklärt', 'rose'],
     ['geld', 'euro', 'Elterngeld & Co.', 'Behörden entspannt erklärt', 'sun'],
-    ['momente', 'heart', 'Erinnerungen', 'Erste Male und Briefe ans Baby', 'rose'],
+    ['momente', 'heart', 'Erinnerungen', 'Erste Male, Briefe, Bauchfotos', 'rose'],
     ['bucket', 'sparkle', 'Bucket-Liste', 'Was ihr vorher noch erleben wollt', 'sage'],
     ['gelueste', 'food', 'Gelüste', 'Eure Heißhunger-Hitliste', 'sun'],
     ['tasche', 'bag', 'Kliniktasche', 'Packliste zum Abhaken', ''],
@@ -437,10 +438,10 @@ function viewBag() {
 const sswOf = d => { const x = 280 - daysBetween(d, state.setup.et); return x < 0 ? 'vor SSW 0' : `SSW ${Math.floor(x / 7)}+${x % 7}`; };
 const firstTitle = k => FIRSTS.flatMap(g => g.items).find(([key]) => key === k)?.[1] || state.moments.customFirsts.find(c => c.id === k)?.t || '';
 function viewMoments(tab) {
-  const t = ['erste', 'briefe', 'buch'].includes(tab) ? tab : 'erste';
+  const t = ['erste', 'briefe', 'fotos', 'buch'].includes(tab) ? tab : 'erste';
   const m = state.moments;
   const nFirst = Object.keys(m.firsts).length;
-  const seg = `<div class="seg no-print" role="tablist">${[['erste', 'Erste Male'], ['briefe', 'Briefe'], ['buch', 'Buch']].map(([k, l]) => `<button role="tab" aria-selected="${t === k}" data-act="momTab" data-tab="${k}">${l}</button>`).join('')}</div>`;
+  const seg = `<div class="seg no-print" role="tablist">${[['erste', 'Erste Male'], ['briefe', 'Briefe'], ['fotos', 'Bauch'], ['buch', 'Buch']].map(([k, l]) => `<button role="tab" aria-selected="${t === k}" data-act="momTab" data-tab="${k}">${l}</button>`).join('')}</div>`;
   let body = '';
   if (t === 'erste') {
     const row = (k, title, custom) => { const f = m.firsts[k]; return `<li><button class="first ${f ? 'on' : ''}" data-act="first" data-id="${esc(k)}"><span class="dotc">${f ? icon('check') : ''}</span><span class="body"><span class="title">${esc(title)}</span>${f ? `<span class="meta">${fmtLong(f.d)} · ${sswOf(f.d)}${f.note ? ` · ${esc(f.note)}` : ''}</span>` : ''}</span></button></li>`; };
@@ -456,16 +457,24 @@ function viewMoments(tab) {
     body = `<div class="card tint"><p class="eyebrow">SSW ${w}</p><p style="margin:0 0 12px">${mine ? 'Diese Woche habt ihr schon geschrieben. Noch ein Satz geht immer.' : 'Ein Satz an euer Baby diese Woche? Was ihr gerade fühlt, was passiert ist, was ihr euch wünscht.'}</p>
       <button class="btn" data-act="addLetter">${icon('edit')} Brief schreiben</button></div>
       ${list.length ? list.map(l => `<button class="card letter" data-act="editLetter" data-id="${l.id}"><p class="eyebrow">SSW ${l.w} · von ${esc(who(l.by))} · ${fmtShort(l.d)}</p><p class="lt">${esc(l.t)}</p></button>`).join('') : `<div class="empty"><div class="big">💌</div><p>Noch keine Briefe. Der erste ist der schönste.</p></div>`}`;
+  } else if (t === 'fotos') {
+    const w = preg().w, has = photos.some(p => p.d >= addDays(iso(today()), -6));
+    body = `<div class="card tint"><p class="eyebrow">SSW ${w}</p><p style="margin:0 0 12px">${has ? 'Diese Woche gibt es schon ein Bauchfoto.' : photos.length ? 'Zeit für das Bauchfoto dieser Woche? Das letzte liegt halbtransparent über dem Kamerabild, so trefft ihr Haltung und Ausschnitt wieder.' : 'Jede Woche ein Foto, immer gleich: gleicher Ort, gleiche Haltung, gleiches Licht. Ab dem zweiten Foto hilft die Überblendung.'}</p>
+      <div class="btnrow"><button class="btn" data-act="camera">${icon('camera')} Foto aufnehmen</button><label class="btn ghost" style="cursor:pointer">${icon('upload')} Aus Mediathek<input type="file" accept="image/*" multiple data-act="photoFile" class="sr"></label></div></div>
+      ${photos.length ? `<div class="pgrid">${photos.map(p => `<button class="ph" data-act="photo" data-id="${p.id}"><img src="${photoUrl(p)}" alt="Bauchfoto ${sswOf(p.d)}" loading="lazy"><span>${sswOf(p.d).replace(/\+\d+$/, '')}<small>${fmtShort(p.d)}</small></span></button>`).join('')}</div>
+      <p class="tiny muted">Die Fotos liegen nur in Preggo auf diesem Handy. Mit „In Fotos sichern“ landen sie zusätzlich in eurer Mediathek.</p>`
+      : `<div class="empty"><div class="big">🤰</div><p>Noch keine Bauchfotos.</p></div>`}`;
   } else {
     const items = [
       ...Object.entries(m.firsts).map(([k, f]) => ({ d: f.d, kind: 'first', t: firstTitle(k), note: f.note })),
-      ...m.letters.map(l => ({ d: l.d, kind: 'letter', t: l.t, by: l.by }))
+      ...m.letters.map(l => ({ d: l.d, kind: 'letter', t: l.t, by: l.by })),
+      ...photos.map(p => ({ d: p.d, kind: 'photo', t: photoUrl(p) }))
     ].filter(i => i.t).sort((a, b) => a.d.localeCompare(b.d));
     const names = [state.people.sie, state.people.partner].filter(Boolean).join(' & ');
     body = `<div class="book">
       <div class="bookcover"><p class="eyebrow">Unser Erinnerungsbuch</p><h2>Auf dem Weg zu dir</h2>${names ? `<p class="muted">${esc(names)}</p>` : ''}<p class="small muted">Errechneter Termin ${fmtLong(state.setup.et)}</p></div>
-      ${items.length ? `<ol class="timeline">${items.map(i => `<li class="tl-${i.kind}"><span class="when">${fmtLong(i.d)} · ${sswOf(i.d)}</span>${i.kind === 'first' ? `<b>${esc(i.t)}</b>${i.note ? `<p>${esc(i.note)}</p>` : ''}` : `<p class="lt">„${esc(i.t)}“</p><span class="small muted">von ${esc(who(i.by))}</span>`}</li>`).join('')}</ol>`
-        : `<div class="empty"><div class="big">📖</div><p>Das Buch füllt sich mit euren ersten Malen und Briefen.</p></div>`}
+      ${items.length ? `<ol class="timeline">${items.map(i => `<li class="tl-${i.kind}"><span class="when">${fmtLong(i.d)} · ${sswOf(i.d)}</span>${i.kind === 'photo' ? `<img class="tl-img" src="${i.t}" alt="Bauchfoto">` : i.kind === 'first' ? `<b>${esc(i.t)}</b>${i.note ? `<p>${esc(i.note)}</p>` : ''}` : `<p class="lt">„${esc(i.t)}“</p><span class="small muted">von ${esc(who(i.by))}</span>`}</li>`).join('')}</ol>`
+        : `<div class="empty"><div class="big">📖</div><p>Das Buch füllt sich mit euren ersten Malen, Briefen und Bauchfotos.</p></div>`}
       </div>
       ${items.length ? `<div class="btnrow no-print"><button class="btn" data-act="printBook">${icon('download')} Als PDF sichern oder drucken</button></div>` : ''}`;
   }
@@ -487,6 +496,16 @@ function letterSheet(l) {
       { name: 'by', label: 'Von', type: 'select', value: l?.by || 'beide', options: WHO_ORDER.map(k => [k, who(k)]) }],
     onSubmit: d => { if (!d.t) return false; if (isNew) state.moments.letters.push({ id: 'l' + uid(), w: preg().w, d: iso(today()), t: d.t, by: d.by }); else Object.assign(l, { t: d.t, by: d.by }); save(); route(); },
     onDelete: isNew ? null : () => { const i = state.moments.letters.indexOf(l); state.moments.letters.splice(i, 1); save(); route(); toast('Brief gelöscht', () => { state.moments.letters.splice(i, 0, l); save(); route(); }); } });
+}
+
+function photoSheet(p) {
+  if (!p) return;
+  sheet({ title: `Bauchfoto ${sswOf(p.d)}`, submit: 'Speichern',
+    body: `<img class="ph-big" src="${photoUrl(p)}" alt=""><button type="button" class="btn block line" id="phShare" style="margin:10px 0 14px">${icon('download')} In Fotos sichern</button>`,
+    fields: [{ name: 'd', label: 'Aufgenommen am', type: 'date', value: p.d }],
+    onSubmit: d => { if (d.d && d.d !== p.d) putPhoto({ ...p, d: d.d }).then(route); },
+    onDelete: () => delPhoto(p.id).then(() => { route(); toast('Foto gelöscht', () => putPhoto(p).then(route)); }) });
+  $('#phShare').onclick = () => sharePhoto(p, `bauch-${sswOf(p.d).toLowerCase().replace(/\W+/g, '-')}`);
 }
 
 /* --- Bucket-Liste --- */
@@ -620,7 +639,7 @@ function viewSettings() {
       <button class="btn sm" data-act="saveNames">Speichern</button></div>
     <div class="card"><h3>Geburtstermin</h3><p>ET: <b>${fmt(p.et, { day: 'numeric', month: 'long', year: 'numeric' })}</b> · heute SSW ${p.w}+${p.d}</p><a class="btn sm ghost" href="#/setup">Termin ändern</a></div>
     <div class="card"><h3>Mit Partner:in teilen</h3>
-      <p class="small">Preggo speichert alles nur auf diesem Gerät. Um euren Stand zu teilen, exportiert eine Datei und schickt sie euch, zum Beispiel per AirDrop oder Messenger. Auf dem anderen Handy importieren und „Zusammenführen“ wählen, dann kommen eure Aufgaben, Termine, Fragen, Kontakte und Namen-Stimmen zusammen.</p>
+      <p class="small">Preggo speichert alles nur auf diesem Gerät. Um euren Stand zu teilen, exportiert eine Datei und schickt sie euch, zum Beispiel per AirDrop oder Messenger. Auf dem anderen Handy importieren und „Zusammenführen“ wählen, dann kommen eure Aufgaben, Termine, Fragen, Kontakte, Namen-Stimmen und Bauchfotos zusammen. Mit vielen Fotos wird die Datei ein paar MB groß.</p>
       <div class="btnrow"><button class="btn" data-act="exportData">${icon('share')} Exportieren</button><label class="btn ghost" style="cursor:pointer">${icon('upload')} Importieren<input type="file" accept=".json,application/json" data-act="importData" class="sr"></label></div></div>
     <div class="card"><h3>Datenschutz</h3><p class="small">Kein Konto, kein Server, keine Analyse-Tools, keine Werbung. Die App lädt nichts von Dritten nach. Löscht ihr die App oder die Browserdaten, sind auch die Daten weg, also ab und zu exportieren.</p>
       <button class="btn sm danger" data-act="resetAll">Alle Daten löschen</button></div>
@@ -726,6 +745,8 @@ document.addEventListener('click', e => {
     case 'addLetter': letterSheet(); break;
     case 'editLetter': letterSheet(state.moments.letters.find(l => l.id === id)); break;
     case 'printBook': window.print(); break;
+    case 'camera': openCamera({ ghost: photos[0] && photoUrl(photos[0]), label: `SSW ${preg().w}`, onDone: ok => { route(); if (!ok) toast('Kamera nicht verfügbar. Erlaubt den Zugriff oder nehmt „Aus Mediathek“.'); } }).then(ok => { if (!ok) toast('Kamera nicht verfügbar. Nehmt „Aus Mediathek“.'); }); break;
+    case 'photo': photoSheet(photos.find(p => p.id === id)); break;
     case 'addBucket': sheet({ title: 'Eigener Wunsch', submit: 'Hinzufügen', fields: [{ name: 't', label: 'Was wollt ihr noch erleben?', required: true }], onSubmit: d => { if (!d.t) return false; state.bucket.push({ id: 'k' + uid(), t: d.t, done: false }); save(); route(); } }); break;
     case 'bucketIdea': state.bucket.push({ id: 'k' + uid(), t: el.dataset.t, done: false }); save(); route(); break;
     case 'delBucket': { const i = state.bucket.findIndex(x => x.id === id), old = state.bucket[i]; state.bucket.splice(i, 1); save(); route(); toast('Gelöscht', () => { state.bucket.splice(i, 0, old); save(); route(); }); break; }
@@ -768,7 +789,7 @@ document.addEventListener('click', e => {
     case 'addBingo': sheet({ title: 'Eigener Spruch', submit: 'Hinzufügen', fields: [{ name: 't', label: 'Was habt ihr gehört?', required: true }], onSubmit: d => { if (!d.t) return false; state.bingo.custom.push(d.t); const i = Math.floor(Math.random() * 24); if (state.bingo.cells) { state.bingo.cells[i] = d.t; delete state.bingo.counts[i >= 12 ? i + 1 : i]; } save(); route(); } }); break;
     case 'saveNames': state.people.sie = $('#n_sie').value.trim(); state.people.partner = $('#n_partner').value.trim(); save(); toast('Gespeichert'); break;
     case 'exportData': exportData(); break;
-    case 'resetAll': sheet({ title: 'Alle Daten löschen?', body: '<p>Termin, Aufgaben, Termine, Fragen, Kontakte und alles andere werden von diesem Gerät gelöscht. Das lässt sich nicht rückgängig machen. Tipp: Vorher exportieren.</p>', submit: 'Ja, alles löschen', onSubmit: () => { resetState(); go('#/setup'); } }); break;
+    case 'resetAll': sheet({ title: 'Alle Daten löschen?', body: '<p>Termin, Aufgaben, Termine, Fragen, Kontakte und alles andere werden von diesem Gerät gelöscht. Das lässt sich nicht rückgängig machen. Tipp: Vorher exportieren.</p>', submit: 'Ja, alles löschen', onSubmit: () => { resetState(); clearPhotos(); go('#/setup'); } }); break;
   }
 });
 document.addEventListener('change', e => {
@@ -780,6 +801,7 @@ document.addEventListener('change', e => {
   if (act === 'toggleBucket') { const b = state.bucket.find(x => x.id === id); b.done = el.checked; b.d = el.checked ? iso(today()) : null; save(); setTimeout(route, 300); if (el.checked) toast('Erlebt ✨'); }
   if (act === 'toggleBag') { if (el.checked) state.bag.done[id] = true; else delete state.bag.done[id]; save(); route(); }
   if (act === 'importData' && el.files[0]) importData(el.files[0]);
+  if (act === 'photoFile' && el.files.length) Promise.all([...el.files].map(addFromFile)).then(() => { route(); toast(el.files.length > 1 ? 'Fotos hinzugefügt. Datum prüfen per Antippen.' : 'Foto hinzugefügt. Datum prüfen per Antippen.'); }, () => toast('Dieses Bild kann Preggo nicht lesen'));
 });
 document.addEventListener('keydown', e => {
   if (e.key === 'Enter' && (e.target.id === 'fq' || e.target.id === 'wq')) { e.preventDefault(); e.target.blur(); }
@@ -801,22 +823,23 @@ document.addEventListener('submit', e => {
 
 async function exportData() {
   const name = `preggo-${iso(today())}.json`;
-  const text = JSON.stringify({ app: 'preggo', v: 2, exported: new Date().toISOString(), data: state }, null, 1);
+  const text = JSON.stringify({ app: 'preggo', v: 2, exported: new Date().toISOString(), data: state, photos: await exportPhotos() });
   const file = new File([text], name, { type: 'application/json' });
   if (navigator.canShare?.({ files: [file] })) { try { await navigator.share({ files: [file], title: 'Preggo-Daten' }); return; } catch (err) { if (err.name === 'AbortError') return; } }
   download(name, text, 'application/json');
 }
 async function importData(file) {
-  let data;
-  try { const j = JSON.parse(await file.text()); data = j.data || j; if (!data.tasks) throw 0; } catch { toast('Diese Datei kann Preggo nicht lesen'); return; }
+  let data, pics;
+  try { const j = JSON.parse(await file.text()); data = j.data || j; pics = j.photos; if (!data.tasks) throw 0; } catch { toast('Diese Datei kann Preggo nicht lesen'); return; }
   sheet({
     title: 'Daten importieren',
     body: `<p>Wie sollen die Daten übernommen werden?</p><button type="button" class="btn block" id="imMerge">Zusammenführen</button><p class="tiny muted" style="margin:6px 0 14px">Empfohlen. Eure Einträge von beiden Geräten kommen zusammen.</p><button type="button" class="btn block ghost" id="imReplace">Ersetzen</button><p class="tiny muted" style="margin-top:6px">Alles auf diesem Gerät wird durch die Datei ersetzt.</p>`
   });
-  $('#imMerge').onclick = () => { replaceState(mergeState(structuredClone(state), data)); $('dialog.sheet')?.close(); route(); toast('Zusammengeführt'); };
-  $('#imReplace').onclick = () => { replaceState(data); $('dialog.sheet')?.close(); route(); toast('Ersetzt'); };
+  $('#imMerge').onclick = async () => { replaceState(mergeState(structuredClone(state), data)); $('dialog.sheet')?.close(); await importPhotos(pics); route(); toast('Zusammengeführt'); };
+  $('#imReplace').onclick = async () => { replaceState(data); $('dialog.sheet')?.close(); await importPhotos(pics || [], true); route(); toast('Ersetzt'); };
 }
 
 /* ================= Start ================= */
 route();
+loadPhotos().then(() => { if (photos.length && location.hash.startsWith('#/momente')) route(); });
 if ('serviceWorker' in navigator && location.protocol !== 'file:') navigator.serviceWorker.register('sw.js');
