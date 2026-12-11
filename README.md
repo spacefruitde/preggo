@@ -2,7 +2,7 @@
 
 Ruhige Schwangerschafts-App für zwei. Leitprinzip: Ruhe und Vorfreude statt To-do-Druck.
 
-Statische PWA ohne Build-Schritt und ohne Server: Alle Daten bleiben lokal im Browser (localStorage). Kein Konto, kein Tracking, keine Drittanbieter (Schriften liegen im Repo).
+Statische PWA ohne Build-Schritt. Ohne Konto bleiben alle Daten lokal im Browser (localStorage, Fotos in IndexedDB). Mit Konto werden Daten und Bauchfotos über Supabase (EU, Frankfurt) zwischen beiden Handys abgeglichen. Kein Tracking, keine Werbung, Schriften liegen im Repo.
 
 ## Funktionen
 - **Heute:** SSW aus dem ET, Fortschrittsring, Babygröße, die 3 wichtigsten Aufgaben oder „Gerade ist nichts zu tun“, nächster Termin, Tipp für Partner:in
@@ -13,8 +13,18 @@ Statische PWA ohne Build-Schritt und ohne Server: Alle Daten bleiben lokal im Br
 - **Mehr:** Ist das normal? (3 Stufen), Mythen & Sorgen (Faktencheck und häufige Sorgen erklärt), Elterngeld & Co., Erinnerungen (Erste Male, Briefe ans Baby, Erinnerungsbuch als PDF), Bucket-Liste zu zweit, Gelüste-Hitliste, Kliniktasche, Wehen-Timer, Namen-Swipe für zwei, Bullshit-Bingo
 - **Teilen:** Export/Import als Datei, mit Zusammenführen
 
+## Konto & Abgleich
+- Login mit E-Mail und Passwort (ohne Bestätigungsmail). Login per Code aus der E-Mail ist vorbereitet (`AUTH_EMAIL_CODE` in `js/config.js`) und braucht eigenen Mailversand (SMTP) im Supabase-Projekt.
+- Ein Haushalt pro Paar, die zweite Person tritt mit dem Einladungscode bei (max. 2).
+- Der App-Stand liegt als ein JSON pro Haushalt in `household_state` mit Versionsnummer. Gespeichert wird über `push_state`; passt die Version nicht, führt die App dreiseitig zusammen (`js/merge.js`), Löschungen bleiben Löschungen.
+- Bauchfotos liegen im privaten Bucket `photos` unter `<household_id>/<foto-id>.jpg`, Zugriff per RLS nur für den eigenen Haushalt.
+- Beim ersten Anmelden auf einem Gerät wird der lokale Stand mit dem Server zusammengeführt, nichts wird gelöscht. Vorher legt die App eine Kopie unter `preggo.backup` an.
+- Einrichtung: Schema aus `supabase/migrations/` im SQL Editor ausführen, unter Authentication „Confirm email“ ausschalten, URL und Publishable Key in `js/config.js` eintragen. Ohne Eintrag läuft die App wie bisher nur lokal.
+- Test: `python3 -m http.server 8765`, dann `node tests/sync.test.cjs` (Playwright, simuliertes Supabase mit drei Geräten).
+
 ## Struktur
 - `js/core.js` Speicher, Datum, Icons, Sheets
+- `js/sync.js` Konto und Abgleich, `js/merge.js` Zusammenführen, `js/config.js` Supabase-Zugang, `js/vendor/supabase.js` supabase-js 2.120 als ESM-Bundle
 - `js/app.js` Router und Ansichten
 - `js/data/` Inhalte (Wochen, Aufgaben, Lebensmittel, Extras) – Entwürfe nach familienplanung.de, BfR, Netzwerk Gesund ins Leben, familienportal.de. Bitte gegenlesen.
 
