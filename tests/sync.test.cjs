@@ -91,9 +91,13 @@ async function login(page, email, signup) {
   await B.evaluate(() => localStorage.setItem('preggo.v2', JSON.stringify({ setup: { et: '2027-06-03', method: 'et', input: '2027-06-03' }, questions: [{ id: 'q2', text: 'Frage B', done: false }] })));
   await B.reload(); await wait(300);
   await addPhoto(B, '2026-12-05');
-  await login(B, 'elena@test', true);
-  await B.click('[data-act=joinCode]'); await wait(300);
-  await B.fill('dialog input[name=code]', code); await B.click('dialog button[type=submit]'); await wait(2000);
+  // Elena nutzt den Einladungslink: Code ist vorausgefüllt, Konto und Beitritt in einem Schritt
+  await B.goto(BASE + '?invite=' + code.toLowerCase() + '#/einstellungen'); await wait(800);
+  await B.click('[data-act=invite]'); await wait(400);
+  check((await B.inputValue('dialog input[name=code]')) === code, 'B: Code aus dem Link vorausgefüllt');
+  await B.fill('dialog input[name=email]', 'elena@test'); await B.fill('dialog input[name=pw]', 'geheim1234');
+  await B.click('dialog button[type=submit]'); await wait(2500);
+  check(db.households.length === 1, 'B: kein eigener leerer Haushalt angelegt');
   let sb_ = await st(B);
   check(sb_.questions.length === 2 && sb_.appts.length === 1, 'B: nach Beitritt beide Fragen und Bens Termin');
   check(sb_.setup.et === '2027-06-01', 'B: ET aus dem gemeinsamen Stand');

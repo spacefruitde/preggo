@@ -13,7 +13,7 @@ import * as sync from './sync.js';
 import { photos, photoUrl, loadPhotos, putPhoto, delPhoto, clearPhotos, sharePhoto, exportPhotos, importPhotos, addFromFile, openCamera } from './photos.js';
 
 const app = $('#app');
-const ui = { planTab: 'aufgaben', foodQ: '', foodCat: null, setupMethod: null, timerTick: null };
+const ui = { inviteCode: (new URLSearchParams(location.search).get('invite') || '').toUpperCase(), planTab: 'aufgaben', foodQ: '', foodCat: null, setupMethod: null, timerTick: null };
 
 /* ================= Router ================= */
 const routes = {
@@ -64,7 +64,8 @@ function viewSetup() {
     <img class="logo" src="icon.svg?v=2" alt="">
     <h1>${s.et ? 'Termin anpassen' : 'Willkommen bei Preggo'}</h1>
     <p class="muted">Ruhig planen, mit Vorfreude. Ohne Werbung, ohne Tracking.</p>
-    ${!s.et && sync.enabled && !sync.acct.user ? `<div class="card flat"><p class="small" style="margin-top:0">Hat dein:e Partner:in Preggo schon eingerichtet oder hast du ein Konto?</p><button class="btn block line" data-act="login">Anmelden</button></div>` : ''}
+    ${!s.et && sync.enabled && !sync.acct.user ? `<div class="card flat"><p class="small" style="margin-top:0"><b>Hat dein:e Partner:in Preggo schon eingerichtet?</b> Dann gib den Einladungscode ein, du bekommst sofort euren gemeinsamen Stand.</p><button class="btn block" data-act="invite">Ich habe einen Einladungscode</button><button class="btn block line" data-act="login" style="margin-top:10px">Ich habe schon ein Konto</button></div>
+    ${!s.et && sync.enabled && !sync.acct.user ? '<p class="eyebrow center" style="margin:22px 0 0">Oder neu starten</p>' : ''}` : ''}
     <div class="card">
       <p class="eyebrow">Wovon geht ihr aus?</p>
       <div class="methods" role="radiogroup">
@@ -774,6 +775,7 @@ document.addEventListener('click', e => {
     case 'saveNames': state.people.sie = $('#n_sie').value.trim(); state.people.partner = $('#n_partner').value.trim(); save(); toast('Gespeichert'); break;
     case 'exportData': exportData(); break;
     case 'login': loginSheet(); break;
+    case 'invite': inviteSheet(); break;
     case 'logout': sheet({ title: 'Abmelden?', body: '<p>Die Daten bleiben auf diesem Gerät, werden aber nicht mehr mit dem Server und Partner:in abgeglichen. Auf dem Server bleibt alles erhalten.</p>', submit: 'Abmelden', onSubmit: () => { sync.signOut().then(() => { route(); toast('Abgemeldet'); }); } }); break;
     case 'syncNow': sync.syncNow().then(() => toast(sync.acct.status === 'ok' ? 'Abgeglichen' : 'Gerade keine Verbindung')); break;
     case 'shareCode': shareCode(); break;
@@ -824,10 +826,11 @@ function accountCard() {
   const a = sync.acct;
   if (!a.user) return `<div class="card tint"><h3>Konto & Abgleich</h3>
     <p class="small">Mit Konto liegen eure Daten und Bauchfotos geschützt auf dem Server und sind auf beiden Handys gleich. Beim ersten Anmelden wird alles von diesem Gerät übernommen, hier geht nichts verloren.</p>
-    <button class="btn block" data-act="login">Anmelden oder Konto erstellen</button></div>`;
+    <button class="btn block" data-act="login">Anmelden oder Konto erstellen</button>
+    <button class="btn block line" data-act="invite" style="margin-top:10px">Ich habe einen Einladungscode</button></div>`;
   return `<div class="card"><h3>Konto & Abgleich</h3>
     <p class="small">Angemeldet als <b>${esc(a.user.email)}</b><br><span class="muted" id="syncStatus">${esc(statusText())}</span></p>
-    ${a.hid && a.members < 2 ? `<div class="invite"><p class="small" style="margin-top:0"><b>Partner:in einladen:</b> Preggo öffnen, anmelden und unter Einstellungen „Einladungscode eingeben“ wählen.</p>
+    ${a.hid && a.members < 2 ? `<div class="invite"><p class="small" style="margin-top:0"><b>Partner:in einladen:</b> Preggo öffnen, „Ich habe einen Einladungscode“ tippen und diesen Code eingeben.</p>
       <p class="code" aria-label="Einladungscode">${esc(a.code)}</p><button class="btn sm block" data-act="shareCode">${icon('share')} Code schicken</button></div>` : a.hid ? '<p class="small">Ihr seid zu zweit verbunden. Änderungen erscheinen beim anderen Handy sofort. 💛</p>' : ''}
     <div class="btnrow"><button class="btn sm ghost" data-act="syncNow">Jetzt abgleichen</button>${a.hid && a.members < 2 ? '<button class="btn sm ghost" data-act="joinCode">Code eingeben</button>' : ''}</div>
     <div class="btnrow"><button class="btn sm ghost" data-act="setPw">${sync.codeEnabled() ? 'Passwort festlegen' : 'Passwort ändern'}</button><button class="btn sm ghost" data-act="logout">Abmelden</button></div></div>`;
@@ -865,6 +868,25 @@ function loginSheet(email = '', withPw = !sync.codeEnabled(), signup = false) {
   f.querySelector('[data-pw]')?.addEventListener('click', () => swap(!withPw, false));
   f.querySelector('[data-su]')?.addEventListener('click', () => swap(true, !signup));
   f.querySelector('[data-g]')?.addEventListener('click', () => sync.signInGoogle().catch(e => formBusy(d, false, sync.niceError(e))));
+}
+function inviteSheet(code = ui.inviteCode || '', email = '', has = false) {
+  const d = sheet({
+    title: 'Mit Einladungscode beitreten', submit: has ? 'Anmelden und beitreten' : 'Konto erstellen und beitreten',
+    body: `<p class="small" style="margin-top:0">Den Code findet dein:e Partner:in in Preggo unter Mehr, Einstellungen. ${has ? '' : 'Du bekommst dabei dein eigenes Konto.'}</p>
+      <label class="f"><span>Einladungscode</span><input name="code" type="text" required autocapitalize="characters" autocomplete="off" maxlength="12" class="otp" value="${esc(code)}"></label>
+      <label class="f"><span>Deine E-Mail</span><input name="email" type="email" required autocomplete="${has ? 'email' : 'username'}" inputmode="email" autocapitalize="off" value="${esc(email)}"></label>
+      <label class="f"><span>${has ? 'Passwort' : 'Neues Passwort (mindestens 8 Zeichen)'}</span><input name="pw" type="password" required ${has ? 'autocomplete="current-password"' : 'minlength="8" autocomplete="new-password"'}></label>
+      <p class="small err" role="alert"></p>`,
+    onSubmit: (v, dlg) => {
+      formBusy(dlg, true);
+      sync.joinWithAccount(v.email, v.pw, v.code, !has).then(() => { dlg.close(); toast('Verbunden. Ihr seht jetzt denselben Stand. 💛'); go('#/heute'); })
+        .catch(e => { formBusy(dlg, false, sync.niceError(e)); if (sync.acct.user) { dlg.close(); route(); toast(sync.niceError(e) + ' Du bist angemeldet, gib den Code unter Einstellungen nochmal ein.'); } });
+      return false;
+    }
+  });
+  const f = d.querySelector('form');
+  f.insertAdjacentHTML('beforeend', `<button type="button" class="btn block ghost" data-has style="margin-top:10px">${has ? 'Ich brauche ein neues Konto' : 'Ich habe schon ein Konto'}</button>`);
+  f.querySelector('[data-has]').onclick = () => { const c = f.code.value, e = f.email.value; d.close(); setTimeout(() => inviteSheet(c, e, !has), 250); };
 }
 function codeSheet(email) {
   const d = sheet({
@@ -910,8 +932,8 @@ function pwSheet() {
   });
 }
 async function shareCode() {
-  const url = location.origin + location.pathname;
-  const text = `Komm mit in unsere Preggo-App: ${url}\nAnmelden, dann unter Einstellungen „Einladungscode eingeben“: ${sync.acct.code}`;
+  const url = location.origin + location.pathname + '?invite=' + sync.acct.code;
+  const text = `Komm mit in unsere Preggo-App: ${url}\nAm iPhone in Safari öffnen, über Teilen „Zum Home-Bildschirm“ hinzufügen, dann „Ich habe einen Einladungscode“ tippen. Code: ${sync.acct.code}`;
   if (navigator.share) { try { await navigator.share({ text }); return; } catch (e) { if (e.name === 'AbortError') return; } }
   try { await navigator.clipboard.writeText(text); toast('Einladung kopiert'); } catch { toast('Code: ' + sync.acct.code); }
 }
@@ -952,7 +974,8 @@ loadPhotos().then(() => {
       if (sig !== acctSig) { acctSig = sig; if (/^#\/(einstellungen|setup)/.test(location.hash)) rerender(); }
       else { const el = $('#syncStatus'); if (el) el.textContent = statusText(); }
     }
-  }).catch(e => console.warn('[preggo-sync]', e));
+  }).then(() => { if (ui.inviteCode && sync.enabled && !sync.acct.user && !state.setup?.et) inviteSheet(); })
+    .catch(e => console.warn('[preggo-sync]', e));
 });
 // Updates: Beim Zurückkehren in die App nach neuer Version schauen und dann einmal neu laden
 if ('serviceWorker' in navigator && location.protocol !== 'file:') {
