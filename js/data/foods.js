@@ -2,7 +2,7 @@
 // Rangfolge der Quellen: Netzwerk Gesund ins Leben, BfR, dann familienplanung.de. Gegenlesen!
 export const RULES = [
   ['Tierisches nur durchgegart', 'Fleisch, Fisch und Eier mindestens 2 Minuten über 70 °C im Kern. Also kein Mett, kein roher Fisch, kein Räucherlachs, nichts mit rohem Ei.'],
-  ['Keine Rohmilch', 'Käse aus pasteurisierter Milch ist meist in Ordnung, Rinde abschneiden. Lang gereifter Hartkäse wie Parmesan geht ohne Rinde auch aus Rohmilch.'],
+  ['Keine Rohmilch', 'Käse aus pasteurisierter Milch ist meist in Ordnung, Rinde abschneiden. Hartkäse, der mindestens 6 Monate gereift ist, wie Parmesan, geht ohne Rinde auch aus Rohmilch.'],
   ['Am Stück statt vorgeschnitten', 'Abgepackte Salate, geschnittene Melone, geriebenen Käse und Aufschnitt lieber frisch selbst schneiden oder erhitzen.'],
   ['Gründlich waschen', 'Obst, Gemüse, Salat und Kräuter, gegen Toxoplasmose. Reste schnell kühlen und gut durcherhitzen.'],
   ['Kein Alkohol, Koffein in Maßen', 'Bis etwa 200 mg Koffein am Tag (rund 2 Tassen Kaffee). Große Raubfische wie Thunfisch oder Schwertfisch nur selten.']
@@ -153,6 +153,7 @@ export const EATEN = {
 
 export const FOOD_SOURCES = [
   ['Netzwerk Gesund ins Leben: Ernährung in der Schwangerschaft', 'https://www.gesund-ins-leben.de/fuer-familien/schwangerschaft/'],
-  ['BfR: Sicher verpflegt, besonders empfindliche Personengruppen', 'https://www.bfr.bund.de/'],
+  ['BfR: Sicher verpflegt, besonders empfindliche Personengruppen (2024)', 'https://www.bfr.bund.de/cm/350/sicher-verpflegt-besonders-empfindliche-personengruppen-in-gemeinschaftseinrichtungen.pdf'],
+  ['BfR: Schutz vor Listerien, Verbrauchertipps', 'https://www.bfr.bund.de/cm/350/verbrauchertipps-schutz-vor-lebensmittelinfektionen-mit-listerien.pdf'],
   ['familienplanung.de: Ernährung', 'https://www.familienplanung.de/schwangerschaft/']
 ];
