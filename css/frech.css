@@ -43,3 +43,7 @@ nav.tabs a[aria-current=page] svg{background:var(--lila-soft);border-radius:99px
 .toast{background:var(--plum-fill);color:#fff}
 /* Leere Zustände: Emoji als schräger Sticker */
 .empty .big{font-size:48px;width:96px;height:96px;border-radius:30px;background:var(--lila-soft);display:grid;place-items:center;transform:rotate(-8deg);margin:4px auto 16px}
+.empty.frech{text-align:left;padding:18px 4px}
+.empty.frech .big{font-size:64px;width:120px;height:120px;border-radius:36px;margin:6px 0 22px;transform:rotate(-10deg)}
+.empty.frech h2{font-size:34px;margin:0 0 8px;line-height:1.02}
+.empty.frech p{color:var(--ink);font-size:18px}
