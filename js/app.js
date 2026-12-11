@@ -61,7 +61,7 @@ function viewSetup() {
   ui.setupMethod = m;
   const info = METHODS[m];
   return `<section class="welcome">
-    <img class="logo" src="icon.svg?v=2" alt="">
+    <img class="logo" src="icon.svg?v=3" alt="">
     <h1>${s.et ? 'Termin anpassen' : 'Willkommen bei Preggo'}</h1>
     <p class="muted">Ruhig planen, mit Vorfreude. Ohne Werbung, ohne Tracking.</p>
     ${!s.et && sync.enabled && !sync.acct.user ? `<div class="card flat"><p class="small" style="margin-top:0"><b>Hat dein:e Partner:in Preggo schon eingerichtet?</b> Dann gib den Einladungscode ein, du bekommst sofort euren gemeinsamen Stand.</p><button class="btn block" data-act="invite">Ich habe einen Einladungscode</button><button class="btn block line" data-act="login" style="margin-top:10px">Ich habe schon ein Konto</button></div>
