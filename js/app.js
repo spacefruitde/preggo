@@ -144,9 +144,9 @@ function babyCard(wk, link = true) {
   const W = WEEKS[Math.min(41, Math.max(4, wk))];
   return `<${link ? `a href="#/woche/${wk}" class="card tint cardlink"` : 'div class="card tint"'}>
     <div class="baby"><div class="fruit" aria-hidden="true">${FRUIT_ART[W.f] || W.e}</div>
-    <div><div class="eyebrow">Euer Baby ist so groß wie eine</div><h3 style="font-size:24px;margin:2px 0 0">${esc(W.f.charAt(0).toUpperCase() + W.f.slice(1))}</h3>
+    <div><div class="eyebrow">Euer Baby ist etwa so groß wie</div><h3 style="font-size:24px;margin:2px 0 0">${esc(W.f.charAt(0).toUpperCase() + W.f.slice(1))}</h3>
     <div class="facts"><span>Länge <b>${W.len}</b></span>${W.wt ? `<span>Gewicht <b>${W.wt}</b></span>` : ''}</div></div></div>
-    ${link ? `<p class="small" style="margin-top:12px">${esc(W.baby)}</p><span class="small" style="font-weight:800;color:var(--accent-ink)">Was diese Woche passiert ›</span>` : ''}
+    ${link ? `<p class="small" style="margin-top:12px">${esc(W.baby)}</p><span class="small" style="font-weight:800;color:var(--accent-ink)">Diese Woche lesen ›</span>` : ''}
   </${link ? 'a' : 'div'}>`;
 }
 function greeting() {
@@ -166,9 +166,9 @@ function viewToday() {
   const tri = ['', 'Erstes Drittel', 'Zweites Drittel', 'Letztes Drittel'][p.tri];
   return `
     <p class="muted small" style="margin:8px 0 0">${fmtLong(iso(today()))}</p>
-    <div class="hero"><div><p class="eyebrow">${tri}</p><div class="bigweek">${p.w}<span class="plus">+${p.d}</span><small>SSW</small></div><h1>Halbzeit ist durch.</h1><p class="tagline">Noch ${p.days} Tage. Ihr macht das richtig gut.</p><div class="progress"><span style="width:${(p.pct*100).toFixed(0)}%"></span></div><p class="muted small" style="margin:0">${p.w} Wochen und ${p.d} Tage, also in der ${p.w + 1}. Woche</p><button class="linkbtn" data-act="sswInfo">${icon('info')} Wie wird gezählt?</button></div></div>
+    <div class="hero">${ring(p)}<div><p class="eyebrow">${tri}</p><div class="bigweek" aria-hidden="true">${p.w}<span class="plus">+${p.d}</span><small>SSW</small></div><h1>${greeting()}</h1><div class="progress" aria-hidden="true"><span style="width:${(p.pct * 100).toFixed(0)}%"></span></div><p class="muted" style="margin:0">${p.w} Wochen und ${p.d} ${p.d === 1 ? 'Tag' : 'Tage'} schwanger, also in der ${p.w + 1}. Woche · ${daysTxt}</p><button class="linkbtn" data-act="sswInfo">${icon('info')} Wie wird gezählt?</button></div></div>
     ${babyCard(wk)}
-    <div class="group-h"><h2>Heute wichtig. Der Rest kann warten.</h2></div>
+    <div class="group-h"><h2>Gerade dran</h2></div>
     <div class="card">
       ${tasks.length ? `<ul class="list">${tasks.slice(0, 3).map(([t]) => taskItem(t, p, { compact: true })).join('')}</ul>
         ${tasks.length > 3 ? `<p class="small" style="margin-top:8px"><a href="#/planen/aufgaben">${tasks.length - 3} weitere ansehen ›</a></p>` : ''}`
@@ -237,7 +237,7 @@ const PLAN_TABS = [['aufgaben', 'Aufgaben'], ['termine', 'Termine'], ['fragen', 
 function viewPlan(t) {
   ui.planTab = PLAN_TABS.some(([k]) => k === t) ? t : ui.planTab;
   const body = { aufgaben: planTasks, termine: planAppts, fragen: planQuestions, kontakte: planContacts }[ui.planTab]();
-  return `<h1 style="margin-top:18px">Planen,<br>aber locker.</h1>
+  return `<h1 style="margin-top:14px">Planen</h1>
     <div class="seg" role="tablist">${PLAN_TABS.map(([k, l]) => `<button role="tab" aria-selected="${k === ui.planTab}" data-act="planTab" data-tab="${k}">${l}</button>`).join('')}</div>
     ${body}`;
 }
@@ -248,7 +248,7 @@ function planTasks() {
   const now = by('now'), soon = by('soon'), later = by('later').sort((a, b) => a[0].from - b[0].from), done = by('done');
   const sect = (title, arr, hint, open = true) => arr.length ? `<details class="acc" ${open ? 'open' : ''}><summary><span class="grow">${title} <span class="muted small">${arr.length}</span></span>${icon('next', 'chev')}</summary><div class="inner">${hint ? `<p class="small muted">${hint}</p>` : ''}<ul class="list">${arr.map(([t]) => taskItem(t, p)).join('')}</ul></div></details>` : '';
   const hidden = Object.keys(state.tasks.hidden).filter(k => state.tasks.hidden[k]).length;
-  return `<p class="muted small">Alles hat sein Zeitfenster. Kein Druck, nur die richtige Reihenfolge.</p>
+  return `<p class="muted small">Jede Aufgabe hat ein Zeitfenster: ab wann sie sinnvoll ist und bis wann es entspannt reicht.</p>
     ${now.length ? sect('Jetzt', now, '') : `<div class="card sage"><p style="margin:0"><b>Gerade ist nichts zu tun.</b> Genießt die Zeit.</p></div>`}
     ${sect('Bald', soon, 'In den nächsten Wochen oder rund um die Geburt.')}
     ${sect('Später', later, 'Noch kein Thema. Die App zeigt sie, wenn es so weit ist.', false)}
@@ -531,9 +531,10 @@ function viewCravings() {
   const c = [...state.cravings].sort((a, b) => b.n - a.n || a.t.localeCompare(b.t));
   const max = c[0]?.n || 1;
   return `${top('Gelüste')}
+    <p class="muted">Jeder Heißhunger zählt. Bei jedem neuen Mal +1 tippen, oben steht eure Hitliste.</p>
     ${c.length ? `<div class="card" style="padding:4px 18px"><ul class="list">${c.map((i, n) => `<li class="item crave"><span class="rank">${n < 3 ? ['🥇', '🥈', '🥉'][n] : n + 1}</span><div class="body"><div class="title">${esc(i.t)}</div><div class="bar"><span style="width:${i.n / max * 100}%"></span></div></div><button class="cntbtn" data-act="craveMinus" data-id="${i.id}" aria-label="Eins weniger">−</button><b class="num">${i.n}</b><button class="cntbtn plus" data-act="cravePlus" data-id="${i.id}" aria-label="Noch einmal">+1</button></li>`).join('')}</ul></div>`
-      : `<div class="empty frech"><div class="big">🥒</div><h2>Gurke mit Nutella?<br>Wir urteilen nicht.</h2><p>Hier landet eure Heißhunger-Hitliste. Was war das Seltsamste bisher?</p></div>`}
-    <div class="btnrow"><button class="btn" data-act="addCrave">${icon('plus')} Erstes Gelüst beichten</button></div>
+      : `<div class="empty"><div class="big">🥒</div><p>Noch keine Gelüste. Was war das Seltsamste bisher?</p></div>`}
+    <div class="btnrow"><button class="btn" data-act="addCrave">${icon('plus')} Neues Gelüst</button></div>
     <p class="small muted" style="margin-top:16px">Heißhunger ist normal. Nur Lust auf Erde, Kreide oder Eis am Stück (Pica) bitte in der Praxis erwähnen, das kann auf Eisenmangel hindeuten.</p>`;
 }
 function addCrave(t) {
