@@ -1,7 +1,7 @@
 // Konto und Sync mit Supabase.
 // Prinzip: Das Gerät bleibt die Arbeitskopie (localStorage + IndexedDB), der Server ist der gemeinsame Stand des Haushalts.
 // Änderungen gehen kurz nach dem Speichern hoch, Änderungen der anderen Person kommen per Realtime oder beim Zurückkehren in die App.
-import { SUPABASE_URL, SUPABASE_KEY, AUTH_GOOGLE } from './config.js';
+import { SUPABASE_URL, SUPABASE_KEY, AUTH_GOOGLE, AUTH_EMAIL_CODE } from './config.js';
 import { state, replaceState, onSave, normalize } from './core.js';
 import { mergeState, merge3, same } from './merge.js';
 import { photos, photoHooks, putPhoto, delPhoto } from './photos.js';
@@ -56,6 +56,8 @@ const MSG = [
   [/invalid login credentials/i, 'E-Mail oder Passwort stimmt nicht.'],
   [/token.*(expired|invalid)|otp/i, 'Der Code stimmt nicht oder ist abgelaufen. Lass dir einen neuen schicken.'],
   [/password.*(at least|short|characters)|weak/i, 'Das Passwort ist zu kurz. Bitte mindestens 8 Zeichen.'],
+  [/already registered|already been registered/i, 'Für diese E-Mail gibt es schon ein Konto. Bitte anmelden.'],
+  [/email not confirmed/i, 'Im Supabase-Projekt ist „Confirm email“ noch eingeschaltet. Bitte dort ausschalten.'],
   [/not authorized|sending/i, 'Die Mail konnte nicht verschickt werden. Der Mailversand ist noch nicht eingerichtet.'],
   [/household full/i, 'Dieser Haushalt hat schon zwei Personen.'],
   [/invalid.*email|email.*invalid/i, 'Diese E-Mail-Adresse sieht nicht gültig aus.'],
@@ -86,6 +88,13 @@ export async function setPassword(password) {
   if (error) throw error;
 }
 export const googleEnabled = () => enabled && AUTH_GOOGLE;
+export const codeEnabled = () => enabled && AUTH_EMAIL_CODE;
+export async function signUp(email, password) {
+  const { data, error } = await sb.auth.signUp({ email, password });
+  if (error) throw error;
+  if (!data.session) throw new Error('Email not confirmed');
+  await connect(data.user);
+}
 export async function signInGoogle() {
   const { error } = await sb.auth.signInWithOAuth({ provider: 'google', options: { redirectTo: location.origin + location.pathname } });
   if (error) throw error;

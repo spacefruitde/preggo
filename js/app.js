@@ -830,7 +830,7 @@ function accountCard() {
     ${a.hid && a.members < 2 ? `<div class="invite"><p class="small" style="margin-top:0"><b>Partner:in einladen:</b> Preggo öffnen, anmelden und unter Einstellungen „Einladungscode eingeben“ wählen.</p>
       <p class="code" aria-label="Einladungscode">${esc(a.code)}</p><button class="btn sm block" data-act="shareCode">${icon('share')} Code schicken</button></div>` : a.hid ? '<p class="small">Ihr seid zu zweit verbunden. Änderungen erscheinen beim anderen Handy sofort. 💛</p>' : ''}
     <div class="btnrow"><button class="btn sm ghost" data-act="syncNow">Jetzt abgleichen</button>${a.hid && a.members < 2 ? '<button class="btn sm ghost" data-act="joinCode">Code eingeben</button>' : ''}</div>
-    <div class="btnrow"><button class="btn sm ghost" data-act="setPw">Passwort festlegen</button><button class="btn sm ghost" data-act="logout">Abmelden</button></div></div>`;
+    <div class="btnrow"><button class="btn sm ghost" data-act="setPw">${sync.codeEnabled() ? 'Passwort festlegen' : 'Passwort ändern'}</button><button class="btn sm ghost" data-act="logout">Abmelden</button></div></div>`;
 }
 function formBusy(dlg, on, msg = '') {
   const b = dlg.querySelector('button[type=submit]'); if (b) b.disabled = on;
@@ -840,25 +840,30 @@ function afterLogin() {
   toast('Angemeldet. Eure Daten werden abgeglichen.');
   if (location.hash.startsWith('#/setup') || !location.hash) go('#/heute'); else route();
 }
-function loginSheet(email = '', withPw = false) {
+function loginSheet(email = '', withPw = !sync.codeEnabled(), signup = false) {
+  const code = sync.codeEnabled();
   const d = sheet({
-    title: 'Anmelden', submit: withPw ? 'Anmelden' : 'Code schicken',
-    body: `${withPw ? '' : '<p class="small" style="margin-top:0">Du bekommst einen Code per E-Mail. Neu hier? Dann entsteht dabei dein Konto, ganz ohne Passwort.</p>'}
-      <label class="f"><span>E-Mail</span><input name="email" type="email" required autocomplete="email" inputmode="email" autocapitalize="off" value="${esc(email)}"></label>
-      ${withPw ? '<label class="f"><span>Passwort</span><input name="pw" type="password" required autocomplete="current-password"></label>' : ''}
+    title: signup ? 'Konto erstellen' : 'Anmelden', submit: signup ? 'Konto erstellen' : withPw ? 'Anmelden' : 'Code schicken',
+    body: `${!withPw ? '<p class="small" style="margin-top:0">Du bekommst einen Code per E-Mail. Neu hier? Dann entsteht dabei dein Konto, ganz ohne Passwort.</p>' : signup ? '<p class="small" style="margin-top:0">Jede:r von euch bekommt ein eigenes Konto. Danach verbindet ihr euch mit dem Einladungscode.</p>' : ''}
+      <label class="f"><span>E-Mail</span><input name="email" type="email" required autocomplete="${signup ? 'username' : 'email'}" inputmode="email" autocapitalize="off" value="${esc(email)}"></label>
+      ${withPw ? `<label class="f"><span>Passwort${signup ? ' (mindestens 8 Zeichen)' : ''}</span><input name="pw" type="password" required ${signup ? 'minlength="8" autocomplete="new-password"' : 'autocomplete="current-password"'}></label>` : ''}
       <p class="small err" role="alert"></p>`,
     onSubmit: (v, dlg) => {
       formBusy(dlg, true);
-      (withPw ? sync.signInPassword(v.email, v.pw).then(() => { dlg.close(); afterLogin(); })
+      (signup ? sync.signUp(v.email, v.pw).then(() => { dlg.close(); afterLogin(); })
+        : withPw ? sync.signInPassword(v.email, v.pw).then(() => { dlg.close(); afterLogin(); })
         : sync.sendCode(v.email).then(() => { dlg.close(); setTimeout(() => codeSheet(v.email), 250); }))
         .catch(e => formBusy(dlg, false, sync.niceError(e)));
       return false;
     }
   });
   const f = d.querySelector('form');
+  const swap = (pw, su) => { const e = f.email.value; d.close(); setTimeout(() => loginSheet(e, pw, su), 250); };
   f.insertAdjacentHTML('beforeend', `${sync.googleEnabled() ? '<button type="button" class="btn block line" data-g style="margin-top:10px">Mit Google anmelden</button>' : ''}
-    <button type="button" class="btn block ghost" data-pw style="margin-top:10px">${withPw ? 'Lieber Code per E-Mail' : 'Mit Passwort anmelden'}</button>`);
-  f.querySelector('[data-pw]').onclick = () => { const e = f.email.value; d.close(); setTimeout(() => loginSheet(e, !withPw), 250); };
+    ${code ? `<button type="button" class="btn block ghost" data-pw style="margin-top:10px">${withPw ? 'Lieber Code per E-Mail' : 'Mit Passwort anmelden'}</button>`
+      : `<button type="button" class="btn block ghost" data-su style="margin-top:10px">${signup ? 'Ich habe schon ein Konto' : 'Neues Konto erstellen'}</button>`}`);
+  f.querySelector('[data-pw]')?.addEventListener('click', () => swap(!withPw, false));
+  f.querySelector('[data-su]')?.addEventListener('click', () => swap(true, !signup));
   f.querySelector('[data-g]')?.addEventListener('click', () => sync.signInGoogle().catch(e => formBusy(d, false, sync.niceError(e))));
 }
 function codeSheet(email) {
@@ -892,8 +897,8 @@ function joinSheet() {
 }
 function pwSheet() {
   sheet({
-    title: 'Passwort festlegen', submit: 'Speichern',
-    body: `<p class="small" style="margin-top:0">Optional. Damit kannst du dich auf neuen Geräten auch ohne Code anmelden.</p>
+    title: sync.codeEnabled() ? 'Passwort festlegen' : 'Passwort ändern', submit: 'Speichern',
+    body: `<p class="small" style="margin-top:0">${sync.codeEnabled() ? 'Optional. Damit kannst du dich auf neuen Geräten auch ohne Code anmelden.' : 'Gilt ab sofort für alle Geräte.'}</p>
       <input type="email" name="u" value="${esc(sync.acct.user?.email || '')}" autocomplete="username" hidden>
       <label class="f"><span>Neues Passwort</span><input name="pw" type="password" required minlength="8" autocomplete="new-password"></label>
       <p class="small err" role="alert"></p>`,
