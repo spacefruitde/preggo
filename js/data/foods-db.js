@@ -11,13 +11,13 @@ const DB = `
 K|ja|Mozzarella|büffelmozzarella|Ja, abgepackt aus pasteurisierter Milch (fast immer im Supermarkt) ist er unbedenklich. Nach dem Öffnen zügig essen.|
 K|wenn|Burrata|stracciatella|Ja, wenn aus pasteurisierter Milch und frisch geöffnet. Beim Italiener lieber nachfragen.|listerien
 K|wenn|Feta / Schafskäse|hirtenkäse salzlakenkäse|Ja, wenn aus pasteurisierter Milch, das steht auf der Packung. Offen von der Theke lieber erhitzt.|listerien
-K|ja|Parmesan / Grana Padano|parmigiano|Ja, lang gereifter Hartkäse ist auch aus Rohmilch in Ordnung, die Rinde abschneiden.|
-K|ja|Pecorino|schafskäse hart|Ja, als lang gereifter Hartkäse ohne Rinde in Ordnung.|
-K|ja|Bergkäse / Gruyère / Comté|hartkäse rohmilch emmentaler|Ja, lang gereifter Hartkäse ohne Rinde ist auch aus Rohmilch in Ordnung.|
+K|ja|Parmesan / Grana Padano|parmigiano|Ja, Parmesan und Grana Padano reifen mindestens 9 bis 12 Monate und sind auch aus Rohmilch in Ordnung. Rinde abschneiden.|
+K|wenn|Pecorino|schafskäse hart|Ja, wenn er mindestens 6 Monate gereift ist (z. B. Pecorino Romano) oder aus pasteurisierter Milch. Junger Rohmilch-Pecorino lieber erhitzt. Rinde ab.|listerien
+K|wenn|Bergkäse / Gruyère / Comté|hartkäse rohmilch emmentaler|Ja, aus pasteurisierter Milch oder wenn mindestens 6 Monate gereift, das steht oft auf der Packung. Jüngere Rohmilch-Sorten lieber überbacken. Rinde ab.|listerien
 K|ja|Gouda / Edamer / Butterkäse|schnittkäse käse tilsiter maasdamer|Ja, Schnittkäse aus pasteurisierter Milch ist unbedenklich, Rinde abschneiden.|
 K|wenn|Rohmilch-Schnittkäse (z. B. Appenzeller)|raclettekäse rohmilch|Lieber erhitzt, zum Beispiel überbacken. Halbfester Rohmilchkäse kann Listerien enthalten.|listerien
 K|ja|Cheddar|cheese|Ja, gereifter Cheddar aus pasteurisierter Milch ist unbedenklich.|
-K|ja|Manchego|spanischer käse|Ja, gereifter Manchego ohne Rinde ist in Ordnung, junger aus Rohmilch lieber erhitzen.|
+K|wenn|Manchego|spanischer käse|Ja, aus pasteurisierter Milch oder als „Viejo“ (über 6 Monate gereift), ohne Rinde. Junger Rohmilch-Manchego lieber erhitzt.|listerien
 K|wenn|Camembert / Brie|weichkäse weißschimmel|Überbacken oder durcherhitzt ja, roh lieber nicht, auch wegen der Rinde.|listerien
 K|wenn|Gorgonzola / Roquefort|blauschimmelkäse blue cheese|Nur durcherhitzt, zum Beispiel in einer heißen Soße. Roh lieber nicht.|listerien
 K|nein|Harzer / Sauermilchkäse|handkäse mainzer quargel|Lieber nicht, Sauermilchkäse kann Listerien enthalten, auch aus pasteurisierter Milch.|listerien
@@ -58,8 +58,8 @@ F|nein|Landjäger / Cabanossi / Rohwurst|kabanos snackwurst|Lieber nicht, das is
 F|wenn|Rohschinken (Parma, Serrano, Schwarzwälder)|prosciutto jamón|Mitgebacken oder gebraten ja, kalt lieber nicht.|toxo,listerien
 F|nein|Lachsschinken / Bresaola|rohschinken mager|Lieber nicht, beides ist roh.|toxo,listerien
 F|ja|Speck / Bacon knusprig|frühstücksspeck|Ja, kross gebraten unbedenklich.|
-F|wenn|Kochschinken|schinken aufschnitt|Ja, frisch geöffnet aus der Packung und zügig gegessen.|listerien
-F|wenn|Putenbrust / Hähnchenbrust (Aufschnitt)|geflügelaufschnitt|Ja, frisch geöffnet und zügig gegessen.|listerien
+F|wenn|Kochschinken|schinken aufschnitt|Ja, frisch geöffnet und innerhalb von 2 bis 3 Tagen gegessen. Offene Packungen nicht lange liegen lassen.|listerien
+F|wenn|Putenbrust / Hähnchenbrust (Aufschnitt)|geflügelaufschnitt|Ja, frisch geöffnet und innerhalb von 2 bis 3 Tagen gegessen.|listerien
 F|ja|Kassler|kasseler|Ja, gegart unbedenklich.|
 F|nein|Leber|kalbsleber geflügelleber|Lieber nicht, vor allem im ersten Drittel, weil Leber sehr viel Vitamin A enthält.|vita
 F|wenn|Leberwurst / Pastete|leberpastete pâté terrine|Nur selten und in kleinen Mengen wegen Vitamin A. Frische Pastete aus der Theke lieber gar nicht.|vita,listerien
@@ -75,7 +75,7 @@ F|ja|Schweinebraten / Schnitzel|kotelett schweinefleisch|Ja, durchgegart unbeden
 F|ja|Gulasch / Schmorgerichte|rouladen sauerbraten|Ja, lange geschmort unbedenklich.|
 F|wenn|Lamm|lammkeule lammkotelett|Ja, wenn durchgegart, nicht rosa.|toxo
 F|wenn|Wild (Reh, Hirsch, Wildschwein)|wildfleisch|Ja, wenn gut durchgegart.|toxo
-F|ja|Ente / Gans|weihnachtsgans entenbrust|Ja, durchgegart unbedenklich. Entenbrust nicht rosa bestellen.|toxo
+F|wenn|Ente / Gans|weihnachtsgans entenbrust|Ja, wenn durchgegart. Entenbrust nicht rosa bestellen.|toxo
 F|ja|Kaninchen|hase|Ja, durchgegart unbedenklich.|
 F|wenn|Burger|hamburger cheeseburger|Ja, wenn das Patty komplett durchgebraten ist. Im Restaurant „durch“ bestellen.|toxo
 F|wenn|Döner / Gyros|kebab dürüm|Ja, wenn das Fleisch frisch und heiß vom Spieß kommt.|toxo,listerien
@@ -98,7 +98,7 @@ S|ja|Rotbarsch / Scholle / Pangasius|tilapia|Ja, durchgegart unbedenklich.|
 S|wenn|Thunfisch aus der Dose|thunfischsalat|Ja, in Maßen, wegen Quecksilber nicht mehrmals pro Woche.|quecksilber
 S|wenn|Thunfisch-Steak|thunfisch frisch|Nur selten und durchgebraten.|quecksilber,listerien
 S|nein|Schwertfisch / Hai / Hecht / Marlin|buttermakrele steinbeißer|Lieber nicht, diese großen Raubfische sind stärker mit Quecksilber belastet.|quecksilber
-S|nein|Matjes / Bismarckhering / Rollmops|hering eingelegt fischbrötchen|Lieber nicht, der Fisch ist nur gesalzen oder mariniert.|listerien
+S|wenn|Matjes / Bismarckhering / Rollmops|hering eingelegt fischbrötchen|Matjes lieber nicht, er ist nur gesalzen. Bismarckhering und Rollmops aus dem original verschlossenen Glas, ganz mit Essigaufguss bedeckt, gelten als unbedenklich. Von der Theke lieber nicht.|listerien
 S|ja|Backfisch|fish and chips fischbrötchen backfisch|Ja, frisch frittiert unbedenklich.|
 S|ja|Garnelen / Shrimps gegart|scampi gambas|Ja, durchgegart unbedenklich.|
 S|wenn|Nordseekrabben|krabbenbrötchen|Lieber nur erhitzt, gepulte Krabben aus der Packung können Listerien enthalten.|listerien
@@ -109,8 +109,8 @@ S|ja|Tintenfisch / Calamari|pulpo oktopus|Ja, gegart unbedenklich.|
 S|ja|Hummer / Krebse|languste flusskrebs|Ja, gegart unbedenklich.|
 S|ja|Surimi|krebsfleischimitat|Ja, es ist gegart. Nach dem Öffnen zügig essen.|
 S|ja|Fischstäbchen|fischstäbchen|Ja, durchgebraten unbedenklich.|
-S|ja|Fischkonserven (Sardinen, Hering in Soße)|ölsardinen dose|Ja, Konserven sind erhitzt und unbedenklich.|
-S|ja|Sardellen aus dem Glas|anchovis|Ja, in Maßen, sie sind sehr salzig.|
+S|ja|Fischkonserven (Sardinen, Hering in Soße)|ölsardinen dose|Ja, Dosen aus dem Regal sind durcherhitzt und unbedenklich. Kühlpflichtige Fisch-Halbkonserven lieber nicht kalt.|
+S|wenn|Sardellen aus dem Glas|anchovis|Mitgekocht ja, zum Beispiel in Soße oder auf der Pizza. Kalt lieber nicht, Sardellenfilets sind nur gesalzen, nicht erhitzt.|listerien
 S|nein|Boquerones (Sardellen in Essig)|eingelegte sardellen tapas|Lieber nicht, sie sind roh in Essig eingelegt.|listerien
 S|wenn|Kaviar / Fischrogen|lachskaviar forellenkaviar|Nur pasteurisiert aus dem Glas, das steht auf dem Etikett.|listerien
 E|ja|Hartgekochtes Ei|ostereier gekochtes ei|Ja, wenn Eiweiß und Eigelb fest sind, etwa nach 10 Minuten Kochzeit.|
@@ -122,7 +122,7 @@ E|wenn|Eiersalat|eiersalat|Selbst gemacht mit hart gekochten Eiern und Glas-Mayo
 E|wenn|Mayonnaise|mayo|Ja aus dem Glas, die ist pasteurisiert. Hausgemachte Mayo lieber nicht.|salmonellen
 E|wenn|Aioli|knoblauchsoße|Industriell ja, hausgemacht im Restaurant meist mit rohem Ei, dann lieber nicht.|salmonellen
 E|wenn|Sauce Hollandaise / Béarnaise|hollandaise|Aus der Packung ja. Frisch aufgeschlagen wird das Eigelb oft nicht heiß genug.|salmonellen
-E|wenn|Tiramisu|tiramisu|Gekauft meist ja, weil pasteurisiertes Ei verwendet wird. Hausgemacht mit rohem Ei lieber nicht.|salmonellen,alkohol
+E|wenn|Tiramisu|tiramisu|Aus dem Kühlregal meist ja, dort wird pasteurisiertes Ei verwendet. Auf Alkohol im Etikett achten. Hausgemacht oder im Restaurant oft mit rohem Ei, dann lieber nicht.|salmonellen,alkohol
 E|wenn|Mousse au Chocolat|schokomousse|Gekauft ja, hausgemacht meist mit rohem Ei, dann lieber nicht.|salmonellen
 E|nein|Zabaione|weinschaumcreme|Lieber nicht, das Ei wird nur leicht erwärmt und es ist Wein drin.|salmonellen,alkohol
 E|nein|Roher Kuchen- oder Keksteig|cookie dough teig naschen|Lieber nicht naschen, wegen rohem Ei und rohem Mehl.|salmonellen,ehec
@@ -167,6 +167,7 @@ O|ja|Quitte|quittengelee|Ja, gekocht unbedenklich.|
 O|ja|Oliven|olive|Ja, aus dem Glas unbedenklich, aber salzig.|
 G|ja|Blattsalat|kopfsalat eisberg feldsalat|Ja, gründlich gewaschen unbedenklich.|toxo
 G|wenn|Salat aus der Tüte|pflücksalat rucola tüte|Lieber Salat am Stück kaufen und selbst waschen, abgepackter kann Listerien enthalten.|listerien
+G|wenn|Krautsalat / Coleslaw|krautsalat coleslaw kohlsalat|Selbst gemacht und frisch ja. Fertig abgepackt oder von der Theke lieber nicht, darin können sich Listerien vermehren.|listerien
 G|ja|Rucola|rauke|Ja, gründlich gewaschen.|toxo
 G|ja|Tomaten|tomate cherrytomaten|Ja, gewaschen unbedenklich.|
 G|ja|Gurke|salatgurke|Ja, gewaschen unbedenklich.|
@@ -196,8 +197,8 @@ G|wenn|Grüne Bohnen|brechbohnen buschbohnen|Nur gekocht. Roh sind Bohnen für a
 G|ja|Okra / Pak Choi|asiagemüse|Ja, unbedenklich.|
 G|ja|Champignons / Pilze gegart|pilze steinpilze pfifferlinge austernpilze|Ja, gegart unbedenklich. Wildpilze nur selten.|
 G|wenn|Rohe Champignons|pilze roh salat|Frisch und gut gesäubert in Maßen in Ordnung, gegart ist sicherer.|
-G|wenn|Sprossen / Keimlinge|kresse alfalfa mungbohnensprossen|Nur gut erhitzt. Roh können sie Keime wie EHEC und Listerien enthalten. Kresse vom eigenen Beet ist in Ordnung.|ehec,listerien
-G|ja|Tiefkühlgemüse|tk gemüse erbsen tiefkühl|Ja, gekocht unbedenklich. Nicht roh essen.|listerien
+G|wenn|Sprossen / Keimlinge|kresse alfalfa mungbohnensprossen|Nur gut erhitzt. Roh können sie Keime wie EHEC und Listerien enthalten, das gilt auch für selbst gezogene Sprossen und Kresse.|ehec,listerien
+G|wenn|Tiefkühlgemüse|tk gemüse erbsen tiefkühl|Ja, durchgegart. Nicht roh oder nur angetaut essen, das gilt auch für TK-Kräuter.|listerien
 G|wenn|Sauerkraut|sauerkraut roh|Aus Dose oder Glas ja (erhitzt). Frisch vom Fass lieber erhitzen.|listerien
 G|wenn|Kimchi|fermentiertes gemüse|In Maßen ja, frisch vom Markt lieber erhitzt.|listerien
 G|ja|Eingelegtes Gemüse (Gurken, Antipasti im Glas)|gewürzgurken essiggurken|Ja, aus dem Glas unbedenklich.|
@@ -261,7 +262,7 @@ T|wenn|Weißer Tee / Oolong|tee|Ja, in Maßen, wegen Koffein.|koffein
 T|wenn|Chai / Chai Latte|chai|Ja, in Maßen, meist mit Schwarztee und viel Zucker.|koffein
 T|wenn|Mate|matetee club mate|Ja, in Maßen, enthält ähnlich viel Koffein wie Kaffee.|koffein
 T|ja|Rooibos / Honeybush|rotbusch|Ja, koffeinfrei und unbedenklich.|
-T|ja|Früchtetee / Hagebutte / Hibiskus|malve|Ja, unbedenklich.|
+T|ja|Früchtetee / Hagebutte / Hibiskus|malve|Ja, in üblichen Mengen unbedenklich. Am besten mit anderen Sorten abwechseln.|
 T|ja|Kamillentee|kamille|Ja, im Wechsel mit anderen Sorten unbedenklich.|
 T|wenn|Fencheltee / Anistee / Kümmeltee|fenchel anis kümmel|Ja, aber die Sorten abwechseln, nicht dauerhaft literweise.|pflanze
 T|ja|Pfefferminztee|pfefferminz|Ja, im Wechsel unbedenklich. Kann Sodbrennen verstärken.|
@@ -292,7 +293,7 @@ D|nein|Energy Drinks|red bull monster|Lieber nicht, viel Koffein und weitere Zus
 D|ja|Limonade / Schorle|apfelschorle fanta sprite|Ja, unbedenklich, nur zuckerreich.|
 D|ja|Fruchtsaft (pasteurisiert)|orangensaft apfelsaft saft|Ja, aus dem Supermarkt unbedenklich.|
 D|wenn|Frisch gepresster Saft|frisch gepresst saftbar|Selbst gepresst aus gewaschenem Obst ja. Aus der Saftbar ist er nicht pasteurisiert, lieber nicht.|listerien
-D|ja|Smoothie (Flasche)|smoothie|Ja, gekaufte Smoothies sind pasteurisiert.|
+D|ja|Smoothie (Flasche)|smoothie|Ja, gekühlte Smoothies aus dem Supermarkt sind pasteurisiert oder hochdruckbehandelt. Nach dem Öffnen zügig trinken.|
 D|wenn|Smoothie frisch|smoothie bar|Selbst gemacht mit gewaschenem Obst ja, mit TK-Beeren lieber nicht roh.|noro
 D|ja|Kokoswasser|coconut water|Ja, unbedenklich.|
 D|ja|Kakao / heiße Schokolade|trinkschokolade|Ja, enthält nur wenig Koffein.|
@@ -324,7 +325,7 @@ Z|nein|Rumkugeln / Pralinen mit Alkohol|schnapspralinen weinbrandbohnen|Lieber n
 Z|nein|Rumtopf|früchte in rum|Lieber nicht, wegen Alkohol.|alkohol
 Z|ja|Eis abgepackt|eis am stiel speiseeis|Ja, industriell hergestelltes Eis ist unbedenklich.|
 Z|wenn|Eis aus der Eisdiele|gelato|Ja aus einer gut geführten Eisdiele. Sorten mit rohem Ei oder Alkohol meiden.|salmonellen
-Z|wenn|Softeis / Frozen Yogurt aus der Maschine|softeis frozen joghurt|Lieber nicht, Maschinen sind eine bekannte Listerien-Quelle.|listerien
+Z|nein|Softeis / Frozen Yogurt aus der Maschine|softeis frozen joghurt|Lieber nicht, die Maschinen sind eine bekannte Listerien-Quelle. Abgepacktes Eis ist die Alternative.|listerien
 Z|ja|Panna Cotta / Crème brûlée|dessert|Ja, gekocht oder gestockt unbedenklich.|
 Z|ja|Rote Grütze|grütze|Ja, gekocht unbedenklich.|
 Z|ja|Marshmallows / Zuckerwatte|schaumzucker|Ja, unbedenklich.|
@@ -355,8 +356,8 @@ R|ja|Quiche|tarte|Ja, durchgebacken unbedenklich.|
 R|ja|Paella|paella|Ja, gut durchgegart unbedenklich.|
 R|ja|Gazpacho|kalte suppe|Ja, aus gewaschenem Gemüse frisch zubereitet.|
 R|wenn|Tapas-Platte|tapas|Gegarte Tapas ja. Jamón, Chorizo und Boquerones lieber weglassen.|toxo,listerien
-R|ja|Bruschetta / Caprese|tomate mozzarella|Ja, unbedenklich.|
-R|wenn|Vitello tonnato|kalbfleisch thunfischsoße|Lieber nicht, das Kalbfleisch ist oft rosa und die Soße mit Mayonnaise.|toxo,salmonellen
+R|wenn|Bruschetta / Caprese|tomate mozzarella|Bruschetta ja. Caprese selbst gemacht mit abgepacktem Mozzarella ja, im Restaurant liegt der Mozzarella oft offen, dann lieber nachfragen.|listerien
+R|nein|Vitello tonnato|kalbfleisch thunfischsoße|Lieber nicht, das Kalbfleisch ist oft rosa und die Soße wird mit Mayonnaise gemacht.|toxo,salmonellen
 R|ja|Gans / Braten mit Rotkohl|festessen|Ja, durchgegart unbedenklich.|
 R|wenn|Coq au Vin / Schmorgerichte mit Wein|boeuf bourguignon rotweinsoße|Lange geschmort ist der Alkohol größtenteils weg, ein kleiner Rest bleibt. Gelegentlich in Ordnung.|alkohol
 R|ja|Kartoffelsalat selbst gemacht|kartoffelsalat|Ja, frisch und gekühlt, innerhalb von 1 bis 2 Tagen essen.|
@@ -383,8 +384,8 @@ U|ja|Miso|misopaste misosuppe|Ja, unbedenklich, aber salzig.|
 P|ja|Folsäure|folat|Ja, 400 µg täglich, am besten schon vor und bis Ende des ersten Drittels.|
 P|ja|Jod|jodid|Ja, 100 bis 150 µg täglich werden empfohlen. Bei Schilddrüsenerkrankung vorher fragen.|
 P|wenn|Eisen|eisentabletten|Nur wenn ein Mangel festgestellt wurde, nach ärztlicher Empfehlung.|
-P|ja|Vitamin D|vitamin d3|In üblicher Dosis ja, hohe Dosen nur nach Rücksprache.|
-P|ja|Omega-3 / DHA|fischöl algenöl|Ja, besonders wenn ihr selten fetten Fisch esst.|
+P|ja|Vitamin D|vitamin d3|Ja, 800 IE (20 µg) täglich werden empfohlen, wenn man selten in der Sonne ist. Höhere Dosen nur nach Rücksprache.|
+P|ja|Omega-3 / DHA|fischöl algenöl|Ja, mindestens 200 mg DHA täglich werden empfohlen, besonders wenn ihr nicht regelmäßig fetten Meeresfisch esst.|
 P|ja|Magnesium|magnesium|Ja, gegen Wadenkrämpfe nach Rücksprache.|
 P|ja|Schwangerschafts-Multivitamin|präparat femibion elevit|Ja, die sind passend dosiert. Nicht mehrere Präparate kombinieren.|
 P|nein|Vitamin-A-Präparate (Retinol)|nahrungsergänzung vitamin a|Hochdosiert lieber nicht. Schwangerschaftspräparate sind entsprechend dosiert.|vita
