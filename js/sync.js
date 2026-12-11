@@ -110,6 +110,16 @@ export async function joinHousehold(code) {
   channel?.unsubscribe();
   await attach(data);
 }
+// Neues oder bestehendes Konto und direkt dem Haushalt beitreten (ohne vorher einen eigenen anzulegen)
+export async function joinWithAccount(email, password, code, isNew) {
+  const { data, error } = isNew ? await sb.auth.signUp({ email, password }) : await sb.auth.signInWithPassword({ email, password });
+  if (error) throw error;
+  if (!data.session) throw new Error('Email not confirmed');
+  acct.user = data.user; setStatus('busy');
+  const r = await sb.rpc('join_household', { p_code: code.trim().toUpperCase() });
+  if (r.error) { await connect(data.user); throw r.error; }
+  try { await attach(r.data); } catch (e) { setStatus(navigator.onLine ? 'error' : 'offline', e); }
+}
 export const syncNow = async () => { await push(); await pull(); await syncPhotos(); };
 
 function detach() {
