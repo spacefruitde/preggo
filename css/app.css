@@ -376,3 +376,6 @@ body.cam-open{overflow:hidden}
 .err{color:var(--rose-ink);min-height:1em;margin:4px 0}
 .err:empty{display:none}
 .btn:disabled{opacity:.55}
+
+.etlink{border:0;background:none;padding:0;font:inherit;color:var(--accent-ink);font-weight:700;text-decoration:underline;text-decoration-thickness:1.5px;text-underline-offset:3px;text-decoration-color:color-mix(in srgb,var(--accent-ink) 40%,transparent);cursor:pointer}
+.bigdate{font-family:var(--serif);font-size:30px;line-height:1.2;margin:0 0 6px}

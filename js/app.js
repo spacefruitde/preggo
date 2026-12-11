@@ -166,7 +166,7 @@ function viewToday() {
   const tri = ['', 'Erstes Drittel', 'Zweites Drittel', 'Letztes Drittel'][p.tri];
   return `
     <p class="muted small" style="margin:8px 0 0">${fmtLong(iso(today()))}</p>
-    <div class="hero">${ring(p)}<div><p class="eyebrow">${tri}</p><div class="bigweek" aria-hidden="true">${p.w}<span class="plus">+${p.d}</span><small>SSW</small></div><h1>${greeting()}</h1><div class="progress" aria-hidden="true"><span style="width:${(p.pct * 100).toFixed(0)}%"></span></div><p class="muted" style="margin:0">${p.w} Wochen und ${p.d} ${p.d === 1 ? 'Tag' : 'Tage'} schwanger, also in der ${p.w + 1}. Woche · ${daysTxt}</p><button class="linkbtn" data-act="sswInfo">${icon('info')} Wie wird gezählt?</button></div></div>
+    <div class="hero">${ring(p)}<div><p class="eyebrow">${tri}</p><div class="bigweek" aria-hidden="true">${p.w}<span class="plus">+${p.d}</span><small>SSW</small></div><h1>${greeting()}</h1><div class="progress" aria-hidden="true"><span style="width:${(p.pct * 100).toFixed(0)}%"></span></div><p class="muted" style="margin:0">${p.w} Wochen und ${p.d} ${p.d === 1 ? 'Tag' : 'Tage'} schwanger, also in der ${p.w + 1}. Woche · <button class="etlink" data-act="etInfo">${daysTxt}${p.days > 1 ? ` am ${fmt(p.et)}` : ''}</button></p><button class="linkbtn" data-act="sswInfo">${icon('info')} Wie wird gezählt?</button></div></div>
     ${babyCard(wk)}
     <div class="group-h"><h2>Gerade dran</h2></div>
     <div class="card">
@@ -723,6 +723,11 @@ document.addEventListener('click', e => {
     case 'cycleWho': e.preventDefault(); cycleWho(id); break;
     case 'planTab': go('#/planen/' + el.dataset.tab); break;
     case 'wissenTab': go('#/wissen/' + el.dataset.tab); break;
+    case 'etInfo': { const q = preg(), m = METHODS[state.setup.method]; sheet({ title: 'Errechneter Termin', body: `<p class="bigdate">${fmtLong(q.et)} ${parse(q.et).getFullYear()}</p>
+      <p class="muted small" style="margin-top:0">ET heißt errechneter Entbindungstermin, das ist der Tag 40+0.${m ? ` Berechnet aus: ${esc(m.label)}.` : ''}</p>
+      <div class="card sage"><p style="margin:0"><b>Nur ein Richtwert.</b> Nur etwa 4 von 100 Babys kommen genau am ET. Normal ist alles zwischen 37+0 und 42+0, bei euch also vom <b>${fmt(addDays(q.et, -21))}</b> bis <b>${fmt(addDays(q.et, 14))}</b>.</p></div>
+      <p class="small">Korrigiert die Praxis den Termin nach dem Ultraschall, tragt ihr einfach den neuen ein. Alle Fristen und To-dos rechnen sich dann neu.</p>
+      <a class="btn line block" href="#/setup" onclick="this.closest('dialog').close()">${icon('edit')} Termin ändern</a>` }); break; }
     case 'sswInfo': { const q = preg(); sheet({ title: 'Was heißt ' + q.w + '+' + q.d + '?', body: `<p><b>${q.w}+${q.d}</b> ist die Schreibweise aus Mutterpass und Praxis: <b>${q.w} volle Wochen und ${q.d} ${q.d === 1 ? 'Tag' : 'Tage'}</b>. Damit seid ihr in der <b>${q.w + 1}. Schwangerschaftswoche</b>, so wie man mit 30 Jahren im 31. Lebensjahr ist.</p><p>Gezählt wird ab dem ersten Tag der letzten Periode, nicht ab der Befruchtung. Die liegt meist etwa zwei Wochen später. Deshalb ist das Baby selbst rund zwei Wochen jünger, als die SSW sagt.</p><p class="small muted">Eine Schwangerschaft dauert so gezählt etwa 40 Wochen, der errechnete Termin ist 40+0.</p>` }); break; }
     case 'momTab': go('#/momente/' + el.dataset.tab); break;
     case 'first': firstSheet(id); break;
