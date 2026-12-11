@@ -8,6 +8,8 @@ import { NORMAL, BINGO, NAMES, BAG, CONTACT_ROLES, GUIDE, GUIDE_SOURCES } from '
 import { MYTHS, WORRIES } from './data/myths.js';
 import { FIRSTS, BUCKET_IDEAS, CRAVING_IDEAS } from './data/moments.js';
 import { WHY } from './data/food-why.js';
+import { mergeState } from './merge.js';
+import * as sync from './sync.js';
 import { photos, photoUrl, loadPhotos, putPhoto, delPhoto, clearPhotos, sharePhoto, exportPhotos, importPhotos, addFromFile, openCamera } from './photos.js';
 
 const app = $('#app');
@@ -61,7 +63,8 @@ function viewSetup() {
   return `<section class="welcome">
     <img class="logo" src="icon.svg?v=2" alt="">
     <h1>${s.et ? 'Termin anpassen' : 'Willkommen bei Preggo'}</h1>
-    <p class="muted">Ruhig planen, mit Vorfreude. Alles bleibt auf diesem Gerät, ohne Konto, ohne Werbung.</p>
+    <p class="muted">Ruhig planen, mit Vorfreude. Ohne Werbung, ohne Tracking.</p>
+    ${!s.et && sync.enabled && !sync.acct.user ? `<div class="card flat"><p class="small" style="margin-top:0">Hat dein:e Partner:in Preggo schon eingerichtet oder hast du ein Konto?</p><button class="btn block line" data-act="login">Anmelden</button></div>` : ''}
     <div class="card">
       <p class="eyebrow">Wovon geht ihr aus?</p>
       <div class="methods" role="radiogroup">
@@ -365,7 +368,7 @@ function viewMore() {
   ];
   return `<h1 style="margin-top:14px">Mehr</h1>
     <div class="tiles">${tiles.map(([h, i, t, s, c]) => `<a class="tile ${c}" href="#/${h}"><div class="ic">${icon(i)}</div><b>${t}</b><span>${s}</span></a>`).join('')}</div>
-    <a class="card flat cardlink" href="#/einstellungen"><span class="chev">${icon('next')}</span><div class="sec"><div class="ic">${icon('gear')}</div><div><h3 style="margin:0">Einstellungen & Teilen</h3><p class="small muted" style="margin:0">Namen, Termin, Daten mit Partner:in teilen</p></div></div></a>`;
+    <a class="card flat cardlink" href="#/einstellungen"><span class="chev">${icon('next')}</span><div class="sec"><div class="ic">${icon('gear')}</div><div><h3 style="margin:0">Einstellungen & Teilen</h3><p class="small muted" style="margin:0">${sync.enabled ? 'Konto, ' : ''}Namen, Termin, mit Partner:in teilen</p></div></div></a>`;
 }
 
 function viewNormal() {
@@ -633,15 +636,16 @@ function viewBingo() {
 function viewSettings() {
   const p = preg();
   return `${top('Einstellungen')}
-    <div class="card"><h3>Eure Namen</h3><p class="small muted">Optional, nur für die Anzeige. Bleibt auf diesem Gerät.</p>
+    <div class="card"><h3>Eure Namen</h3><p class="small muted">Optional, nur für die Anzeige.${sync.acct.hid ? '' : ' Bleibt auf diesem Gerät.'}</p>
       <div class="row"><label class="f"><span>Schwangere</span><input type="text" id="n_sie" value="${esc(state.people.sie)}" placeholder="Schwangere"></label>
       <label class="f"><span>Partner:in</span><input type="text" id="n_partner" value="${esc(state.people.partner)}" placeholder="Partner:in"></label></div>
       <button class="btn sm" data-act="saveNames">Speichern</button></div>
     <div class="card"><h3>Geburtstermin</h3><p>ET: <b>${fmt(p.et, { day: 'numeric', month: 'long', year: 'numeric' })}</b> · heute SSW ${p.w}+${p.d}</p><a class="btn sm ghost" href="#/setup">Termin ändern</a></div>
-    <div class="card"><h3>Mit Partner:in teilen</h3>
-      <p class="small">Preggo speichert alles nur auf diesem Gerät. Um euren Stand zu teilen, exportiert eine Datei und schickt sie euch, zum Beispiel per AirDrop oder Messenger. Auf dem anderen Handy importieren und „Zusammenführen“ wählen, dann kommen eure Aufgaben, Termine, Fragen, Kontakte, Namen-Stimmen und Bauchfotos zusammen. Mit vielen Fotos wird die Datei ein paar MB groß.</p>
+    ${accountCard()}
+    ${sync.acct.hid ? `<div class="card"><h3>Sicherung als Datei</h3><p class="small">Alles inklusive Bauchfotos als eine Datei, zum Aufbewahren. Ein Import wird mit eurem gemeinsamen Stand zusammengeführt.</p>` : `<div class="card"><h3>Mit Partner:in teilen</h3>
+      <p class="small">Preggo speichert alles nur auf diesem Gerät. Um euren Stand zu teilen, exportiert eine Datei und schickt sie euch, zum Beispiel per AirDrop oder Messenger. Auf dem anderen Handy importieren und „Zusammenführen“ wählen, dann kommen eure Aufgaben, Termine, Fragen, Kontakte, Namen-Stimmen und Bauchfotos zusammen. Mit vielen Fotos wird die Datei ein paar MB groß.</p>`}
       <div class="btnrow"><button class="btn" data-act="exportData">${icon('share')} Exportieren</button><label class="btn ghost" style="cursor:pointer">${icon('upload')} Importieren<input type="file" accept=".json,application/json" data-act="importData" class="sr"></label></div></div>
-    <div class="card"><h3>Datenschutz</h3><p class="small">Kein Konto, kein Server, keine Analyse-Tools, keine Werbung. Die App lädt nichts von Dritten nach. Löscht ihr die App oder die Browserdaten, sind auch die Daten weg, also ab und zu exportieren.</p>
+    <div class="card"><h3>Datenschutz</h3><p class="small">${sync.acct.hid ? 'Eure Daten und Fotos liegen in eurem eigenen Supabase-Projekt in Frankfurt und sind nur für eure beiden Konten lesbar. Keine Analyse-Tools, keine Werbung.' : 'Ohne Konto bleibt alles auf diesem Gerät. Keine Analyse-Tools, keine Werbung. Die App lädt nichts von Dritten nach. Löscht ihr die App oder die Browserdaten, sind auch die Daten weg, also ab und zu exportieren.'}</p>
       <button class="btn sm danger" data-act="resetAll">Alle Daten löschen</button></div>
     <p class="disclaimer">Preggo informiert, ersetzt aber keine Hebamme oder Ärztin. Inhalte sind Entwürfe nach öffentlichen Quellen, Stand Dezember 2026.</p>`;
 }
@@ -667,26 +671,6 @@ function ics() {
   allTasks().filter(t => !state.tasks.done[t.id] && t.until && !t.after && dateOfWeek(t.until) >= iso(today()))
     .forEach(t => add('task-' + t.id, 'Spätestens: ' + t.t, dateOfWeek(t.until), '', (t.why || '') + ' (Zuständig: ' + who(state.tasks.who[t.id] || t.who) + ')'));
   return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Preggo//DE', 'CALSCALE:GREGORIAN', 'X-WR-CALNAME:Preggo', ...ev, 'END:VCALENDAR'].join('\r\n');
-}
-
-/* ================= Teilen ================= */
-function mergeState(a, b) {
-  const byId = (x = [], y = []) => { const m = new Map(x.map(i => [i.id, i])); y.forEach(i => m.set(i.id, { ...m.get(i.id), ...i })); return [...m.values()]; };
-  const orMap = (x = {}, y = {}) => { const r = { ...x }; for (const k in y) r[k] = r[k] || y[k]; return r; };
-  return {
-    ...a,
-    setup: a.setup || b.setup,
-    people: { sie: a.people.sie || b.people?.sie || '', partner: a.people.partner || b.people?.partner || '' },
-    tasks: { done: orMap(a.tasks.done, b.tasks?.done), who: { ...b.tasks?.who, ...a.tasks.who }, hidden: orMap(a.tasks.hidden, b.tasks?.hidden), custom: byId(a.tasks.custom, b.tasks?.custom) },
-    appts: byId(a.appts, b.appts), questions: byId(a.questions, b.questions), contacts: byId(a.contacts, b.contacts),
-    bag: { done: orMap(a.bag.done, b.bag?.done), custom: byId(a.bag.custom, b.bag?.custom) },
-    bingo: a.bingo,
-    names: { ...a.names, custom: [...new Set([...a.names.custom, ...(b.names?.custom || [])])], votes: { sie: { ...b.names?.votes?.sie, ...a.names.votes.sie }, partner: { ...b.names?.votes?.partner, ...a.names.votes.partner } } },
-    contractions: a.contractions,
-    moments: { firsts: { ...b.moments?.firsts, ...a.moments.firsts }, customFirsts: byId(a.moments.customFirsts, b.moments?.customFirsts), letters: byId(a.moments.letters, b.moments?.letters) },
-    bucket: byId(a.bucket, b.bucket),
-    cravings: byId(b.cravings, a.cravings).map(c => ({ ...c, n: Math.max(c.n, (a.cravings.find(x => x.id === c.id) || {}).n || 0, (b.cravings?.find(x => x.id === c.id) || {}).n || 0) }))
-  };
 }
 
 /* ================= Events ================= */
@@ -789,7 +773,13 @@ document.addEventListener('click', e => {
     case 'addBingo': sheet({ title: 'Eigener Spruch', submit: 'Hinzufügen', fields: [{ name: 't', label: 'Was habt ihr gehört?', required: true }], onSubmit: d => { if (!d.t) return false; state.bingo.custom.push(d.t); const i = Math.floor(Math.random() * 24); if (state.bingo.cells) { state.bingo.cells[i] = d.t; delete state.bingo.counts[i >= 12 ? i + 1 : i]; } save(); route(); } }); break;
     case 'saveNames': state.people.sie = $('#n_sie').value.trim(); state.people.partner = $('#n_partner').value.trim(); save(); toast('Gespeichert'); break;
     case 'exportData': exportData(); break;
-    case 'resetAll': sheet({ title: 'Alle Daten löschen?', body: '<p>Termin, Aufgaben, Termine, Fragen, Kontakte und alles andere werden von diesem Gerät gelöscht. Das lässt sich nicht rückgängig machen. Tipp: Vorher exportieren.</p>', submit: 'Ja, alles löschen', onSubmit: () => { resetState(); clearPhotos(); go('#/setup'); } }); break;
+    case 'login': loginSheet(); break;
+    case 'logout': sheet({ title: 'Abmelden?', body: '<p>Die Daten bleiben auf diesem Gerät, werden aber nicht mehr mit dem Server und Partner:in abgeglichen. Auf dem Server bleibt alles erhalten.</p>', submit: 'Abmelden', onSubmit: () => { sync.signOut().then(() => { route(); toast('Abgemeldet'); }); } }); break;
+    case 'syncNow': sync.syncNow().then(() => toast(sync.acct.status === 'ok' ? 'Abgeglichen' : 'Gerade keine Verbindung')); break;
+    case 'shareCode': shareCode(); break;
+    case 'joinCode': joinSheet(); break;
+    case 'setPw': pwSheet(); break;
+    case 'resetAll': sheet({ title: 'Alle Daten löschen?', body: sync.acct.hid ? '<p>Termin, Aufgaben, Termine, Fragen, Kontakte, Bauchfotos und alles andere werden <b>für euch beide</b> gelöscht, auf diesem Gerät, auf dem Server und auf dem Handy von Partner:in. Das lässt sich nicht rückgängig machen. Tipp: Vorher exportieren.</p>' : '<p>Termin, Aufgaben, Termine, Fragen, Kontakte und alles andere werden von diesem Gerät gelöscht. Das lässt sich nicht rückgängig machen. Tipp: Vorher exportieren.</p>', submit: 'Ja, alles löschen', onSubmit: () => { resetState(); clearPhotos(); go('#/setup'); } }); break;
   }
 });
 document.addEventListener('change', e => {
@@ -821,6 +811,106 @@ document.addEventListener('submit', e => {
   save(); route(); $('#qtext').focus();
 });
 
+/* ================= Konto ================= */
+const STATUS = { busy: 'Gleiche ab …', offline: 'Offline. Wird nachgeholt, sobald ihr wieder Netz habt.', off: '' };
+function statusText() {
+  const a = sync.acct;
+  if (a.status === 'ok') return 'Abgeglichen' + (a.at ? ' um ' + new Date(a.at).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }) : '');
+  if (a.status === 'error') return 'Abgleich hat nicht geklappt, neuer Versuch folgt. (' + (a.err || '') + ')';
+  return STATUS[a.status] || '';
+}
+function accountCard() {
+  if (!sync.enabled) return '';
+  const a = sync.acct;
+  if (!a.user) return `<div class="card tint"><h3>Konto & Abgleich</h3>
+    <p class="small">Mit Konto liegen eure Daten und Bauchfotos geschützt auf dem Server und sind auf beiden Handys gleich. Beim ersten Anmelden wird alles von diesem Gerät übernommen, hier geht nichts verloren.</p>
+    <button class="btn block" data-act="login">Anmelden oder Konto erstellen</button></div>`;
+  return `<div class="card"><h3>Konto & Abgleich</h3>
+    <p class="small">Angemeldet als <b>${esc(a.user.email)}</b><br><span class="muted" id="syncStatus">${esc(statusText())}</span></p>
+    ${a.hid && a.members < 2 ? `<div class="invite"><p class="small" style="margin-top:0"><b>Partner:in einladen:</b> Preggo öffnen, anmelden und unter Einstellungen „Einladungscode eingeben“ wählen.</p>
+      <p class="code" aria-label="Einladungscode">${esc(a.code)}</p><button class="btn sm block" data-act="shareCode">${icon('share')} Code schicken</button></div>` : a.hid ? '<p class="small">Ihr seid zu zweit verbunden. Änderungen erscheinen beim anderen Handy sofort. 💛</p>' : ''}
+    <div class="btnrow"><button class="btn sm ghost" data-act="syncNow">Jetzt abgleichen</button>${a.hid && a.members < 2 ? '<button class="btn sm ghost" data-act="joinCode">Code eingeben</button>' : ''}</div>
+    <div class="btnrow"><button class="btn sm ghost" data-act="setPw">Passwort festlegen</button><button class="btn sm ghost" data-act="logout">Abmelden</button></div></div>`;
+}
+function formBusy(dlg, on, msg = '') {
+  const b = dlg.querySelector('button[type=submit]'); if (b) b.disabled = on;
+  const e = dlg.querySelector('.err'); if (e) e.textContent = msg;
+}
+function afterLogin() {
+  toast('Angemeldet. Eure Daten werden abgeglichen.');
+  if (location.hash.startsWith('#/setup') || !location.hash) go('#/heute'); else route();
+}
+function loginSheet(email = '', withPw = false) {
+  const d = sheet({
+    title: 'Anmelden', submit: withPw ? 'Anmelden' : 'Code schicken',
+    body: `${withPw ? '' : '<p class="small" style="margin-top:0">Du bekommst einen Code per E-Mail. Neu hier? Dann entsteht dabei dein Konto, ganz ohne Passwort.</p>'}
+      <label class="f"><span>E-Mail</span><input name="email" type="email" required autocomplete="email" inputmode="email" autocapitalize="off" value="${esc(email)}"></label>
+      ${withPw ? '<label class="f"><span>Passwort</span><input name="pw" type="password" required autocomplete="current-password"></label>' : ''}
+      <p class="small err" role="alert"></p>`,
+    onSubmit: (v, dlg) => {
+      formBusy(dlg, true);
+      (withPw ? sync.signInPassword(v.email, v.pw).then(() => { dlg.close(); afterLogin(); })
+        : sync.sendCode(v.email).then(() => { dlg.close(); setTimeout(() => codeSheet(v.email), 250); }))
+        .catch(e => formBusy(dlg, false, sync.niceError(e)));
+      return false;
+    }
+  });
+  const f = d.querySelector('form');
+  f.insertAdjacentHTML('beforeend', `${sync.googleEnabled() ? '<button type="button" class="btn block line" data-g style="margin-top:10px">Mit Google anmelden</button>' : ''}
+    <button type="button" class="btn block ghost" data-pw style="margin-top:10px">${withPw ? 'Lieber Code per E-Mail' : 'Mit Passwort anmelden'}</button>`);
+  f.querySelector('[data-pw]').onclick = () => { const e = f.email.value; d.close(); setTimeout(() => loginSheet(e, !withPw), 250); };
+  f.querySelector('[data-g]')?.addEventListener('click', () => sync.signInGoogle().catch(e => formBusy(d, false, sync.niceError(e))));
+}
+function codeSheet(email) {
+  const d = sheet({
+    title: 'Code eingeben', submit: 'Anmelden',
+    body: `<p class="small" style="margin-top:0">Wir haben einen Code an <b>${esc(email)}</b> geschickt. Schau auch im Spam-Ordner.</p>
+      <label class="f"><span>Code aus der E-Mail</span><input name="code" type="text" required inputmode="numeric" autocomplete="one-time-code" maxlength="10" class="otp"></label>
+      <p class="small err" role="alert"></p>`,
+    onSubmit: (v, dlg) => {
+      formBusy(dlg, true);
+      sync.verifyCode(email, v.code).then(() => { dlg.close(); afterLogin(); }).catch(e => formBusy(dlg, false, sync.niceError(e)));
+      return false;
+    }
+  });
+  d.querySelector('form').insertAdjacentHTML('beforeend', '<button type="button" class="btn block ghost" data-again style="margin-top:10px">Neuen Code schicken</button>');
+  d.querySelector('[data-again]').onclick = () => sync.sendCode(email).then(() => toast('Neuer Code ist unterwegs'), e => formBusy(d, false, sync.niceError(e)));
+  setTimeout(() => d.querySelector('.otp')?.focus(), 300);
+}
+function joinSheet() {
+  sheet({
+    title: 'Einladungscode eingeben', submit: 'Beitreten',
+    body: `<p class="small" style="margin-top:0">Den Code findet Partner:in in Preggo unter Einstellungen. Deine Einträge und Fotos von diesem Gerät kommen mit in euren gemeinsamen Stand, es geht nichts verloren.</p>
+      <label class="f"><span>Code</span><input name="code" type="text" required autocapitalize="characters" autocomplete="off" maxlength="12" class="otp"></label>
+      <p class="small err" role="alert"></p>`,
+    onSubmit: (v, dlg) => {
+      formBusy(dlg, true);
+      sync.joinHousehold(v.code).then(() => { dlg.close(); route(); toast('Verbunden. Ihr seht jetzt denselben Stand. 💛'); }).catch(e => formBusy(dlg, false, sync.niceError(e)));
+      return false;
+    }
+  });
+}
+function pwSheet() {
+  sheet({
+    title: 'Passwort festlegen', submit: 'Speichern',
+    body: `<p class="small" style="margin-top:0">Optional. Damit kannst du dich auf neuen Geräten auch ohne Code anmelden.</p>
+      <input type="email" name="u" value="${esc(sync.acct.user?.email || '')}" autocomplete="username" hidden>
+      <label class="f"><span>Neues Passwort</span><input name="pw" type="password" required minlength="8" autocomplete="new-password"></label>
+      <p class="small err" role="alert"></p>`,
+    onSubmit: (v, dlg) => {
+      formBusy(dlg, true);
+      sync.setPassword(v.pw).then(() => { dlg.close(); toast('Passwort gespeichert'); }).catch(e => formBusy(dlg, false, sync.niceError(e)));
+      return false;
+    }
+  });
+}
+async function shareCode() {
+  const url = location.origin + location.pathname;
+  const text = `Komm mit in unsere Preggo-App: ${url}\nAnmelden, dann unter Einstellungen „Einladungscode eingeben“: ${sync.acct.code}`;
+  if (navigator.share) { try { await navigator.share({ text }); return; } catch (e) { if (e.name === 'AbortError') return; } }
+  try { await navigator.clipboard.writeText(text); toast('Einladung kopiert'); } catch { toast('Code: ' + sync.acct.code); }
+}
+
 async function exportData() {
   const name = `preggo-${iso(today())}.json`;
   const text = JSON.stringify({ app: 'preggo', v: 2, exported: new Date().toISOString(), data: state, photos: await exportPhotos() });
@@ -841,7 +931,24 @@ async function importData(file) {
 
 /* ================= Start ================= */
 route();
-loadPhotos().then(() => { if (photos.length && location.hash.startsWith('#/momente')) route(); });
+// Neu zeichnen, wenn Daten von Partner:in ankommen, aber nicht mitten im Tippen oder in einem offenen Fenster
+function rerender() {
+  clearTimeout(ui.rerenderT);
+  if (document.querySelector('dialog[open], .cam') || document.activeElement?.matches?.('input, textarea, select')) { ui.rerenderT = setTimeout(rerender, 1500); return; }
+  route();
+}
+let acctSig = '';
+loadPhotos().then(() => {
+  if (photos.length && location.hash.startsWith('#/momente')) route();
+  sync.init({
+    changed: rerender,
+    refresh: () => {
+      const a = sync.acct, sig = [a.user?.id, a.hid, a.members, a.code].join('|');
+      if (sig !== acctSig) { acctSig = sig; if (/^#\/(einstellungen|setup)/.test(location.hash)) rerender(); }
+      else { const el = $('#syncStatus'); if (el) el.textContent = statusText(); }
+    }
+  }).catch(e => console.warn('[preggo-sync]', e));
+});
 // Updates: Beim Zurückkehren in die App nach neuer Version schauen und dann einmal neu laden
 if ('serviceWorker' in navigator && location.protocol !== 'file:') {
   const had = !!navigator.serviceWorker.controller;

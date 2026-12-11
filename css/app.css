@@ -368,3 +368,11 @@ body.cam-open{overflow:hidden}
 .shutter{width:74px;height:74px;border-radius:50%;border:5px solid #fff;background:rgba(255,255,255,.25);cursor:pointer}
 .shutter:active{background:#fff}
 @media print{.tl-img{width:220px}}
+
+/* Konto */
+.invite{background:var(--surface-2);border-radius:16px;padding:14px;margin:12px 0}
+.code{font:800 28px/1.2 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.18em;text-align:center;margin:8px 0 12px;user-select:all}
+.otp{font:700 22px/1.2 ui-monospace,SFMono-Regular,Menlo,monospace;letter-spacing:.2em;text-align:center}
+.err{color:var(--rose-ink);min-height:1em;margin:4px 0}
+.err:empty{display:none}
+.btn:disabled{opacity:.55}

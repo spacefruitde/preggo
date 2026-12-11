@@ -21,19 +21,30 @@ const sort = () => photos.sort((a, b) => b.d.localeCompare(a.d) || b.t - a.t);
 export async function loadPhotos() {
   try { photos.splice(0, photos.length, ...(await tx('readonly', s => s.getAll()))); sort(); } catch {}
 }
-export async function putPhoto(p) {
-  await tx('readwrite', s => s.put(p));
+// Sync-Haken: das Konto-Modul meldet sich hier an. up = auf dem Server, dirty = Änderung noch nicht hochgeladen.
+export const photoHooks = { changed: () => {}, deleted: () => {} };
+export async function putPhoto(p, { silent = false } = {}) {
   const i = photos.findIndex(x => x.id === p.id);
+  if (!silent) p = i >= 0 && photos[i].up ? { ...p, up: true, dirty: true } : { ...p, up: false, dirty: false };
+  await tx('readwrite', s => s.put(p));
   if (i >= 0) photos[i] = p; else photos.push(p);
-  urls.delete(p.id); sort();
+  if (urls.has(p.id)) { URL.revokeObjectURL(urls.get(p.id)); urls.delete(p.id); }
+  sort();
   navigator.storage?.persist?.();
+  if (!silent) photoHooks.changed(p);
+  return p;
 }
-export async function delPhoto(id) {
+export async function delPhoto(id, { silent = false } = {}) {
   await tx('readwrite', s => s.delete(id));
-  const i = photos.findIndex(x => x.id === id); if (i >= 0) photos.splice(i, 1);
+  const i = photos.findIndex(x => x.id === id), was = photos[i]; if (i >= 0) photos.splice(i, 1);
   if (urls.has(id)) { URL.revokeObjectURL(urls.get(id)); urls.delete(id); }
+  if (!silent && was?.up) photoHooks.deleted(id);
 }
-export async function clearPhotos() { await tx('readwrite', s => s.clear()); photos.length = 0; urls.clear(); }
+export async function clearPhotos({ silent = false } = {}) {
+  const gone = photos.filter(p => p.up).map(p => p.id);
+  await tx('readwrite', s => s.clear()); photos.length = 0; urls.forEach(u => URL.revokeObjectURL(u)); urls.clear();
+  if (!silent) gone.forEach(id => photoHooks.deleted(id));
+}
 const newId = () => 'p' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 
 /* ---------- Teilen: unter iOS der einzige Weg in die Fotos-App ("Bild sichern") ---------- */
@@ -68,7 +79,7 @@ export async function addFromFile(file) {
   const bmp = await createImageBitmap(file);
   const blob = await toJpeg(bmp, 0, 0, bmp.width, bmp.height);
   const p = { id: newId(), d: iso(file.lastModified ? new Date(file.lastModified) : today()), t: Date.now(), blob };
-  await putPhoto(p); return p;
+  return putPhoto(p);
 }
 
 /* ---------- Kamera mit halbtransparentem letztem Foto ---------- */
@@ -117,8 +128,7 @@ export async function openCamera({ ghost, label, onDone }) {
       const W = video.clientWidth, H = video.clientHeight, k = Math.max(W / vw, H / vh);
       const sw = W / k, sh = H / k;
       const blob = await toJpeg(video, (vw - sw) / 2, (vh - sh) / 2, sw, sh, facing === 'user');
-      shot = { id: newId(), d: iso(today()), t: Date.now(), blob };
-      await putPhoto(shot);
+      shot = await putPhoto({ id: newId(), d: iso(today()), t: Date.now(), blob });
       res.src = photoUrl(shot); mode(true);
     }
     if (c === 'again' && shot) { await delPhoto(shot.id); shot = null; mode(false); }

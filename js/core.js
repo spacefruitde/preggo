@@ -52,6 +52,7 @@ export function replaceState(next) {
   Object.assign(state, deepMerge(structuredClone(DEFAULT), next));
   save();
 }
+export const normalize = x => deepMerge(structuredClone(DEFAULT), structuredClone(x || {}));
 export function resetState() { localStorage.removeItem(KEY); replaceState(structuredClone(DEFAULT)); }
 export const uid = () => Math.random().toString(36).slice(2, 9) + Date.now().toString(36).slice(-4);
 
@@ -170,7 +171,7 @@ export function sheet({ title, body = '', fields = [], submit = 'Speichern', onS
     let ctl;
     if (f.type === 'select') ctl = `<select id="${id}" name="${f.name}">${f.options.map(([v, l]) => `<option value="${esc(v)}" ${v === f.value ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select>`;
     else if (f.type === 'textarea') ctl = `<textarea id="${id}" name="${f.name}" placeholder="${esc(f.placeholder || '')}">${esc(f.value || '')}</textarea>`;
-    else ctl = `<input id="${id}" name="${f.name}" type="${f.type || 'text'}" value="${esc(f.value || '')}" placeholder="${esc(f.placeholder || '')}" ${f.required ? 'required' : ''} ${f.type === 'tel' ? 'inputmode="tel"' : ''} autocomplete="off">`;
+    else ctl = `<input id="${id}" name="${f.name}" type="${f.type || 'text'}" value="${esc(f.value || '')}" placeholder="${esc(f.placeholder || '')}" ${f.required ? 'required' : ''} ${f.type === 'tel' ? 'inputmode="tel"' : ''} autocomplete="${f.autocomplete || 'off'}"${f.minlength ? ` minlength="${f.minlength}"` : ''}>`;
     return `<label class="f" for="${id}"><span>${esc(f.label)}</span>${ctl}${f.hint ? `<div class="hint">${esc(f.hint)}</div>` : ''}</label>`;
   }).join('');
   d.innerHTML = `<div class="grab"></div><div class="hd"><h3>${esc(title)}</h3><button class="iconbtn" data-close aria-label="Schließen">${icon('x')}</button></div>
