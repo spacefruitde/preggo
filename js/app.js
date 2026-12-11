@@ -166,7 +166,7 @@ function viewToday() {
   const tri = ['', 'Erstes Drittel', 'Zweites Drittel', 'Letztes Drittel'][p.tri];
   return `
     <p class="muted small" style="margin:8px 0 0">${fmtLong(iso(today()))}</p>
-    <div class="hero">${ring(p)}<div><p class="eyebrow">${tri}</p><h1>${greeting()}</h1><p class="muted" style="margin:0">${p.w} Wochen und ${p.d} ${p.d === 1 ? 'Tag' : 'Tage'} schwanger, also in der ${p.w + 1}. Woche · ${daysTxt}</p><button class="linkbtn" data-act="sswInfo">${icon('info')} Wie wird gezählt?</button></div></div>
+    <div class="hero">${ring(p)}<div><p class="eyebrow">${tri}</p><div class="bigweek" aria-hidden="true">${p.w}<span class="plus">+${p.d}</span><small>SSW</small></div><h1>${greeting()}</h1><div class="progress" aria-hidden="true"><span style="width:${(p.pct * 100).toFixed(0)}%"></span></div><p class="muted" style="margin:0">${p.w} Wochen und ${p.d} ${p.d === 1 ? 'Tag' : 'Tage'} schwanger, also in der ${p.w + 1}. Woche · ${daysTxt}</p><button class="linkbtn" data-act="sswInfo">${icon('info')} Wie wird gezählt?</button></div></div>
     ${babyCard(wk)}
     <div class="group-h"><h2>Gerade dran</h2></div>
     <div class="card">
@@ -531,10 +531,10 @@ function viewCravings() {
   const c = [...state.cravings].sort((a, b) => b.n - a.n || a.t.localeCompare(b.t));
   const max = c[0]?.n || 1;
   return `${top('Gelüste')}
-    <p class="muted">Jeder Heißhunger zählt. Bei jedem neuen Mal +1 tippen, oben steht eure Hitliste.</p>
+    ${c.length ? '<p class="muted">Jeder Heißhunger zählt. Bei jedem neuen Mal +1 tippen, oben steht eure Hitliste.</p>' : ''}
     ${c.length ? `<div class="card" style="padding:4px 18px"><ul class="list">${c.map((i, n) => `<li class="item crave"><span class="rank">${n < 3 ? ['🥇', '🥈', '🥉'][n] : n + 1}</span><div class="body"><div class="title">${esc(i.t)}</div><div class="bar"><span style="width:${i.n / max * 100}%"></span></div></div><button class="cntbtn" data-act="craveMinus" data-id="${i.id}" aria-label="Eins weniger">−</button><b class="num">${i.n}</b><button class="cntbtn plus" data-act="cravePlus" data-id="${i.id}" aria-label="Noch einmal">+1</button></li>`).join('')}</ul></div>`
-      : `<div class="empty"><div class="big">🥒</div><p>Noch keine Gelüste. Was war das Seltsamste bisher?</p></div>`}
-    <div class="btnrow"><button class="btn" data-act="addCrave">${icon('plus')} Neues Gelüst</button></div>
+      : `<div class="empty frech"><div class="big">🥒</div><h2>Gurke mit Nutella?<br>Wir urteilen nicht.</h2><p>Hier landet eure Heißhunger-Hitliste. Was war das Seltsamste bisher?</p></div>`}
+    <div class="btnrow"><button class="btn" data-act="addCrave">${icon('plus')} ${c.length ? 'Neues Gelüst' : 'Erstes Gelüst beichten'}</button></div>
     <p class="small muted" style="margin-top:16px">Heißhunger ist normal. Nur Lust auf Erde, Kreide oder Eis am Stück (Pica) bitte in der Praxis erwähnen, das kann auf Eisenmangel hindeuten.</p>`;
 }
 function addCrave(t) {

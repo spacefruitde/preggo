@@ -1,0 +1,49 @@
+/* Logo-Farben als Akzent: Lila #c962f9, Pflaume #55054e. Große Überschriften, Rest bleibt ruhig. */
+:root{
+  --bg:#f8f3ee;--ink:#2a1f29;
+  --plum:#55054e;--plum-fill:#55054e;--lila:#c962f9;--lila-soft:#f1e1fb;--lila-ink:#7b1fa8;
+  --accent:#c962f9;--accent-ink:#7b1fa8;--accent-soft:#f1e1fb;
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#1c1619;--ink:#f4eaf3;
+  --plum:#ecc9fd;--plum-fill:#5a0f53;--lila:#d58cfb;--lila-soft:#3a2342;--lila-ink:#e3b8fb;
+  --accent:#d58cfb;--accent-ink:#e3b8fb;--accent-soft:#3a2342;
+}}
+h1{font-size:44px;font-weight:700;letter-spacing:-.035em;line-height:1;color:var(--plum)}
+h2{font-size:25px;font-weight:700;letter-spacing:-.02em;color:var(--plum)}
+.eyebrow{color:var(--lila-ink)}
+/* Heute: Woche als große Zahl statt Ring */
+.hero{display:block;margin:6px 0 0}
+.hero .ring{display:none}
+.hero h1{font-size:32px;margin-top:8px}
+.bigweek{font-family:var(--serif);font-weight:800;font-size:96px;line-height:.85;letter-spacing:-.05em;color:var(--plum);display:flex;align-items:baseline;gap:10px;margin:14px 0 4px}
+.bigweek small{font:800 15px var(--sans);letter-spacing:.08em;color:var(--lila-ink)}
+.bigweek .plus{color:var(--lila)}
+.progress{height:10px;border-radius:99px;background:var(--lila-soft);margin:14px 0 10px;overflow:hidden}
+.progress span{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,var(--lila),var(--plum-fill))}
+/* Babykarte in Pflaume */
+.card.tint{background:var(--plum-fill);color:#fff}
+.card.tint .eyebrow{color:#e3b8fb}
+.card.tint h3{color:#fff;font-size:34px!important;letter-spacing:-.02em}
+.card.tint .facts,.card.tint .facts b{color:#f3e6f6}
+.card.tint .fruit{background:#6d1765;transform:rotate(-8deg)}
+.card.tint span[style]{color:#d58cfb!important}
+.card.tint a{color:#e3b8fb}
+/* Listen und Bedienelemente */
+.check{border-color:color-mix(in srgb,var(--lila) 35%,var(--line))}
+.check:checked{background:var(--lila);border-color:var(--lila)}
+.pill.now{background:var(--lila-soft);color:var(--lila-ink)}
+.acc summary .grow{font-family:var(--serif);font-size:22px;font-weight:700;color:var(--plum);letter-spacing:-.01em}
+.acc summary .muted.small{display:inline-grid;place-items:center;min-width:28px;height:28px;padding:0 8px;border-radius:99px;background:var(--lila);color:#fff;font:800 14px var(--sans);vertical-align:3px;margin-left:4px}
+.seg button[aria-selected=true]{background:var(--plum-fill);color:#fff}
+.fab{background:var(--plum-fill);box-shadow:0 10px 28px rgba(85,5,78,.35)}
+.btn:not(.ghost):not(.line):not(.danger){background:var(--plum-fill);color:#fff}
+nav.tabs a[aria-current=page]{color:var(--plum)}
+nav.tabs a[aria-current=page] svg{background:var(--lila-soft);border-radius:99px;padding:2px 14px;width:52px;box-sizing:content-box;margin:-2px 0}
+.toast{background:var(--plum-fill);color:#fff}
+/* Leere Zustände: Emoji als schräger Sticker */
+.empty .big{font-size:48px;width:96px;height:96px;border-radius:30px;background:var(--lila-soft);display:grid;place-items:center;transform:rotate(-8deg);margin:4px auto 16px}
+.empty.frech{text-align:left;padding:18px 4px}
+.empty.frech .big{font-size:64px;width:120px;height:120px;border-radius:36px;margin:6px 0 22px;transform:rotate(-10deg)}
+.empty.frech h2{font-size:34px;margin:0 0 8px;line-height:1.02}
+.empty.frech p{color:var(--ink);font-size:18px}
