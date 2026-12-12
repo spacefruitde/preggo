@@ -110,12 +110,21 @@ export async function openCamera({ ghost, label, onDone }) {
   async function start() {
     stop();
     try {
-      stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: facing, width: { ideal: 1920 }, height: { ideal: 1920 } }, audio: false });
+      stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: facing, width: { ideal: 4032 }, height: { ideal: 3024 } }, audio: false });
     } catch { close(); onDone?.(false); return; }
     video.srcObject = stream; video.classList.toggle('mirror', facing === 'user');
     await video.play().catch(() => {});
+    fit();
   }
-  function close() { stop(); el.remove(); document.body.classList.remove('cam-open'); }
+  // Rahmen genau im Format, das die Kamera liefert: nichts wird abgeschnitten, also kein Zoom-Eindruck
+  function fit() {
+    const vw = video.videoWidth, vh = video.videoHeight; if (!vw) return;
+    const k = Math.min(innerWidth / vw, innerHeight / vh), w = Math.round(vw * k), h = Math.round(vh * k);
+    for (const x of [video, gimg, res]) if (x) { x.style.width = w + 'px'; x.style.height = h + 'px'; }
+  }
+  video.addEventListener('loadedmetadata', fit);
+  addEventListener('resize', fit);
+  function close() { stop(); removeEventListener('resize', fit); el.remove(); document.body.classList.remove('cam-open'); }
   function mode(done) { el.querySelector('.live').hidden = done; el.querySelector('.done').hidden = !done; res.hidden = !done; video.hidden = done; if (gimg) gimg.hidden = done; }
 
   el.addEventListener('click', async e => {
