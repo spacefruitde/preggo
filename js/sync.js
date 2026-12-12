@@ -57,7 +57,8 @@ const MSG = [
   [/token.*(expired|invalid)|otp/i, 'Der Code stimmt nicht oder ist abgelaufen. Lass dir einen neuen schicken.'],
   [/password.*(at least|short|characters)|weak/i, 'Das Passwort ist zu kurz. Bitte mindestens 8 Zeichen.'],
   [/already registered|already been registered/i, 'Für diese E-Mail gibt es schon ein Konto. Bitte anmelden.'],
-  [/email not confirmed/i, 'Im Supabase-Projekt ist „Confirm email“ noch eingeschaltet. Bitte dort ausschalten.'],
+  [/email not confirmed/i, 'Bitte bestätige zuerst deine E-Mail-Adresse.'],
+  [/expired|invalid.*(otp|token)|token.*invalid/i, 'Der Code stimmt nicht oder ist abgelaufen. Lass dir einen neuen schicken.'],
   [/not authorized|sending/i, 'Die Mail konnte nicht verschickt werden. Der Mailversand ist noch nicht eingerichtet.'],
   [/household full/i, 'Dieser Haushalt hat schon zwei Personen.'],
   [/invalid.*email|email.*invalid/i, 'Diese E-Mail-Adresse sieht nicht gültig aus.'],
@@ -72,14 +73,22 @@ export async function sendCode(email) {
   const { error } = await sb.auth.signInWithOtp({ email, options: { shouldCreateUser: true } });
   if (error) throw error;
 }
-export async function verifyCode(email, token) {
-  const { data, error } = await sb.auth.verifyOtp({ email, token: token.replace(/\s/g, ''), type: 'email' });
+// type 'signup' bestätigt ein neues Konto (Code aus der Bestätigungsmail), 'email' ist der Login per Code.
+export async function verifyCode(email, token, type = 'email') {
+  const { data, error } = await sb.auth.verifyOtp({ email, token: token.replace(/\s/g, ''), type });
   if (error) throw error;
   await connect(data.user);
 }
 // Optional: Passwort für schnelleres Anmelden auf neuen Geräten
+// Fehler mit confirm=true heißt: Konto existiert, E-Mail ist aber noch nicht bestätigt -> Code-Eingabe zeigen.
+const needsConfirm = () => Object.assign(new Error('Email not confirmed'), { confirm: true });
+export async function resendConfirm(email) {
+  const { error } = await sb.auth.resend({ type: 'signup', email });
+  if (error) throw error;
+}
 export async function signInPassword(email, password) {
   const { data, error } = await sb.auth.signInWithPassword({ email, password });
+  if (error && /email not confirmed/i.test(error.message)) { await resendConfirm(email).catch(() => {}); throw needsConfirm(); }
   if (error) throw error;
   await connect(data.user);
 }
@@ -92,7 +101,7 @@ export const codeEnabled = () => enabled && AUTH_EMAIL_CODE;
 export async function signUp(email, password) {
   const { data, error } = await sb.auth.signUp({ email, password });
   if (error) throw error;
-  if (!data.session) throw new Error('Email not confirmed');
+  if (!data.session) throw needsConfirm(); // "Confirm email" ist an: erst Code aus der Mail eingeben
   await connect(data.user);
 }
 export async function signInGoogle() {
@@ -113,8 +122,9 @@ export async function joinHousehold(code) {
 // Neues oder bestehendes Konto und direkt dem Haushalt beitreten (ohne vorher einen eigenen anzulegen)
 export async function joinWithAccount(email, password, code, isNew) {
   const { data, error } = isNew ? await sb.auth.signUp({ email, password }) : await sb.auth.signInWithPassword({ email, password });
+  if (error && /email not confirmed/i.test(error.message)) { await resendConfirm(email).catch(() => {}); throw needsConfirm(); }
   if (error) throw error;
-  if (!data.session) throw new Error('Email not confirmed');
+  if (!data.session) throw needsConfirm();
   acct.user = data.user; setStatus('busy');
   const r = await sb.rpc('join_household', { p_code: code.trim().toUpperCase() });
   if (r.error) { await connect(data.user); throw r.error; }
