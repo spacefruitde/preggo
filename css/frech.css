@@ -7,12 +7,17 @@
   --tint:#e0302a;--tint-ink:#ffe4f0;--tint-fruit:#fd8cc5;
   --fab-shadow:rgba(216,33,27,.32);
 }
+/* Dunkel "Mohnrot-Abend" (Ben 2026-12-13): Fläche Mohnrot gedimmt, Karten Bordeaux, Pink als Akzent mit Bordeaux-Schrift. */
 @media (prefers-color-scheme:dark){:root{
-  --bg:#1f1215;--surface:#2a1a1d;--surface-2:#352226;--line:#442d31;--muted:#b39a9d;--ink:#fbeaee;
-  --plum:#ffb8d9;--plum-fill:#e0302a;--lila:#ff5a52;--pink:#fd8cc5;--lila-soft:#4a1f2a;--lila-ink:#ff8f88;
-  --accent:#ff5a52;--accent-ink:#ff9f98;--accent-soft:#4a1f2a;
-  --tint:#c81e19;--tint-ink:#ffd0e6;--tint-fruit:#5b0733;
-  --fab-shadow:rgba(0,0,0,.45);
+  --bg:#8f0f12;--surface:#5b0733;--surface-2:#6b0c3d;--line:#7d1a47;--muted:#ffc6c2;--ink:#fff4ef;
+  --plum:#fff4ef;--plum-fill:#fd8cc5;--lila:#fd8cc5;--pink:#fd8cc5;--lila-soft:#6b0c3d;--lila-ink:#ffc1df;
+  --accent:#fd8cc5;--accent-ink:#ffc1df;--accent-soft:#6b0c3d;
+  --tint:#fd8cc5;--tint-ink:#5b0733;--tint-fruit:#f22e27;
+  --fab-shadow:rgba(40,0,10,.45);
+  --sage:#a9d1b2;--sage-soft:#5b2a30;--sage-ink:#cfe6d4;--sun:#ffd99a;--sun-soft:#6b2a1c;--sun-ink:#ffd99a;
+  --rose:#ffb3a8;--rose-soft:#6b0c3d;--rose-ink:#ffc1df;
+  --shadow:0 1px 2px rgba(40,0,10,.2),0 6px 24px rgba(40,0,10,.3);
+}
 }}
 h1{font-size:44px;font-weight:700;letter-spacing:-.035em;line-height:1;color:var(--plum)}
 h2{font-size:25px;font-weight:700;letter-spacing:-.02em;color:var(--plum)}
@@ -57,3 +62,11 @@ nav.tabs a[aria-current=page] svg{background:var(--lila-soft);border-radius:99px
 .empty.frech .big{font-size:64px;width:120px;height:120px;border-radius:36px;margin:6px 0 22px;transform:rotate(-10deg)}
 .empty.frech h2{font-size:34px;margin:0 0 8px;line-height:1.02}
 .empty.frech p{color:var(--ink);font-size:18px}
+
+/* Dunkel: auf Pink steht Bordeaux statt Weiß (muss nach den Regeln oben stehen) */
+@media (prefers-color-scheme:dark){
+  .card.tint,.card.tint :not(.btn):not(.btn *){color:#5b0733!important}
+  .card.tint .btn{background:#5b0733;color:#fff4ef}
+  .btn:not(.ghost):not(.line):not(.danger),.seg button[aria-selected=true],.fab,.bigbtn,.bingo button[aria-pressed=true],.acc summary .muted.small{color:#5b0733}
+  .check:checked::after{border-color:#5b0733}
+}
