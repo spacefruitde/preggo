@@ -46,6 +46,15 @@ K|wenn|Sprühsahne aus der Maschine|café sahne|Aus der Dose ja. Aus Sahne-Autom
 K|ja|Kondensmilch|kaffeesahne|Ja, unbedenklich.|
 K|ja|Pudding / Milchreis|grießbrei|Ja, gekocht unbedenklich.|
 K|ja|Pflanzendrinks|hafermilch sojamilch mandelmilch|Ja, möglichst mit Calcium angereichert. Reisdrink nur selten wegen Arsen.|
+K|nein|Obatzda|obazda biergarten camembertcreme|Lieber nicht, er wird aus rohem Weichkäse wie Camembert angerührt und nicht erhitzt.|listerien
+K|wenn|Gebackener Camembert|ofencamembert ofenkäse backcamembert|Ja, wenn er innen durchgehend heiß und flüssig ist. Lauwarm in der Mitte lieber nicht.|listerien
+K|wenn|Käse von der Theke|käsetheke aufgeschnitten offener käse|Hart- und Schnittkäse aus pasteurisierter Milch ja, Rinde ab. Frisch aufgeschnittenen Weichkäse und Rohmilchkäse lieber nicht.|listerien
+K|ja|Mini-Käse (Babybel und Co.)|minikäse snackkäse käsesticks|Ja, aus pasteurisierter Milch und einzeln verpackt.|
+K|ja|Kräuterquark / Kräuterbutter abgepackt|kräuterbutter knoblauchbutter|Ja, abgepackt aus dem Kühlregal unbedenklich. Selbst gemacht die Kräuter gut waschen.|
+K|ja|Sprühsahne aus der Dose|sahne dose schlagsahne spray|Ja, die Dosensahne ist ultrahocherhitzt. Nur Sahne aus der Maschine im Café ist ein Thema.|
+K|ja|Protein-Pudding / High-Protein-Quark|proteinquark protein joghurt|Ja, abgepackt unbedenklich.|
+K|ja|Laktosefreie Milchprodukte|laktosefrei|Ja, genauso unbedenklich wie die normalen Produkte.|
+K|ja|Ghee / Butterschmalz|geklärte butter|Ja, unbedenklich.|
 F|nein|Steak rosa / medium|rare roastbeef filet englisch|Lieber durchgebraten, rosa Fleisch kann Toxoplasmen enthalten.|toxo
 F|ja|Steak durchgebraten|well done rind|Ja, durchgebraten unbedenklich.|
 F|nein|Roastbeef (Aufschnitt)|kalter braten rosa|Lieber nicht, es ist innen meist rosa.|toxo,listerien
@@ -62,7 +71,7 @@ F|wenn|Kochschinken|schinken aufschnitt|Ja, frisch geöffnet und innerhalb von 2
 F|wenn|Putenbrust / Hähnchenbrust (Aufschnitt)|geflügelaufschnitt|Ja, frisch geöffnet und innerhalb von 2 bis 3 Tagen gegessen.|listerien
 F|ja|Kassler|kasseler|Ja, gegart unbedenklich.|
 F|nein|Leber|kalbsleber geflügelleber|Lieber nicht, vor allem im ersten Drittel, weil Leber sehr viel Vitamin A enthält.|vita
-F|wenn|Leberwurst / Pastete|leberpastete pâté terrine|Nur selten und in kleinen Mengen wegen Vitamin A. Frische Pastete aus der Theke lieber gar nicht.|vita,listerien
+F|wenn|Leberwurst / Pastete|leberpastete pâté terrine foie gras gänseleber|Nur selten und in kleinen Mengen wegen Vitamin A. Frische Pastete aus der Theke lieber gar nicht.|vita,listerien
 F|ja|Leberkäse warm|fleischkäse|Ja, warm aus dem Ofen unbedenklich.|
 F|ja|Wiener / Bockwurst|würstchen frankfurter hot dog|Ja, heiß gemacht unbedenklich.|
 F|ja|Weißwurst|münchner weißwurst|Ja, heiß gebrüht unbedenklich.|
@@ -82,22 +91,33 @@ F|wenn|Döner / Gyros|kebab dürüm|Ja, wenn das Fleisch frisch und heiß vom Sp
 F|ja|Pulled Pork / Spareribs|bbq rippchen|Ja, lange gegart unbedenklich.|
 F|ja|Chicken Nuggets|hähnchennuggets|Ja, durchgebraten unbedenklich.|
 F|wenn|Würstchen kalt aus dem Glas|wiener kalt|Lieber kurz erhitzen, dann auf der sicheren Seite.|listerien
+F|wenn|Fleischwurst / Lyoner / Mortadella|bierschinken jagdwurst gelbwurst aufschnitt brühwurst|Am Stück frisch angeschnitten oder warm ja. Aufgeschnitten von der Theke lieber nicht lange liegen lassen, offene Packungen schnell aufbrauchen.|listerien
+F|nein|Roher Speck / Pancetta / Lardo|tiroler speck schinkenspeck guanciale ungebraten|Roh lieber nicht, das ist Rohpökelware. Knusprig gebraten oder mitgekocht ja.|toxo,listerien
+F|nein|Biltong / Bündnerfleisch|luftgetrocknetes fleisch trockenfleisch|Lieber nicht, luftgetrocknetes Fleisch wird nicht erhitzt.|toxo,listerien
+F|wenn|Beef Jerky|jerky trockenfleisch|Industriell hergestelltes Jerky wird beim Herstellen erhitzt und gilt als unbedenklich. Selbst gemachtes oder luftgetrocknetes lieber nicht.|toxo
+F|wenn|Sous-vide gegartes Fleisch|sous vide niedrigtemperatur|Nur wenn es im Kern über 70 °C hatte. Rosa sous-vide gegart lieber nicht.|toxo
+F|ja|Grillhähnchen / Brathähnchen|hendl gockel broiler|Ja, frisch und durchgegart. Kalt vom Vortag nur gut gekühlt.|
+F|ja|Corned Beef aus der Dose|corned beef|Ja, Dosenfleisch ist durcherhitzt.|
+F|wenn|Wildschweinleber / Schafsleber|innereien wild|Lieber nicht, sie können stark mit Schadstoffen belastet sein, und Leber enthält sehr viel Vitamin A.|vita
+F|ja|Vegane Wurst / Fleischersatz|veggie burger vegetarisch plant based soja schnitzel|Ja, abgepackt unbedenklich. Veganen Aufschnitt nach dem Öffnen zügig essen.|
+F|ja|Hühnersuppe / Fleischbrühe|knochenbrühe bone broth|Ja, gekocht unbedenklich.|
 S|nein|Sushi mit rohem Fisch|sashimi nigiri maki lachs thunfisch|Lieber nicht, roher Fisch kann Listerien und Parasiten enthalten. Mit gegartem Fisch oder vegetarisch geht.|listerien
 S|ja|Sushi vegetarisch oder mit gegartem Fisch|california roll avocado maki tamago|Ja, frisch zubereitet unbedenklich.|
 S|nein|Poke Bowl mit rohem Fisch|bowl roher lachs|Mit rohem Fisch lieber nicht, mit gegartem Fisch, Hähnchen oder Tofu ja.|listerien
-S|nein|Ceviche|marinierter fisch|Lieber nicht, der Fisch ist nur in Zitrussaft mariniert, nicht erhitzt.|listerien
+S|nein|Ceviche|marinierter fisch lachstatar thunfischtatar fischtatar|Lieber nicht, der Fisch ist nur in Zitrussaft mariniert, nicht erhitzt.|listerien
 S|nein|Räucherlachs (kalt geräuchert)|lachs räucherfisch|Kalt lieber nicht, er kann Listerien enthalten. In heißen Nudeln oder überbacken ist er in Ordnung.|listerien
 S|nein|Graved Lachs|gebeizter lachs|Lieber nicht, er ist nur gebeizt, nicht erhitzt.|listerien
-S|wenn|Heißgeräucherter Fisch (Makrele, Forelle, Aal)|bückling stremel|Lieber noch einmal durcherhitzen, auch heißgeräucherter Fisch kann nachträglich Listerien enthalten.|listerien
+S|wenn|Heißgeräucherter Fisch (Makrele, Forelle, Bückling)|stremel sprotten kieler sprotten|Lieber noch einmal durcherhitzen, auch heißgeräucherter Fisch kann nachträglich Listerien enthalten.|listerien
 S|ja|Lachs gebraten oder gebacken|fisch gegart|Ja, durchgegart sehr empfehlenswert, er liefert Omega-3-Fette.|
 S|ja|Seelachs / Kabeljau / Alaska-Seelachs|dorsch weißfisch|Ja, gegart sehr gut, mager und jodreich.|
 S|ja|Forelle / Saibling gebraten|forelle müllerin|Ja, durchgegart unbedenklich.|
 S|ja|Hering / Makrele gebraten|brathering|Ja, gegart sehr gut, viel Omega-3.|
 S|ja|Dorade / Wolfsbarsch / Zander|branzino loup de mer|Ja, durchgegart unbedenklich.|
-S|ja|Rotbarsch / Scholle / Pangasius|tilapia|Ja, durchgegart unbedenklich.|
+S|ja|Scholle / Pangasius / Tilapia|plattfisch seezunge|Ja, durchgegart unbedenklich.|
+S|wenn|Rotbarsch|goldbarsch|Nur selten. Rotbarsch gehört zu den Fischen, die das Bundesumweltministerium Schwangeren wegen Quecksilber zu meiden rät. Eine Portion ab und zu ist kein Problem.|quecksilber
 S|wenn|Thunfisch aus der Dose|thunfischsalat|Ja, in Maßen, wegen Quecksilber nicht mehrmals pro Woche.|quecksilber
 S|wenn|Thunfisch-Steak|thunfisch frisch|Nur selten und durchgebraten.|quecksilber,listerien
-S|nein|Schwertfisch / Hai / Hecht / Marlin|buttermakrele steinbeißer|Lieber nicht, diese großen Raubfische sind stärker mit Quecksilber belastet.|quecksilber
+S|nein|Schwertfisch / Hai / Hecht / Marlin|buttermakrele steinbeißer schillerlocken dornhai seeaal ölfisch schlangenmakrele|Lieber nicht, diese großen Raubfische sind stärker mit Quecksilber belastet.|quecksilber
 S|wenn|Matjes / Bismarckhering / Rollmops|hering eingelegt fischbrötchen|Matjes lieber nicht, er ist nur gesalzen. Bismarckhering und Rollmops aus dem original verschlossenen Glas, ganz mit Essigaufguss bedeckt, gelten als unbedenklich. Von der Theke lieber nicht.|listerien
 S|ja|Backfisch|fish and chips fischbrötchen backfisch|Ja, frisch frittiert unbedenklich.|
 S|ja|Garnelen / Shrimps gegart|scampi gambas|Ja, durchgegart unbedenklich.|
@@ -112,9 +132,16 @@ S|ja|Fischstäbchen|fischstäbchen|Ja, durchgebraten unbedenklich.|
 S|ja|Fischkonserven (Sardinen, Hering in Soße)|ölsardinen dose|Ja, Dosen aus dem Regal sind durcherhitzt und unbedenklich. Kühlpflichtige Fisch-Halbkonserven lieber nicht kalt.|
 S|wenn|Sardellen aus dem Glas|anchovis|Mitgekocht ja, zum Beispiel in Soße oder auf der Pizza. Kalt lieber nicht, Sardellenfilets sind nur gesalzen, nicht erhitzt.|listerien
 S|nein|Boquerones (Sardellen in Essig)|eingelegte sardellen tapas|Lieber nicht, sie sind roh in Essig eingelegt.|listerien
-S|wenn|Kaviar / Fischrogen|lachskaviar forellenkaviar|Nur pasteurisiert aus dem Glas, das steht auf dem Etikett.|listerien
+S|wenn|Kaviar / Fischrogen|lachskaviar forellenkaviar tobiko masago|Nur pasteurisiert aus dem Glas, das steht auf dem Etikett.|listerien
+S|wenn|Seeteufel / Heilbutt|lotte schwarzer heilbutt weißer heilbutt|Nur selten. Beide stehen auf der Liste der Fische, die Schwangere wegen Quecksilber meiden sollen.|quecksilber
+S|wenn|Aal|räucheraal aal grün|Nur selten. Aal ist eher stärker mit Quecksilber und anderen Schadstoffen belastet, geräuchert zusätzlich lieber erhitzen.|quecksilber,listerien
+S|wenn|Räucherlachs mitgegart (Quiche, Pasta, Pizza)|lachs sahnesoße flammkuchen lachs|Ja, wenn er mit erhitzt wurde, bis alles dampfend heiß ist. Nachträglich kalt obendrauf lieber nicht.|listerien
+S|wenn|Jakobsmuscheln|scallops|Ja, wenn sie komplett durchgegart sind. Im Restaurant werden sie oft glasig serviert, dann lieber nicht.|listerien,noro
+S|wenn|Dorschleber|lebertran fischleber|Höchstens selten, sie ist fett- und schadstoffreich. Eine kleine Dose alle zwei Monate ist der Richtwert für Erwachsene.|vita
+S|ja|Lachs aus der Dose|dosenlachs|Ja, Dosenfisch ist durcherhitzt.|
+S|ja|Fischsuppe / Bouillabaisse|fischeintopf|Ja, wenn alles darin gut durchgekocht ist.|
 E|ja|Hartgekochtes Ei|ostereier gekochtes ei|Ja, wenn Eiweiß und Eigelb fest sind, etwa nach 10 Minuten Kochzeit.|
-E|nein|Weichgekochtes Ei|frühstücksei wachsweich|Lieber hart kochen, flüssiges Eigelb kann Salmonellen enthalten.|salmonellen
+E|nein|Weichgekochtes Ei|frühstücksei wachsweich ramen-ei ajitama onsen-ei wachtelei|Lieber hart kochen, flüssiges Eigelb kann Salmonellen enthalten.|salmonellen
 E|wenn|Spiegelei|sunny side up|Ja, wenn das Eigelb fest ist, zum Beispiel beidseitig gebraten.|salmonellen
 E|ja|Rührei / Omelett|scrambled eggs|Ja, wenn es durchgestockt und nicht mehr glasig ist.|salmonellen
 E|nein|Pochiertes Ei|eggs benedict verlorenes ei|Lieber nicht, das Eigelb bleibt flüssig.|salmonellen
@@ -131,6 +158,10 @@ E|wenn|Carbonara|spaghetti carbonara|Ja, wenn die Ei-Soße richtig gestockt ist.
 E|wenn|Caesar Salad|caesar dressing|Ja, mit Dressing aus der Flasche. Hausgemacht oft mit rohem Eigelb.|salmonellen
 E|nein|Eierlikör|eggnog|Lieber nicht, wegen Alkohol.|alkohol
 E|wenn|Cocktail mit Eiweiß (Sour)|whiskey sour pisco sour|Alkoholfrei und ohne rohes Eiweiß ja, sonst lieber nicht.|salmonellen,alkohol
+E|ja|Pasteurisiertes Flüssigei|flüssigei eiklar flasche|Ja, damit gehen sogar Mayo oder Tiramisu selbst gemacht.|
+E|wenn|Shakshuka|shakshouka eier in tomatensoße|Ja, wenn die Eier fest gestockt sind. Mit flüssigem Eigelb lieber nicht.|salmonellen
+E|wenn|Zuckerguss mit Eiweiß (Royal Icing)|eiweißglasur spritzglasur|Nur mit pasteurisiertem Eiweiß oder Eiweißpulver. Mit rohem Eiweiß lieber nicht.|salmonellen
+E|ja|Arme Ritter / French Toast|armer ritter|Ja, wenn sie richtig durchgebraten sind.|
 O|ja|Apfel|äpfel apfelmus|Ja, gewaschen unbedenklich.|
 O|ja|Birne|birnen|Ja, gewaschen unbedenklich.|
 O|ja|Banane|bananen|Ja, unbedenklich und gut bei Übelkeit.|
@@ -165,6 +196,14 @@ O|ja|Rhabarber gekocht|rhabarberkompott|Ja, gekocht in normalen Mengen unbedenkl
 O|wenn|Holunderbeeren|holunder|Nur gekocht, zum Beispiel als Saft oder Gelee. Roh sind sie für alle unbekömmlich.|
 O|ja|Quitte|quittengelee|Ja, gekocht unbedenklich.|
 O|ja|Oliven|olive|Ja, aus dem Glas unbedenklich, aber salzig.|
+O|ja|Kaki / Drachenfrucht / Guave|sharon pitahaya exotische früchte|Ja, gut gewaschen unbedenklich.|
+O|ja|Jackfruit|jackfrucht|Ja, frisch oder als Fleischersatz aus der Dose.|
+O|ja|Mirabellen / Reineclauden|renekloden|Ja, gut gewaschen unbedenklich.|
+O|ja|Cranberrys / Goji-Beeren getrocknet|cranberries trockenbeeren|Ja, in üblichen Mengen.|
+O|ja|Sanddorn / Hagebutte|sanddornsaft hagebuttenmus|Ja, unbedenklich.|
+O|ja|Tamarinde|tamarindenpaste|Ja, in üblichen Mengen.|
+O|nein|Grüne Papaya (Som Tam)|papayasalat unreife papaya|Lieber nicht, unreife Papaya enthält Milchsaft, der Wehen fördern könnte. Reife Papaya ist kein Problem.|pflanze
+O|nein|Bittere Aprikosenkerne|aprikosenkerne bittermandeln blausäure|Lieber nicht, sie setzen Blausäure frei. Das gilt für alle, nicht nur in der Schwangerschaft.|
 G|ja|Blattsalat|kopfsalat eisberg feldsalat|Ja, gründlich gewaschen unbedenklich.|toxo
 G|wenn|Salat aus der Tüte|pflücksalat rucola tüte|Lieber Salat am Stück kaufen und selbst waschen, abgepackter kann Listerien enthalten.|listerien
 G|wenn|Krautsalat / Coleslaw|krautsalat coleslaw kohlsalat|Selbst gemacht und frisch ja. Fertig abgepackt oder von der Theke lieber nicht, darin können sich Listerien vermehren.|listerien
@@ -205,6 +244,14 @@ G|ja|Eingelegtes Gemüse (Gurken, Antipasti im Glas)|gewürzgurken essiggurken|J
 G|wenn|Antipasti von der Theke|antipasti theke|Lieber aus dem Glas, offene Ware steht oft lange.|listerien
 G|wenn|Algen (Nori, Wakame, Kombu)|seetang|Nori im Sushi ja. Getrocknete Algen und Algensalat lieber nur selten, wegen sehr viel Jod.|jod
 G|ja|Gemüsesaft|tomatensaft karottensaft|Ja, pasteurisiert unbedenklich.|
+G|ja|Chicorée / Radicchio / Endivie|chicoree frisée|Ja, gut gewaschen unbedenklich.|toxo
+G|ja|Getrocknete Tomaten|tomaten in öl|Ja, unbedenklich.|
+G|ja|Shiitake gegart|shiitake|Gegart ja. Roh oder kaum erhitzt kann Shiitake bei manchen Menschen einen juckenden Ausschlag auslösen.|
+G|wenn|Wildpilze selbst gesammelt|maronen pilze sammeln steinpilze selbst gesammelt|Ja, gut gegart und in Maßen, regelmäßig höchstens 200 bis 250 g pro Woche, wegen Schwermetallen und Cäsium. Nur sicher bestimmte Pilze.|
+G|wenn|Maniok / Yuca|cassava tapioka|Nur geschält und gut gekocht, roh ist er für alle giftig. Tapioka-Perlen sind unbedenklich.|
+G|ja|Topinambur / Taro / Yams gekocht|taro yamswurzel|Gekocht ja. Taro roh ist für alle unbekömmlich.|
+G|ja|Bambussprossen|bambus|Aus der Dose ja. Frische nur gut gekocht.|
+G|ja|Gurkensalat / Tomatensalat selbst gemacht|salat selbst gemacht|Ja, frisch zubereitet aus gewaschenem Gemüse.|
 N|ja|Linsen / Kichererbsen / Bohnen gekocht|hülsenfrüchte dal kidneybohnen|Ja, gekocht sehr gut, viel Eiweiß und Eisen.|
 N|ja|Tofu|räuchertofu seidentofu|Ja, unbedenklich.|
 N|ja|Tempeh|tempeh|Ja, gegart unbedenklich.|
@@ -218,6 +265,12 @@ N|ja|Sesam / Tahin|tahini sesampaste|Ja, unbedenklich.|
 N|ja|Chia- und Leinsamen|leinsamen geschrotet|Ja, mit viel Flüssigkeit, gut gegen Verstopfung.|
 N|ja|Hanfsamen|hanf|Ja, geschälte Hanfsamen sind unbedenklich.|
 N|ja|Mohn|mohnkuchen mohnbrötchen|Ja, in Gebäck in üblichen Mengen unbedenklich.|
+N|nein|Rohe Hülsenfrüchte|kidneybohnen roh kichererbsen roh|Lieber nicht, roh enthalten sie Stoffe, die für alle unverträglich sind. Gekocht kein Problem.|
+N|ja|Pinienkerne|pinienkern|Ja, unbedenklich.|
+N|ja|Lupine / Seitan|lupinen weizeneiweiß|Ja, unbedenklich.|
+N|ja|Nussmus|haselnussmus cashewmus erdnussmus|Ja, unbedenklich.|
+N|ja|Flohsamenschalen|flohsamen|Ja, mit viel Flüssigkeit, das hilft auch bei Verstopfung.|
+N|ja|Kakaonibs|kakaobohnen|Ja, in üblichen Mengen. Sie enthalten etwas Koffein.|
 B|ja|Brot / Brötchen|vollkornbrot toast baguette semmel|Ja, unbedenklich. Vollkorn ist besonders gut.|
 B|ja|Haferflocken / Müsli|porridge overnight oats granola|Ja, auch roh unbedenklich.|
 B|ja|Nudeln / Reis / Couscous / Bulgur|pasta spaghetti|Ja, unbedenklich. Gekochten Reis schnell kühlen und gut aufwärmen.|
@@ -225,12 +278,18 @@ B|ja|Quinoa / Hirse / Buchweizen / Polenta|getreide|Ja, unbedenklich.|
 B|nein|Rohes Mehl / roher Teig|mehl roh pizzateig|Lieber nicht, rohes Mehl kann EHEC enthalten. Gebacken ist alles in Ordnung.|ehec
 B|ja|Croissant / Brezel / Gebäck|laugenbrezel plunder|Ja, unbedenklich.|
 B|ja|Kuchen gebacken|rührkuchen apfelkuchen käsekuchen|Ja, durchgebacken unbedenklich.|
-B|wenn|Torten mit Creme|sahnetorte buttercreme cremetorte|Ja aus der Konditorei, gut gekühlt. Hausgemachte Creme mit rohem Ei lieber nicht.|salmonellen
+B|wenn|Torten mit Creme|sahnetorte buttercreme cremetorte windbeutel eclair cremeschnitte|Ja aus der Konditorei, gut gekühlt. Hausgemachte Creme mit rohem Ei lieber nicht.|salmonellen
 B|ja|Pfannkuchen / Waffeln / Crêpes|eierkuchen|Ja, durchgebacken unbedenklich.|
 B|ja|Cornflakes / Cerealien|frühstücksflocken|Ja, unbedenklich.|
 B|ja|Reiswaffeln|reiscracker|Ja, in Maßen, wegen Arsen nicht täglich große Mengen.|
+B|ja|Knäckebrot / Zwieback / Cracker|knäcke crispbread|Ja, unbedenklich. Zwieback hilft vielen bei Übelkeit.|
+B|ja|Wraps / Fladenbrot / Naan|tortilla pita|Ja, unbedenklich.|
+B|ja|Frische Pasta / Tortellini aus dem Kühlregal|ravioli gnocchi maultaschen|Ja, gekocht unbedenklich.|
+B|ja|Berliner / Krapfen / Donuts|kreppel pfannkuchen gefüllt|Ja, unbedenklich.|
+B|ja|Hefezopf / Zimtschnecke|zimtschnecken|Ja, unbedenklich.|
+B|ja|Dinkel / Grünkern / Amaranth|dinkelmehl|Ja, unbedenklich.|
 W|ja|Salz (jodiert)|jodsalz meersalz|Ja, am besten Jodsalz mit Fluorid, in Maßen.|
-W|ja|Pfeffer|schwarzer pfeffer|Ja, unbedenklich.|
+W|ja|Pfeffer|schwarzer pfeffer rosa beeren szechuanpfeffer|Ja, unbedenklich.|
 W|ja|Paprikapulver / Chili / Cayenne|scharf chilli|Ja, so viel wie es bekommt. Kann Sodbrennen verstärken.|
 W|ja|Curry / Garam Masala|currypulver|Ja, unbedenklich.|
 W|ja|Kurkuma (Gewürz)|kurkuma|Als Gewürz ja. Hochdosierte Kurkuma-Kapseln lieber nicht.|pflanze
@@ -256,6 +315,14 @@ W|ja|Bärlauch|bärlauch|Ja, gründlich gewaschen oder gegart.|toxo
 W|ja|Hefeflocken|edelhefe|Ja, unbedenklich.|
 W|ja|Brühe / Brühwürfel|gemüsebrühe bouillon|Ja, in Maßen wegen Salz.|
 W|ja|Glutamat|mononatriumglutamat|Ja, in üblichen Mengen unbedenklich.|
+W|ja|Knoblauch- / Zwiebelpulver|granulat|Ja, unbedenklich.|
+W|ja|Za'atar / Sumach / Ras el Hanout / Harissa|orientalische gewürze|Ja, in üblichen Mengen.|
+W|ja|Fenchelsamen (Gewürz)|fenchelsaat|Als Gewürz ja. Fencheltee nicht literweise.|
+W|wenn|Tonkabohne|tonka|Sparsam, sie enthält viel Cumarin.|pflanze
+W|ja|Backpulver / Natron / Hefe|trockenhefe|Ja, unbedenklich.|
+W|ja|Gelatine / Agar-Agar|gelierzucker|Ja, unbedenklich.|
+W|ja|Himalaya- / Steinsalz / Fleur de Sel|meersalz rosa salz|Ja, aber ohne Jod. Im Alltag lieber jodiertes Salz nehmen.|
+W|ja|Rosenwasser / Orangenblütenwasser|rosenwasser|Ja, in Backmengen unbedenklich.|
 T|wenn|Schwarzer Tee|earl grey assam|Ja, in Maßen, er zählt zum Koffein (etwa 30 bis 50 mg pro Tasse).|koffein
 T|wenn|Grüner Tee / Matcha|sencha matcha latte|Ja, in Maßen, wegen Koffein. Matcha hat mehr Koffein als normaler Grüntee.|koffein
 T|wenn|Weißer Tee / Oolong|tee|Ja, in Maßen, wegen Koffein.|koffein
@@ -280,6 +347,9 @@ T|nein|Eisenkraut / Beifuß / Mönchspfeffer|verbena officinalis|Lieber nicht, d
 T|nein|Ginseng|ginsengtee|Lieber nicht, zu wenig untersucht.|pflanze
 T|wenn|Eistee|ice tea|Ja, in Maßen, enthält Koffein und viel Zucker.|koffein
 T|wenn|Bubble Tea|boba|Gelegentlich ja, er enthält Koffein (Schwarz- oder Grüntee) und sehr viel Zucker.|koffein
+T|wenn|Yogi Tee / Ayurveda-Gewürztee|gewürztee ayurveda|Gelegentlich ja. Viele Mischungen enthalten Süßholz, darum nicht täglich mehrere Tassen.|pflanze
+T|nein|Schafgarbentee|schafgarbe|Lieber nicht, Schafgarbe kann die Gebärmutter anregen.|pflanze
+T|ja|Gerstentee|mugicha bori-cha|Ja, koffeinfrei und unbedenklich.|
 D|ja|Leitungswasser|wasser trinkwasser|Ja, in Deutschland sehr gut kontrolliert. Nur bei alten Bleileitungen nachfragen.|
 D|ja|Mineralwasser / Sprudel|sprudelwasser|Ja, unbedenklich.|
 D|wenn|Kaffee / Filterkaffee|kaffee|Ja, bis etwa 200 mg Koffein am Tag, das sind rund 2 Tassen.|koffein
@@ -292,7 +362,7 @@ D|wenn|Cola|cola zero|Ja, in Maßen, ein großes Glas hat etwa 50 mg Koffein.|ko
 D|nein|Energy Drinks|red bull monster|Lieber nicht, viel Koffein und weitere Zusätze.|koffein
 D|ja|Limonade / Schorle|apfelschorle fanta sprite|Ja, unbedenklich, nur zuckerreich.|
 D|ja|Fruchtsaft (pasteurisiert)|orangensaft apfelsaft saft|Ja, aus dem Supermarkt unbedenklich.|
-D|wenn|Frisch gepresster Saft|frisch gepresst saftbar|Selbst gepresst aus gewaschenem Obst ja. Aus der Saftbar ist er nicht pasteurisiert, lieber nicht.|listerien
+D|wenn|Frisch gepresster Saft|frisch gepresst saftbar süßmost hofsaft|Selbst gepresst aus gewaschenem Obst ja. Aus der Saftbar ist er nicht pasteurisiert, lieber nicht.|listerien
 D|ja|Smoothie (Flasche)|smoothie|Ja, gekühlte Smoothies aus dem Supermarkt sind pasteurisiert oder hochdruckbehandelt. Nach dem Öffnen zügig trinken.|
 D|wenn|Smoothie frisch|smoothie bar|Selbst gemacht mit gewaschenem Obst ja, mit TK-Beeren lieber nicht roh.|noro
 D|ja|Kokoswasser|coconut water|Ja, unbedenklich.|
@@ -312,6 +382,15 @@ D|wenn|Wasserkefir|tibicos|Lieber nicht selbst angesetzt, er kann etwas Alkohol 
 D|ja|Sportgetränke / Elektrolyte|iso isotonisch|Ja, unbedenklich, gut bei Erbrechen oder Durchfall.|
 D|wenn|Ingwer-Shot|shots|Gelegentlich ja, hochkonzentrierte Kuren lieber nicht.|
 D|wenn|Aloe-vera-Getränk|aloe|In Maßen ja, Aloe-Saft als Abführmittel lieber nicht.|pflanze
+D|wenn|Eiskaffee / Frappuccino|frappé iced latte|Ja, zählt aber zum Koffein. Eis aus der Eisdiele darin ist auch ein Thema.|koffein
+D|nein|Federweißer|neuer wein|Lieber nicht, er gärt weiter und enthält Alkohol.|alkohol
+D|nein|Apfelwein / Cidre|ebbelwoi äppler cider|Lieber nicht, er enthält Alkohol.|alkohol
+D|wenn|Alkoholfreier Wein / Sekt|entalkoholisiert alkoholfreier sekt|Bis 0,5 % Restalkohol. Viele Fachleute raten wegen „kein Alkohol“ zu Sorten mit 0,0 %.|alkohol
+D|ja|Fassbrause / Bio-Limonade|bionade|Ja, alkoholfrei. Bei Kola-Sorten auf Koffein achten.|
+D|wenn|Guarana-Getränke|guarana|Lieber meiden, Guarana ist Koffein, und die Menge steht oft nicht klar drauf.|koffein
+D|wenn|Brunnenwasser aus eigenem Brunnen|hausbrunnen|Nur wenn es untersucht ist, wegen Nitrat und Keimen. Sonst Leitungswasser.|
+D|ja|Holunderblütensirup|sirup|Ja, unbedenklich.|
+D|wenn|Proteinshake|proteinpulver whey|Gelegentlich ja. Auf Koffein, Kräuterzusätze und hohe Vitamindosen achten.|
 Z|ja|Schokolade|zartbitter vollmilch|Ja, unbedenklich. Zartbitter enthält etwas Koffein.|
 Z|ja|Gummibärchen / Fruchtgummi|haribo weingummi|Ja, unbedenklich.|
 Z|wenn|Lakritz|salmiak|In kleinen Mengen ja. Große Mengen lieber nicht, wegen Glycyrrhizin.|pflanze
@@ -334,6 +413,11 @@ Z|ja|Chips / Salzstangen / Popcorn|knabberzeug flips|Ja, in Maßen.|
 Z|wenn|Proteinriegel / Energy-Bällchen|riegel|Ja, aber auf zugesetztes Koffein oder Kräuterextrakte achten.|
 Z|ja|Kaugummi / Bonbons|zuckerfrei xylit|Ja, Zuckeraustauschstoffe in großen Mengen wirken abführend.|
 Z|ja|Süßstoff|zero light stevia|Ja, in üblichen Mengen unbedenklich.|
+Z|ja|Kakaopulver / Backkakao|kakao|Ja, in üblichen Mengen.|
+Z|ja|Zucker / Rohrzucker / Kokosblütenzucker|puderzucker brauner zucker|Ja, in Maßen.|
+Z|wenn|Kühlschranktorte / No-Bake-Cheesecake|ungebackener käsekuchen kalte torte|Ja, wenn ohne rohe Eier und mit Zutaten aus dem Kühlregal. Mit rohem Ei lieber nicht.|salmonellen
+Z|ja|Sorbet / Mochi-Eis abgepackt|sorbet mochi|Ja, abgepackt unbedenklich.|
+Z|ja|Churros / Crêpes vom Stand|kirmes jahrmarkt|Ja, frisch gemacht unbedenklich.|
 R|ja|Pizza|flammkuchen|Ja, durchgebacken ist fast alles darauf in Ordnung, auch Salami und Schinken.|
 R|wenn|Pizza mit Rucola und Rohschinken obendrauf|pizza parma|Den Belag, der erst nach dem Backen draufkommt, lieber weglassen.|toxo,listerien
 R|ja|Lasagne / Aufläufe|gratin auflauf|Ja, heiß durchgebacken unbedenklich.|
@@ -369,18 +453,38 @@ R|ja|Reste vom Vortag|aufwärmen|Ja, schnell gekühlt und gut durcherhitzt inner
 R|ja|Grillen|bbq barbecue|Ja, wenn Fleisch und Würstchen durchgegart sind. Nicht zu schwarz grillen.|
 R|ja|Suppen und Eintöpfe|linsensuppe|Ja, heiß unbedenklich.|
 R|ja|Labskaus / Frikadellen|norddeutsch|Ja, durchgegart unbedenklich.|
+R|ja|Pizza Salami / Schinken|salamipizza schinkenpizza|Ja, mitgebacken ist das in Ordnung.|
+R|wenn|Hot Pot / Fondue chinoise / Shabu-Shabu|feuertopf fondue fleisch|Ja, wenn jedes Stück richtig durchgegart ist. Rohes Fleisch nicht mit dem Essbesteck berühren.|toxo,salmonellen
+R|wenn|Korean BBQ|koreanisch grillen|Ja, durchgegrillt. Beilagen mit rohem Ei oder rohem Fleisch lieber nicht.|toxo
+R|wenn|Bibimbap|koreanisch reis|Ja, wenn das Ei durchgegart ist und kein rohes Rindfleisch dabei ist.|salmonellen,toxo
+R|ja|Chili con Carne|chili sin carne|Ja, unbedenklich.|
+R|ja|Kaiserschmarrn|schmarrn|Ja, gut durchgebraten.|
+R|ja|Germknödel / Dampfnudeln|vanillesoße|Ja, unbedenklich.|
+R|ja|Kartoffelpuffer / Reibekuchen|rösti latkes|Ja, unbedenklich.|
+R|wenn|Wurstsalat|straßburger wurstsalat|Selbst gemacht aus frisch geöffneter Wurst ja. Fertig von der Theke lieber nicht.|listerien
 U|ja|Ketchup / Senf|mostrich|Ja, unbedenklich.|
 U|ja|Remoulade / Sauce Tartare (Glas)|remoulade|Ja, industriell hergestellt unbedenklich.|
 U|ja|Pesto aus dem Glas|pesto rosso|Ja, unbedenklich.|
 U|ja|Sojasauce / Fischsauce / Worcestershire|sojasoße|Ja, in Maßen, sehr salzig.|
 U|ja|Sriracha / Tabasco / Sambal|scharfe soße|Ja, unbedenklich.|
-U|ja|Essig / Balsamico|essig|Ja, unbedenklich.|
+U|ja|Essig / Balsamico|essig weißweinessig rotweinessig reisessig himbeeressig|Ja, unbedenklich.|
 U|ja|Olivenöl / Rapsöl / Leinöl|öl|Ja, Raps- und Leinöl liefern wertvolle Omega-3-Fette.|
 U|ja|Kokosöl / Sesamöl|öl|Ja, unbedenklich.|
 U|ja|Margarine|pflanzenfett|Ja, unbedenklich.|
 U|ja|Salatdressing (Flasche)|dressing|Ja, unbedenklich.|
 U|ja|Béchamel / Käsesoße|mehlschwitze|Ja, gekocht unbedenklich.|
 U|ja|Miso|misopaste misosuppe|Ja, unbedenklich, aber salzig.|
+U|ja|Apfelessig|apple cider vinegar naturtrüb essigmutter|Ja, in Salat und Soßen unbedenklich, auch naturtrüb. Als „Kur“ pur oder in großen Mengen lieber nicht, die Säure belastet Zähne und Magen und kann Sodbrennen verstärken.|
+U|wenn|Mirin / Kochwein / Sake zum Kochen|reiswein kochen|Mitgekocht in kleinen Mengen ja. Viel Alkohol verkocht nicht vollständig.|alkohol
+U|ja|Kapern|kapernäpfel|Ja, unbedenklich.|
+U|ja|Chutney / Relish|mango chutney|Ja, unbedenklich.|
+U|ja|Teriyaki / Hoisin / Austernsoße|asiasoße|Ja, unbedenklich.|
+U|ja|Erdnusssoße / Satay|satay|Ja, unbedenklich.|
+U|ja|Kokosmilch|coconut milk|Ja, unbedenklich.|
+U|ja|Bratensoße / Fond|soße fond|Ja, unbedenklich.|
+U|ja|Walnussöl / Kürbiskernöl / Avocadoöl|öl|Ja, unbedenklich.|
+U|ja|Hefeextrakt / Vegemite|marmite|Ja, unbedenklich.|
+U|wenn|Knoblauch- oder Kräuteröl selbst gemacht|knoblauchöl chiliöl|Nur im Kühlschrank und innerhalb weniger Tage. Bei Zimmertemperatur kann sich der Erreger für Botulismus vermehren.|
 P|ja|Folsäure|folat|Ja, 400 µg täglich, am besten schon vor und bis Ende des ersten Drittels.|
 P|ja|Jod|jodid|Ja, 100 bis 150 µg täglich werden empfohlen. Bei Schilddrüsenerkrankung vorher fragen.|
 P|wenn|Eisen|eisentabletten|Nur wenn ein Mangel festgestellt wurde, nach ärztlicher Empfehlung.|
@@ -391,6 +495,10 @@ P|ja|Schwangerschafts-Multivitamin|präparat femibion elevit|Ja, die sind passen
 P|nein|Vitamin-A-Präparate (Retinol)|nahrungsergänzung vitamin a|Hochdosiert lieber nicht. Schwangerschaftspräparate sind entsprechend dosiert.|vita
 P|wenn|Probiotika|probiotikum|In üblichen Mengen unbedenklich.|
 P|nein|Pflanzliche Kapseln (Kurkuma, Ginseng, Johanniskraut)|nahrungsergänzungsmittel kräuter|Lieber nicht ohne Rücksprache, viele Pflanzenextrakte sind kaum untersucht.|pflanze
+P|ja|Vitamin B12|b12 vegan|Ja, bei veganer Ernährung sogar wichtig. Mit der Praxis absprechen.|
+P|wenn|Calcium|kalzium|Wenn über die Ernährung zu wenig kommt. Mit der Praxis absprechen.|
+P|nein|Spirulina / Chlorella / AFA-Algen|algentabletten blaualgen|Lieber nicht, Algenpräparate können Giftstoffe, Schwermetalle oder sehr viel Jod enthalten.|jod
+P|nein|CBD-Öl / Hanftee|cbd hanfextrakt|Lieber nicht, die Sicherheit in der Schwangerschaft ist nicht belegt.|pflanze
 `;
 
 const slug = s => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/ß/g, 'ss').replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');
