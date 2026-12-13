@@ -7,17 +7,16 @@
   --tint:#e0302a;--tint-ink:#ffe4f0;--tint-fruit:#fd8cc5;
   --fab-shadow:rgba(216,33,27,.32);
 }
-/* Dunkel "Mohnrot-Abend" (Ben 2026-12-13): Fläche Mohnrot gedimmt, Karten Bordeaux, Pink als Akzent mit Bordeaux-Schrift. */
+/* Dunkel "Bordeaux" (Ben 2026-12-13): Grund tiefes Bordeaux, Karten heller, Pink als Akzent mit Bordeaux-Schrift. Kein Schwarz. */
 @media (prefers-color-scheme:dark){:root{
-  --bg:#8f0f12;--surface:#5b0733;--surface-2:#6b0c3d;--line:#7d1a47;--muted:#ffc6c2;--ink:#fff4ef;
-  --plum:#fff4ef;--plum-fill:#fd8cc5;--lila:#fd8cc5;--pink:#fd8cc5;--lila-soft:#6b0c3d;--lila-ink:#ffc1df;
-  --accent:#fd8cc5;--accent-ink:#ffc1df;--accent-soft:#6b0c3d;
+  --bg:#3f0a24;--surface:#5a1538;--surface-2:#6a1d44;--line:#74244c;--muted:#f0bcd0;--ink:#fff4f7;
+  --plum:#fff4f7;--plum-fill:#fd8cc5;--lila:#fd8cc5;--pink:#fd8cc5;--lila-soft:#6a1d44;--lila-ink:#ffc1df;
+  --accent:#fd8cc5;--accent-ink:#ffc1df;--accent-soft:#6a1d44;
   --tint:#fd8cc5;--tint-ink:#5b0733;--tint-fruit:#f22e27;
-  --fab-shadow:rgba(40,0,10,.45);
-  --sage:#a9d1b2;--sage-soft:#5b2a30;--sage-ink:#cfe6d4;--sun:#ffd99a;--sun-soft:#6b2a1c;--sun-ink:#ffd99a;
-  --rose:#ffb3a8;--rose-soft:#6b0c3d;--rose-ink:#ffc1df;
-  --shadow:0 1px 2px rgba(40,0,10,.2),0 6px 24px rgba(40,0,10,.3);
-}
+  --fab-shadow:rgba(20,0,10,.45);
+  --sage:#ffc1df;--sage-soft:#6a1d44;--sage-ink:#ffc1df;--sun:#ffd99a;--sun-soft:#6a1d44;--sun-ink:#ffd99a;
+  --rose:#ffb3a8;--rose-soft:#6a1d44;--rose-ink:#ffc1df;
+  --shadow:0 1px 2px rgba(20,0,10,.25),0 6px 24px rgba(20,0,10,.3);
 }}
 h1{font-size:44px;font-weight:700;letter-spacing:-.035em;line-height:1;color:var(--plum)}
 h2{font-size:25px;font-weight:700;letter-spacing:-.02em;color:var(--plum)}
