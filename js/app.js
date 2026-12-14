@@ -161,7 +161,7 @@ function viewToday() {
   const tasks = allTasks().map(t => [t, taskStatus(t, p)]).filter(([, s]) => s.g === 'now').sort((a, b) => (a[0].until ?? 99) - (b[0].until ?? 99));
   const next = allTasks().map(t => [t, taskStatus(t, p)]).filter(([t, s]) => (s.g === 'soon' || s.g === 'later') && t.from != null && !t.after).sort((a, b) => a[0].from - b[0].from)[0];
   const appt = state.appts.filter(a => a.date >= iso(today())).sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time))[0];
-  const openQ = state.questions.filter(q => !q.done).length;
+  const openQ = appt ? questionsFor(appt).length : 0;
   const daysTxt = p.days > 1 ? `noch ${p.days} Tage bis zum ET` : p.days === 1 ? 'morgen ist ET' : p.days === 0 ? 'heute ist ET' : `${-p.days} Tage über ET, ganz normal`;
   const tri = ['', 'Erstes Drittel', 'Zweites Drittel', 'Letztes Drittel'][p.tri];
   return `
@@ -174,7 +174,7 @@ function viewToday() {
         ${tasks.length > 3 ? `<p class="small" style="margin-top:8px"><a href="#/planen/aufgaben">${tasks.length - 3} weitere ansehen ›</a></p>` : ''}`
       : `<div class="empty" style="padding:8px"><div class="big">🌿</div><p><b>Gerade ist nichts zu tun.</b></p>${next ? `<p class="small">Als Nächstes ab ${fmt(dateOfWeek(next[0].from))}: ${esc(next[0].t)}</p>` : ''}</div>`}
     </div>
-    ${appt ? `<a class="card flat cardlink" href="#/planen/termine"><span class="chev">${icon('next')}</span><p class="eyebrow">Nächster Termin</p><h3>${esc(appt.title)}</h3><p class="muted small" style="margin:0">${fmtLong(appt.date)}${appt.time ? ', ' + appt.time + ' Uhr' : ''}${openQ ? ` · ${openQ} offene Frage${openQ > 1 ? 'n' : ''}` : ''}</p></a>` : ''}
+    ${appt ? `<a class="card flat cardlink" href="#/planen/termine" data-act="showAppt" data-id="${appt.id}"><span class="chev">${icon('next')}</span><p class="eyebrow">Nächster Termin</p><h3>${esc(appt.title)}</h3><p class="muted small" style="margin:0">${fmtLong(appt.date)}${appt.time ? ', ' + appt.time + ' Uhr' : ''}${openQ ? ` · ${openQ} offene Frage${openQ > 1 ? 'n' : ''}${apptCat(appt) ? ' für ' + esc(apptCat(appt)) : ''}` : ''}</p></a>` : ''}
     <div class="card sage"><div class="sec"><div class="ic">${icon('heart')}</div><div><p class="eyebrow">Für ${esc(who('partner'))}</p><p style="margin:0">${esc(W.partner)}</p></div></div></div>
     ${W.call ? `<div class="callout"><b>Wann anrufen:</b> ${esc(W.call)}</div>` : ''}
     <div class="tiles">
@@ -260,10 +260,10 @@ function planAppts() {
   const t = iso(today());
   const sorted = state.appts.slice().sort((a, b) => (a.date + (a.time || '')).localeCompare(b.date + (b.time || '')));
   const up = sorted.filter(a => a.date >= t), past = sorted.filter(a => a.date < t).reverse();
-  const item = a => `<li class="item"><div class="body" data-act="editAppt" data-id="${a.id}" style="cursor:pointer">
-      <div class="title">${esc(a.title)}</div><div class="meta">${icon('cal', '').replace('<svg', '<svg width="15" height="15"')} ${fmtLong(a.date)}${a.time ? ', ' + esc(a.time) + ' Uhr' : ''}${a.place ? ` · ${esc(a.place)}` : ''}</div>
+  const item = a => { const cat = apptCat(a), n = a.date >= t ? questionsFor(a).length : 0; return `<li class="item"><div class="body" data-act="showAppt" data-id="${a.id}" style="cursor:pointer">
+      ${cat ? `<div class="eyebrow">${esc(cat)}</div>` : ''}<div class="title">${esc(a.title)}</div><div class="meta">${icon('cal', '').replace('<svg', '<svg width="15" height="15"')} ${fmtLong(a.date)}${a.time ? ', ' + esc(a.time) + ' Uhr' : ''}${a.place ? ` · ${esc(a.place)}` : ''}${n ? ` · ${n} offene Frage${n > 1 ? 'n' : ''}` : ''}</div>
       ${a.note ? `<p class="small muted" style="margin:6px 0 0">${esc(a.note)}</p>` : ''}</div>
-      <button class="iconbtn" data-act="editAppt" data-id="${a.id}" aria-label="Bearbeiten">${icon('edit')}</button></li>`;
+      <button class="iconbtn" data-act="editAppt" data-id="${a.id}" aria-label="Bearbeiten">${icon('edit')}</button></li>`; };
   const p = preg();
   const ms = MILESTONES.map(m => ({ ...m, date: addDays(p.et, m.offset) })).filter(m => m.date >= t).sort((a, b) => a.date.localeCompare(b.date));
   return `
@@ -284,7 +284,7 @@ function planQuestions() {
   return `<p class="muted small">Sammelt hier alles, was ihr beim nächsten Termin fragen wollt, und hakt es dort ab.${appt ? ` Nächster Termin: <b>${esc(appt.title)}</b>, ${fmt(appt.date)}.` : ''}</p>
     <form class="card" data-act="addQ" style="display:flex;gap:8px;align-items:center;padding:10px">
       <input type="text" id="qtext" placeholder="Neue Frage, z. B. Darf ich noch joggen?" style="border:0;min-height:44px" autocomplete="off">
-      <select id="qfor" style="width:auto;min-height:44px" aria-label="Für wen"><option value="">für alle</option><option>Hebamme</option><option>Praxis</option><option>Klinik</option><option>Kinderarzt</option></select>
+      <select id="qfor" style="width:auto;min-height:44px" aria-label="Für wen"><option value="">für alle</option>${Q_CATS.map(c => `<option>${c}</option>`).join('')}</select>
       <button class="btn sm" type="submit" aria-label="Hinzufügen">${icon('plus')}</button>
     </form>
     ${open.length ? `<div class="card"><ul class="list">${open.map(item).join('')}</ul></div>` : `<div class="empty"><div class="big">💬</div><p>Keine offenen Fragen. Die kommen meistens nachts um drei, dann einfach hier notieren.</p></div>`}
@@ -681,13 +681,50 @@ function cycleWho(id) {
   state.tasks.who[id] = WHO_ORDER[(WHO_ORDER.indexOf(cur) + 1) % 3];
   save(); route();
 }
+// Kategorien wie bei den Fragen. Ein Termin zeigt die offenen Fragen seiner Kategorie und die „für alle“.
+const Q_CATS = ['Hebamme', 'Praxis', 'Klinik', 'Kinderarzt'];
+const APPT_SUGG = [['Vorsorge', 'Praxis'], ['Ultraschall', 'Praxis'], ['Hebamme', 'Hebamme'], ['Kurs', 'Hebamme'], ['Infoabend Klinik', 'Klinik']];
+// Termine von vor der Kategorie bekommen eine aus dem Titel geratene, bis man sie einmal speichert
+function apptCat(a) {
+  if (typeof a.for === 'string') return a.for;
+  const t = a.title || '';
+  if (/klinik|kreiß|kreiss|krankenhaus|geburtsanmeldung/i.test(t)) return 'Klinik';
+  if (/kinderarzt|kinderärzt|\bU\d\b/i.test(t)) return 'Kinderarzt';
+  if (/hebamme|kurs|geburtsvorbereitung/i.test(t)) return 'Hebamme';
+  if (/vorsorge|ultraschall|praxis|frauenarzt|frauenärzt|gyn|ctg|screening|feindiagnostik|blutabnahme/i.test(t)) return 'Praxis';
+  return '';
+}
+function questionsFor(a) {
+  const cat = apptCat(a);
+  return state.questions.filter(q => !q.done && (!cat || !q.for || q.for === cat));
+}
+function showAppt(a) {
+  if (!a) return;
+  const cat = apptCat(a), qs = questionsFor(a);
+  const d = sheet({
+    title: a.title, submit: 'Frage hinzufügen',
+    body: `<p style="margin:0">${icon('cal', '').replace('<svg', '<svg width="15" height="15"')} <b>${fmtLong(a.date)}</b>${a.time ? ', ' + esc(a.time) + ' Uhr' : ''}${a.place ? ` · ${esc(a.place)}` : ''}</p>
+      ${a.note ? `<p class="small muted">${esc(a.note)}</p>` : ''}
+      <p class="eyebrow" style="margin-top:16px">${cat ? `Fragen für ${esc(cat)}` : 'Eure offenen Fragen'}</p>
+      ${qs.length ? `<div class="card" style="margin:6px 0 12px"><ul class="list">${qs.map(q => `<li class="item"><input class="check" type="checkbox" data-act="toggleQ" data-id="${q.id}" aria-label="Gefragt"><div class="body"><div class="title">${esc(q.text)}</div>${q.for ? '' : '<div class="meta">für alle</div>'}</div></li>`).join('')}</ul></div>
+        <p class="tiny muted" style="margin-top:0">Abhaken, sobald gefragt.${cat ? ` Fragen für andere Termine stehen unter Planen, Fragen.` : ''}</p>`
+      : `<p class="small muted">${cat ? `Keine offenen Fragen für ${esc(cat)}.` : 'Keine offenen Fragen.'} Fällt euch noch etwas ein, schreibt es hier dazu.</p>`}`,
+    fields: [{ name: 'q', label: 'Neue Frage für diesen Termin', placeholder: 'z. B. Darf ich noch joggen?' }],
+    onSubmit: v => { if (!v.q) return; state.questions.unshift({ id: uid(), text: v.q, for: cat, done: false }); save(); route(); setTimeout(() => showAppt(a), 0); }
+  });
+  const row = document.createElement('div'); row.className = 'btnrow';
+  row.innerHTML = `<button type="button" class="btn line block">${icon('edit')} Termin bearbeiten</button>`;
+  row.firstChild.onclick = () => { d.close(); apptSheet(a); };
+  d.querySelector('form').appendChild(row);
+}
 function apptSheet(a = {}) {
   const isNew = !a.id;
   sheet({
     title: isNew ? 'Neuer Termin' : 'Termin bearbeiten', submit: isNew ? 'Hinzufügen' : 'Speichern',
-    body: isNew ? `<div class="chips" style="margin-top:0">${['Vorsorge', 'Ultraschall', 'Hebamme', 'Kurs', 'Infoabend Klinik'].map(t => `<button type="button" class="chip" data-fill="${t}">${t}</button>`).join('')}</div>` : '',
+    body: isNew ? `<div class="chips" style="margin-top:0">${APPT_SUGG.map(([t, c]) => `<button type="button" class="chip" data-fill="${t}" data-cat="${c}">${t}</button>`).join('')}</div>` : '',
     fields: [
       { name: 'title', label: 'Was?', value: a.title, required: true, placeholder: 'z. B. Vorsorge bei der Praxis' },
+      { name: 'for', label: 'Kategorie', hint: 'Wie bei den Fragen. Der Termin zeigt dann die passenden offenen Fragen.', type: 'select', value: isNew ? '' : apptCat(a), options: [['', 'Allgemein, alle Fragen'], ...Q_CATS.map(c => [c, c])] },
       { name: 'date', label: 'Datum', type: 'date', value: a.date || iso(today()), required: true },
       { name: 'time', label: 'Uhrzeit (optional)', type: 'time', value: a.time },
       { name: 'place', label: 'Wo? (optional)', value: a.place },
@@ -696,7 +733,7 @@ function apptSheet(a = {}) {
     onSubmit: d => { if (!d.title || !d.date) return false; if (isNew) state.appts.push({ id: uid(), ...d }); else Object.assign(state.appts.find(x => x.id === a.id), d); save(); route(); toast(isNew ? 'Termin gespeichert' : 'Gespeichert'); },
     onDelete: isNew ? null : () => { const i = state.appts.findIndex(x => x.id === a.id), old = state.appts[i]; state.appts.splice(i, 1); save(); route(); toast('Termin gelöscht', () => { state.appts.splice(i, 0, old); save(); route(); }); }
   });
-  $$('[data-fill]').forEach(b => b.onclick = () => { $('#f_title').value = b.dataset.fill; $('#f_title').focus(); });
+  $$('[data-fill]').forEach(b => b.onclick = () => { $('#f_title').value = b.dataset.fill; $('#f_for').value = b.dataset.cat; $('#f_title').focus(); });
 }
 function contactSheet(c = {}) {
   const isNew = !c.id;
@@ -748,6 +785,7 @@ document.addEventListener('click', e => {
     case 'hideTask': state.tasks.hidden[id] = true; save(); route(); toast('Ausgeblendet', () => { delete state.tasks.hidden[id]; save(); route(); }); break;
     case 'unhideAll': state.tasks.hidden = {}; save(); route(); break;
     case 'addAppt': apptSheet(); break;
+    case 'showAppt': e.preventDefault(); showAppt(state.appts.find(a => a.id === id)); break;
     case 'editAppt': apptSheet(state.appts.find(a => a.id === id)); break;
     case 'exportIcs': download('preggo-termine.ics', ics(), 'text/calendar'); toast('Kalenderdatei erstellt'); break;
     case 'delQ': { const i = state.questions.findIndex(q => q.id === id), old = state.questions[i]; state.questions.splice(i, 1); save(); route(); toast('Frage gelöscht', () => { state.questions.splice(i, 0, old); save(); route(); }); break; }
