@@ -933,7 +933,7 @@ function loginSheet(email = '', withPw = !sync.codeEnabled(), signup = false) {
       (signup ? sync.signUp(v.email, v.pw).then(() => { dlg.close(); afterLogin(); })
         : withPw ? sync.signInPassword(v.email, v.pw).then(() => { dlg.close(); afterLogin(); })
         : sync.sendCode(v.email).then(() => { dlg.close(); setTimeout(() => codeSheet(v.email), 250); }))
-        .catch(e => formBusy(dlg, false, sync.niceError(e)));
+        .catch(e => e.confirm ? (dlg.close(), setTimeout(() => codeSheet(v.email, true), 250)) : formBusy(dlg, false, sync.niceError(e)));
       return false;
     }
   });
@@ -957,7 +957,7 @@ function inviteSheet(code = ui.inviteCode || '', email = '', has = false) {
     onSubmit: (v, dlg) => {
       formBusy(dlg, true);
       sync.joinWithAccount(v.email, v.pw, v.code, !has).then(() => { dlg.close(); toast('Verbunden. Ihr seht jetzt denselben Stand. 💛'); go('#/heute'); })
-        .catch(e => { formBusy(dlg, false, sync.niceError(e)); if (sync.acct.user) { dlg.close(); route(); toast(sync.niceError(e) + ' Du bist angemeldet, gib den Code unter Einstellungen nochmal ein.'); } });
+        .catch(e => { if (e.confirm) { dlg.close(); setTimeout(() => codeSheet(v.email, true, v.code), 250); return; } formBusy(dlg, false, sync.niceError(e)); if (sync.acct.user) { dlg.close(); route(); toast(sync.niceError(e) + ' Du bist angemeldet, gib den Code unter Einstellungen nochmal ein.'); } });
       return false;
     }
   });
@@ -965,20 +965,23 @@ function inviteSheet(code = ui.inviteCode || '', email = '', has = false) {
   f.insertAdjacentHTML('beforeend', `<button type="button" class="btn block ghost" data-has style="margin-top:10px">${has ? 'Ich brauche ein neues Konto' : 'Ich habe schon ein Konto'}</button>`);
   f.querySelector('[data-has]').onclick = () => { const c = f.code.value, e = f.email.value; d.close(); setTimeout(() => inviteSheet(c, e, !has), 250); };
 }
-function codeSheet(email) {
+// confirm: Code aus der Bestätigungsmail eines neuen Kontos. invite: danach direkt dem Haushalt beitreten.
+function codeSheet(email, confirm = false, invite = '') {
   const d = sheet({
-    title: 'Code eingeben', submit: 'Anmelden',
-    body: `<p class="small" style="margin-top:0">Wir haben einen Code an <b>${esc(email)}</b> geschickt. Schau auch im Spam-Ordner.</p>
+    title: confirm ? 'E-Mail bestätigen' : 'Code eingeben', submit: confirm ? 'Bestätigen' : 'Anmelden',
+    body: `<p class="small" style="margin-top:0">Wir haben ${confirm ? 'eine Bestätigung' : 'einen Code'} an <b>${esc(email)}</b> geschickt. Gib den Code aus der Mail hier ein${confirm ? ' oder tippe dort auf den Link' : ''}. Schau auch im Spam-Ordner.</p>
       <label class="f"><span>Code aus der E-Mail</span><input name="code" type="text" required inputmode="numeric" autocomplete="one-time-code" maxlength="10" class="otp"></label>
       <p class="small err" role="alert"></p>`,
     onSubmit: (v, dlg) => {
       formBusy(dlg, true);
-      sync.verifyCode(email, v.code).then(() => { dlg.close(); afterLogin(); }).catch(e => formBusy(dlg, false, sync.niceError(e)));
+      sync.verifyCode(email, v.code, confirm ? 'signup' : 'email')
+        .then(() => invite ? sync.joinHousehold(invite).then(() => toast('Verbunden. Ihr seht jetzt denselben Stand. 💛'), e => toast(sync.niceError(e) + ' Gib den Code unter Einstellungen nochmal ein.')) : null)
+        .then(() => { dlg.close(); invite ? go('#/heute') : afterLogin(); }).catch(e => formBusy(dlg, false, sync.niceError(e)));
       return false;
     }
   });
   d.querySelector('form').insertAdjacentHTML('beforeend', '<button type="button" class="btn block ghost" data-again style="margin-top:10px">Neuen Code schicken</button>');
-  d.querySelector('[data-again]').onclick = () => sync.sendCode(email).then(() => toast('Neuer Code ist unterwegs'), e => formBusy(d, false, sync.niceError(e)));
+  d.querySelector('[data-again]').onclick = () => (confirm ? sync.resendConfirm(email) : sync.sendCode(email)).then(() => toast('Neuer Code ist unterwegs'), e => formBusy(d, false, sync.niceError(e)));
   setTimeout(() => d.querySelector('.otp')?.focus(), 300);
 }
 function joinSheet() {
