@@ -8,7 +8,9 @@ import { photos, photoHooks, putPhoto, delPhoto } from './photos.js';
 
 export const enabled = !!(SUPABASE_URL && SUPABASE_KEY);
 // status: off | busy | ok | offline | error
-export const acct = { user: null, hid: null, code: null, members: 0, status: 'off', at: null, err: null };
+export const acct = { user: null, hid: null, code: null, members: 0, status: 'off', at: null, err: null, plus: null };
+// Preggo Plus des Haushalts ({ until, source }), zuletzt bekannter Stand für den Start ohne Netz
+try { acct.plus = JSON.parse(localStorage.getItem('preggo.plus')); } catch {}
 
 const META = 'preggo.sync';
 let meta = (() => { try { return JSON.parse(localStorage.getItem(META)) || {}; } catch { return {}; } })(); // { uid, hid, rev, base, del }
@@ -42,7 +44,7 @@ export async function init(hooks) {
   document.addEventListener('visibilitychange', () => {
     if (!acct.hid) return;
     if (document.visibilityState === 'hidden') push();
-    else { pull(); schedulePhotos(); }
+    else { pull(); schedulePhotos(); fetchPlus(); }
   });
   addEventListener('online', () => { if (acct.hid) { push(); pull(); schedulePhotos(); } });
 
@@ -63,6 +65,9 @@ const MSG = [
   [/invalid.*email|email.*invalid/i, 'Diese E-Mail-Adresse sieht nicht gültig aus.'],
   [/rate limit|too many/i, 'Zu viele Versuche. Bitte kurz warten.'],
   [/invite code/i, 'Diesen Einladungscode gibt es nicht.'],
+  [/invalid plus code/i, 'Diesen Code gibt es nicht oder er ist abgelaufen.'],
+  [/plus code already used/i, 'Diesen Code habt ihr schon eingelöst.'],
+  [/plus code used up/i, 'Dieser Code ist leider schon aufgebraucht.'],
   [/fetch|network/i, 'Keine Verbindung. Bitte später nochmal.']
 ];
 export const niceError = e => (MSG.find(([r]) => r.test(e?.message || '')) || [0, 'Das hat nicht geklappt: ' + (e?.message || e)])[1];
@@ -120,11 +125,30 @@ export async function joinWithAccount(email, password, code, isNew) {
   if (r.error) { await connect(data.user); throw r.error; }
   try { await attach(r.data); } catch (e) { setStatus(navigator.onLine ? 'error' : 'offline', e); }
 }
-export const syncNow = async () => { await push(); await pull(); await syncPhotos(); };
+export const syncNow = async () => { await push(); await pull(); await syncPhotos(); await fetchPlus(); };
+
+/* ---------- Preggo Plus ---------- */
+// Plus hängt am Haushalt: Abo aus dem App Store / Play Store (per RevenueCat-Webhook) oder Freundescode.
+export async function fetchPlus() {
+  if (!acct.hid) return;
+  const { data, error } = await sb.rpc('my_plus');
+  if (error) { console.warn('[preggo-plus]', error); return; }
+  const next = data?.until ? { until: data.until, source: data.source } : null;
+  const changed = JSON.stringify(next) !== JSON.stringify(acct.plus);
+  acct.plus = next; localStorage.setItem('preggo.plus', JSON.stringify(next));
+  if (changed) ui.changed();
+}
+export async function redeemPlus(code) {
+  const { data, error } = await sb.rpc('redeem_plus_code', { p_code: code.trim() });
+  if (error) throw error;
+  await fetchPlus();
+  return data;
+}
 
 function detach() {
   channel?.unsubscribe(); channel = null;
-  Object.assign(acct, { user: null, hid: null, code: null, members: 0 });
+  Object.assign(acct, { user: null, hid: null, code: null, members: 0, plus: null });
+  localStorage.removeItem('preggo.plus');
   meta = {}; saveMeta();
   setStatus('off');
 }
@@ -164,6 +188,7 @@ async function attach(hid) {
     await pullWith(remote);
   }
   subscribe();
+  fetchPlus();
   await push();
   await syncPhotos();
   if (acct.status === 'busy') setStatus('ok');

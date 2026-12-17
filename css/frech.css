@@ -69,3 +69,21 @@ nav.tabs a[aria-current=page] svg{background:var(--lila-soft);border-radius:99px
   .btn:not(.ghost):not(.line):not(.danger),.seg button[aria-selected=true],.fab,.bigbtn,.bingo button[aria-pressed=true],.acc summary .muted.small{color:#5b0733}
   .check:checked::after{border-color:#5b0733}
 }
+
+/* Preggo Plus: gesperrte Inhalte unscharf, Hinweis darüber */
+.locked{position:relative;display:block;width:100%;padding:0;margin:14px 0;border:0;background:none;color:inherit;font:inherit;text-align:inherit;cursor:pointer;border-radius:28px;overflow:hidden}
+.locked .blurred{filter:blur(7px);pointer-events:none;user-select:none}
+.locked .blurred>*:first-child{margin-top:0}
+.locked::after{content:"";position:absolute;inset:0;background:color-mix(in srgb,var(--bg) 55%,transparent)}
+.locked .lockmsg{position:absolute;inset:0;z-index:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:20px;text-align:center}
+.locked .lockmsg h2{margin:0;font-size:24px;line-height:1.2}
+.locked .lockmsg p{margin:0;max-width:34ch;color:var(--ink)}
+.locked .lockmsg .btn{pointer-events:none}
+.swipe .locked{margin:0;height:100%}
+.swipe .locked .blurred{height:100%}
+.locked .namecard{margin:0;height:260px}
+.locked .namecard b{font-family:var(--serif);font-size:48px}
+.pbadge{display:inline-block;padding:2px 8px;border-radius:99px;background:#fd8cc5;color:#5b0733;font:800 11px/15px var(--sans);letter-spacing:.8px;text-transform:uppercase}
+.perks{list-style:none;padding:0;margin:8px 0 12px;display:grid;gap:8px}
+.perks li{display:flex;gap:10px;align-items:flex-start}
+.perks svg{width:20px;height:20px;flex:none;margin-top:3px;color:var(--accent)}

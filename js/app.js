@@ -10,6 +10,7 @@ import { FIRSTS, BUCKET_IDEAS, CRAVING_IDEAS } from './data/moments.js';
 import { WHY } from './data/food-why.js';
 import { mergeState } from './merge.js';
 import * as sync from './sync.js';
+import { LIMITS, LIMIT_TEXT, PERKS, can, hasPlus, plusUntil, freeLeft } from './plus.js';
 import { photos, photoUrl, loadPhotos, putPhoto, delPhoto, clearPhotos, sharePhoto, exportPhotos, importPhotos, addFromFile, openCamera } from './photos.js';
 
 const app = $('#app');
@@ -53,6 +54,41 @@ const go = h => { if (location.hash === h) route(); else location.hash = h; };
 window.addEventListener('hashchange', () => { route(); scrollTo(0, 0); });
 
 const top = (title, back = '#/mehr', extra = '') => `<div class="top"><a class="iconbtn" href="${back}" aria-label="Zurück">${icon('back')}</a><div class="grow"></div>${extra}</div><h1>${title}</h1>`;
+
+/* ================= Preggo Plus ================= */
+// Gesperrter Inhalt: echt dahinter, unscharf, darüber Hinweis. Antippen öffnet die Plus-Infos.
+const locked = (f, inner, title = 'Ab hier mit Preggo Plus') => `<button class="locked" data-act="plus" data-f="${f}" aria-label="Mit Preggo Plus freischalten. ${esc(LIMIT_TEXT[f])}">
+  <div class="blurred" aria-hidden="true">${inner}</div>
+  <div class="lockmsg"><span class="pbadge">Plus</span><h2>${esc(title)}</h2><p class="small">${esc(LIMIT_TEXT[f])}</p><span class="btn sm">${icon('sparkle')} Plus ansehen</span></div></button>`;
+const plusCard = (f, rows = ['Euer nächster Eintrag', 'Und noch einer', 'So viele ihr wollt']) => locked(f,
+  `<div class="card" style="padding:4px 18px"><ul class="list">${rows.map(t => `<li class="item"><input class="check" type="checkbox" tabindex="-1"><div class="body"><div class="title">${esc(t)}</div></div></li>`).join('')}</ul></div>`,
+  `${LIMITS[f]} von ${LIMITS[f]} gratis genutzt`);
+// true = frei, sonst Plus-Infos zeigen
+function gate(f, used) { if (can(f, used)) return true; plusSheet(f); return false; }
+const fmtYear = d => fmt(d.slice(0, 10), { day: 'numeric', month: 'long', year: 'numeric' });
+function plusSheet(f) {
+  const u = plusUntil(), on = hasPlus();
+  const acc = sync.enabled && sync.acct.user;
+  const d = sheet({ title: 'Preggo Plus', body: `
+    ${f && !on ? `<div class="card soft"><p style="margin:0">${esc(LIMIT_TEXT[f])}</p></div>` : ''}
+    ${on ? `<div class="card tint"><h3>Ihr habt Plus 💛</h3><p style="margin:0">${sync.acct.plus?.source === 'code' ? 'Freigeschaltet mit einem Code' : 'Über euer Abo'}${u && u !== 'infinity' ? `, bis ${fmtYear(u)}` : ''}.</p></div>` : ''}
+    <ul class="perks">${PERKS.map(t => `<li>${icon('check')}<span>${esc(t)}</span></li>`).join('')}</ul>
+    <p class="small muted">Darf ich das essen?, Ist das normal?, Wann anrufen und eure aktuelle Woche bleiben immer gratis.</p>
+    ${on ? '' : `<div class="card sun"><p style="margin:0"><b>2,99 € im Monat oder 19,99 € im Jahr</b>, ein Abo für euren ganzen Haushalt. Abschließen geht in der Preggo-App für iPhone und Android. Mit Konto habt ihr Plus danach auch hier.</p></div>`}
+    ${acc ? '' : `<p class="small">Freundescodes gelten für euren Haushalt, dafür braucht ihr ein Konto.</p><button type="button" class="btn line block" data-act="login" onclick="this.closest('dialog').close()">Anmelden oder Konto erstellen</button>`}
+    <p class="err small" role="alert"></p>
+    <p class="tiny muted center"><a href="https://preggoapp.de/agb/" target="_blank" rel="noopener">AGB</a> · <a href="https://preggoapp.de/datenschutz/" target="_blank" rel="noopener">Datenschutz</a></p>`,
+    fields: acc ? [{ name: 'code', label: 'Freundescode', placeholder: 'z. B. FREUNDE2027' }] : [],
+    submit: 'Code einlösen',
+    onSubmit: acc ? (x, dlg) => {
+      if (!x.code) return false;
+      formBusy(dlg, true);
+      sync.redeemPlus(x.code).then(until => { dlg.close(); route(); toast(until === 'infinity' ? 'Code eingelöst. Ihr habt Plus 💛' : `Code eingelöst. Ihr habt Plus bis ${fmtYear(String(until))} 💛`); },
+        e => formBusy(dlg, false, sync.niceError(e)));
+      return false;
+    } : null });
+  return d;
+}
 
 /* ================= Setup ================= */
 function viewSetup() {
@@ -204,6 +240,7 @@ function viewWeek(arg) {
   const cur = Math.min(41, Math.max(4, p.w));
   const n = Math.min(41, Math.max(4, parseInt(arg || cur, 10) || cur));
   const W = WEEKS[n];
+  const lock = n > cur && !hasPlus(); // aktuelle und vergangene Wochen frei, Vorblättern mit Plus
   const range = `${fmtShort(dateOfWeek(n))} bis ${fmtShort(addDays(dateOfWeek(n), 6))}`;
   const strip = Object.keys(WEEKS).map(k => `<a href="#/woche/${k}" class="${+k === cur ? 'cur' : ''}" ${+k === n ? 'aria-current="true"' : ''}><small>SSW</small>${k}</a>`).join('');
   return `
@@ -213,13 +250,14 @@ function viewWeek(arg) {
       <div class="grow"><p class="eyebrow">${n === cur ? 'Diese Woche' : n < cur ? 'Schon geschafft' : 'Kommt noch'}</p><h1 style="margin:2px 0">SSW ${n}</h1><p class="muted small" style="margin:0">${range}</p></div>
       <a class="iconbtn" href="#/woche/${Math.min(41, n + 1)}" aria-label="Nächste Woche" ${n === 41 ? 'style="visibility:hidden"' : ''}>${icon('next')}</a>
     </div>
+    ${lock ? locked('weeksAhead', `${babyCard(n, false)}<div class="card"><div class="sec"><div class="ic">${icon('baby')}</div><div><h3>Baby</h3><p>${esc(W.baby)}</p></div></div></div><div class="card"><div class="sec"><div class="ic">${icon('body')}</div><div><h3>Körper</h3><p>${esc(W.body)}</p></div></div></div>`, `SSW ${n} mit Plus lesen`) : `
     ${babyCard(n, false)}
     ${realSize(n)}
     <div class="card"><div class="sec"><div class="ic">${icon('baby')}</div><div><h3>Baby</h3><p>${esc(W.baby)}</p></div></div></div>
     <div class="card"><div class="sec"><div class="ic">${icon('body')}</div><div><h3>Körper</h3><p>${esc(W.body)}</p></div></div></div>
     <div class="card sage"><div class="sec"><div class="ic">${icon('heart')}</div><div><h3>Für ${esc(who('partner'))}</h3><p>${esc(W.partner)}</p></div></div></div>
     <div class="card sun"><div class="sec"><div class="ic">${icon('info')}</div><div><h3>Gut zu wissen</h3><p>${esc(W.know)}</p></div></div></div>
-    ${W.call ? `<div class="callout"><b>Wann anrufen:</b> ${esc(W.call)}</div>` : ''}
+    ${W.call ? `<div class="callout"><b>Wann anrufen:</b> ${esc(W.call)}</div>` : ''}`}
     <p class="disclaimer">Preggo informiert, ersetzt aber keine Hebamme oder Ärztin. Bei Unsicherheit lieber einmal zu viel anrufen.<br>Mehr lesen: ${SOURCES_WEEK.map(([t, u]) => `<a href="${u}" target="_blank" rel="noopener">${esc(t)}</a>`).join(' · ')}</p>`;
 }
 after.woche = () => { const a = $('#wstrip a[aria-current]'); a?.scrollIntoView({ inline: 'center', block: 'nearest' }); };
@@ -467,7 +505,7 @@ function viewMoments(tab) {
     if (m.customFirsts.length) groups.push({ g: 'Eure eigenen', items: m.customFirsts.map(c => [c.id, c.t, true]) });
     body = `<p class="muted">${nFirst ? `${nFirst} Momente festgehalten.` : 'Tippt einen Moment an, wenn er passiert ist. Datum und ein Satz dazu reichen.'}</p>
       ${groups.map(g => `<div class="group-h"><h2>${esc(g.g)}</h2></div><div class="card" style="padding:4px 18px"><ul class="list">${g.items.map(([k, ti, c]) => row(k, ti, c)).join('')}</ul></div>`).join('')}
-      <div class="btnrow"><button class="btn line" data-act="addFirst">${icon('plus')} Eigenen Moment hinzufügen</button></div>`;
+      <div class="btnrow"><button class="btn line" data-act="addFirst">${icon('plus')} Eigenen Moment hinzufügen</button></div>${freeLeft('firsts', nFirst)}`;
   } else if (t === 'briefe') {
     const list = [...m.letters].sort((a, b) => b.d.localeCompare(a.d));
     const w = preg().w;
@@ -478,7 +516,8 @@ function viewMoments(tab) {
   } else if (t === 'fotos') {
     const w = preg().w, has = photos.some(p => p.d >= addDays(iso(today()), -6));
     body = `<div class="card tint"><p class="eyebrow">SSW ${w}</p><p style="margin:0 0 12px">${has ? 'Diese Woche gibt es schon ein Bauchfoto.' : photos.length ? 'Zeit für das Bauchfoto dieser Woche? Das letzte liegt halbtransparent über dem Kamerabild, so trefft ihr Haltung und Ausschnitt wieder.' : 'Jede Woche ein Foto, immer gleich: gleicher Ort, gleiche Haltung, gleiches Licht. Ab dem zweiten Foto hilft die Überblendung.'}</p>
-      <div class="btnrow"><button class="btn" data-act="camera">${icon('camera')} Foto aufnehmen</button><label class="btn ghost" style="cursor:pointer">${icon('upload')} Aus Mediathek<input type="file" accept="image/*" multiple data-act="photoFile" class="sr"></label></div></div>
+      ${can('photos', photos.length) ? `<div class="btnrow"><button class="btn" data-act="camera">${icon('camera')} Foto aufnehmen</button><label class="btn ghost" style="cursor:pointer">${icon('upload')} Aus Mediathek<input type="file" accept="image/*" multiple data-act="photoFile" class="sr"></label></div>${freeLeft('photos', photos.length)}`
+        : `<div class="btnrow"><button class="btn" data-act="plus" data-f="photos">${icon('sparkle')} Mehr Fotos mit Plus</button></div>`}</div>
       ${photos.length ? `<div class="pgrid">${photos.map(p => `<button class="ph" data-act="photo" data-id="${p.id}"><img src="${photoUrl(p)}" alt="Bauchfoto ${sswOf(p.d)}" loading="lazy"><span>${sswOf(p.d).replace(/\+\d+$/, '')}<small>${fmtShort(p.d)}</small></span></button>`).join('')}</div>
       <p class="tiny muted">Die Fotos liegen nur in Preggo auf diesem Handy. Mit „In Fotos sichern“ landen sie zusätzlich in eurer Mediathek.</p>`
       : `<div class="empty"><div class="big">🤰</div><p>Noch keine Bauchfotos.</p></div>`}`;
@@ -494,7 +533,7 @@ function viewMoments(tab) {
       ${items.length ? `<ol class="timeline">${items.map(i => `<li class="tl-${i.kind}"><span class="when">${fmtLong(i.d)} · ${sswOf(i.d)}</span>${i.kind === 'photo' ? `<img class="tl-img" src="${i.t}" alt="Bauchfoto">` : i.kind === 'first' ? `<b>${esc(i.t)}</b>${i.note ? `<p>${esc(i.note)}</p>` : ''}` : `<p class="lt">„${esc(i.t)}“</p><span class="small muted">von ${esc(who(i.by))}</span>`}</li>`).join('')}</ol>`
         : `<div class="empty"><div class="big">📖</div><p>Das Buch füllt sich mit euren ersten Malen, Briefen und Bauchfotos.</p></div>`}
       </div>
-      ${items.length ? `<div class="btnrow no-print"><button class="btn" data-act="printBook">${icon('download')} Als PDF sichern oder drucken</button></div>` : ''}`;
+      ${items.length ? `<div class="btnrow no-print"><button class="btn" data-act="printBook">${icon('download')} Als PDF sichern oder drucken${hasPlus() ? '' : ' (Plus)'}</button></div>` : ''}`;
   }
   return `${top('Erinnerungen')}${seg}${body}`;
 }
@@ -536,8 +575,8 @@ function viewBucket() {
   return `${top('Bucket-Liste')}
     <p class="muted">Was wollt ihr zu zweit noch erleben, bevor ihr zu dritt seid? ${left ? `Noch etwa ${left} Wochen Zeit, ganz ohne Druck.` : ''}</p>
     ${b.length ? `<div class="card" style="padding:4px 18px"><ul class="list">${open.map(row).join('')}${done.map(row).join('')}</ul></div>` : `<div class="empty"><div class="big">✨</div><p>Noch leer. Tippt unten eine Idee an oder schreibt eure eigene.</p></div>`}
-    <div class="btnrow"><button class="btn" data-act="addBucket">${icon('plus')} Eigener Wunsch</button></div>
-    ${ideas.length ? `<p class="eyebrow" style="margin-top:22px">Ideen zum Antippen</p><div class="chips">${ideas.map(t => `<button class="chip" data-act="bucketIdea" data-t="${esc(t)}">+ ${esc(t)}</button>`).join('')}</div>` : ''}`;
+    ${can('bucket', b.length) ? `<div class="btnrow"><button class="btn" data-act="addBucket">${icon('plus')} Eigener Wunsch</button></div>${freeLeft('bucket', b.length)}` : plusCard('bucket', ideas.slice(0, 3))}
+    ${ideas.length && can('bucket', b.length) ? `<p class="eyebrow" style="margin-top:22px">Ideen zum Antippen</p><div class="chips">${ideas.map(t => `<button class="chip" data-act="bucketIdea" data-t="${esc(t)}">+ ${esc(t)}</button>`).join('')}</div>` : ''}`;
 }
 
 /* --- Gelüste --- */
@@ -548,11 +587,12 @@ function viewCravings() {
     ${c.length ? '<p class="muted">Jeder Heißhunger zählt. Bei jedem neuen Mal +1 tippen, oben steht eure Hitliste.</p>' : ''}
     ${c.length ? `<div class="card" style="padding:4px 18px"><ul class="list">${c.map((i, n) => `<li class="item crave"><span class="rank">${n < 3 ? ['🥇', '🥈', '🥉'][n] : n + 1}</span><div class="body"><div class="title">${esc(i.t)}</div><div class="bar"><span style="width:${i.n / max * 100}%"></span></div></div><button class="cntbtn" data-act="craveMinus" data-id="${i.id}" aria-label="Eins weniger">−</button><b class="num">${i.n}</b><button class="cntbtn plus" data-act="cravePlus" data-id="${i.id}" aria-label="Noch einmal">+1</button></li>`).join('')}</ul></div>`
       : `<div class="empty frech"><div class="big">🥒</div><h2>Gurke mit Nutella?<br>Wir urteilen nicht.</h2><p>Hier landet eure Heißhunger-Hitliste. Was war das Seltsamste bisher?</p></div>`}
-    <div class="btnrow"><button class="btn" data-act="addCrave">${icon('plus')} ${c.length ? 'Neues Gelüst' : 'Erstes Gelüst beichten'}</button></div>
+    ${can('cravings', c.length) ? `<div class="btnrow"><button class="btn" data-act="addCrave">${icon('plus')} ${c.length ? 'Neues Gelüst' : 'Erstes Gelüst beichten'}</button></div>${freeLeft('cravings', c.length)}` : plusCard('cravings', ['Saure Gurken', 'Eis um Mitternacht', 'Pommes mit Vanillepudding'])}
     <p class="small muted" style="margin-top:16px">Heißhunger ist normal. Nur Lust auf Erde, Kreide oder Eis am Stück (Pica) bitte in der Praxis erwähnen, das kann auf Eisenmangel hindeuten.</p>`;
 }
 function addCrave(t) {
   const ex = state.cravings.find(c => c.t.toLowerCase() === t.toLowerCase());
+  if (!ex && !gate('cravings', state.cravings.length)) return;
   if (ex) ex.n++; else state.cravings.push({ id: 'g' + uid(), t, n: 1 });
   save(); route();
 }
@@ -591,13 +631,15 @@ function viewNames() {
   const turn = state.names.turn, votes = state.names.votes;
   const pool = namePool();
   const next = pool.find(n => !(n in votes[turn]));
+  const swiped = Object.keys(votes[turn]).length, free = can('names', swiped);
   const matches = pool.filter(n => votes.sie[n] && votes.partner[n]);
   return `${top('Namen finden')}
     <p class="muted">Ihr swipet getrennt. Ein Treffer entsteht nur, wenn ihr beide Ja sagt.</p>
     <div class="seg" role="tablist" aria-label="Wer swipet?">${['sie', 'partner'].map(k => `<button role="tab" aria-selected="${turn === k}" data-act="nameTurn" data-k="${k}">${esc(who(k))}</button>`).join('')}</div>
     <div class="chips">${[['alle', 'Alle'], ['w', 'Mädchen'], ['m', 'Jungen'], ['n', 'Neutral']].map(([k, l]) => `<button class="chip" aria-pressed="${state.names.filter === k}" data-act="nameFilter" data-k="${k}">${l}</button>`).join('')}</div>
-    <div class="swipe">${next ? `<div class="namecard" id="ncard" data-name="${esc(next)}"><span class="eyebrow">${esc(who(turn))} entscheidet</span><b>${esc(next)}</b></div>` : `<div class="namecard"><span class="big">✨</span><b style="font-size:26px">Alle durch!</b><span class="muted small">Fügt eigene Namen hinzu oder wechselt den Filter.</span></div>`}</div>
-    ${next ? `<div class="swipebtns"><button class="round no" data-act="vote" data-v="0" aria-label="Nein">${icon('x')}</button><button class="round yes" data-act="vote" data-v="1" aria-label="Ja">${icon('heart')}</button></div>` : ''}
+    <div class="swipe">${next && !free ? locked('names', `<div class="namecard"><b>${esc(next)}</b></div>`, `${who(turn)} hat ${swiped} Namen geswipet`) : next ? `<div class="namecard" id="ncard" data-name="${esc(next)}"><span class="eyebrow">${esc(who(turn))} entscheidet</span><b>${esc(next)}</b></div>` : `<div class="namecard"><span class="big">✨</span><b style="font-size:26px">Alle durch!</b><span class="muted small">Fügt eigene Namen hinzu oder wechselt den Filter.</span></div>`}</div>
+    ${freeLeft('names', swiped)}
+    ${next && free ? `<div class="swipebtns"><button class="round no" data-act="vote" data-v="0" aria-label="Nein">${icon('x')}</button><button class="round yes" data-act="vote" data-v="1" aria-label="Ja">${icon('heart')}</button></div>` : ''}
     <div class="group-h"><h2>Eure Treffer</h2><span class="count">${matches.length}</span></div>
     <div class="card">${matches.length ? `<div class="chips">${matches.map(n => `<span class="chip" style="cursor:default">💛 ${esc(n)}</span>`).join('')}</div>` : '<p class="muted small" style="margin:0">Noch keine. Beide müssen swipen, auf einem Handy nacheinander oder auf zwei Handys und dann teilen.</p>'}</div>
     <div class="btnrow"><button class="btn line" data-act="addName">${icon('plus')} Eigener Name</button><button class="btn ghost" data-act="resetNames">Neu starten</button></div>`;
@@ -643,7 +685,7 @@ function viewBingo() {
   return `${top('Bullshit-Bingo')}
     <p class="muted">Für all die gut gemeinten Sprüche. Wer einen hört, tippt das Feld an, jedes weitere Mal zählt mit. Fünf in einer Reihe: Bingo, und ihr dürft euch etwas Schönes gönnen.</p>
     <div class="bingo">${cells.map((t, i) => i === 12 ? `<button class="free" disabled>Preggo</button>` : `<button aria-pressed="${(cnt[i] || 0) > 0}" data-act="bingo" data-i="${i}" aria-label="${esc(t)}, ${cnt[i] || 0} Mal gehört">${esc(t)}${cnt[i] > 1 ? `<span class="cnt">×${cnt[i]}</span>` : ''}</button>`).join('')}</div>
-    <div class="btnrow"><button class="btn line" data-act="addBingo">${icon('plus')} Eigener Spruch</button><button class="btn ghost" data-act="newBingo">Neue Karte</button></div>
+    <div class="btnrow"><button class="btn line" data-act="addBingo">${icon('plus')} Eigener Spruch</button><button class="btn ghost" data-act="newBingo">Neue Karte${hasPlus() ? '' : ' (Plus)'}</button></div>
     ${top5.length ? `<div class="group-h"><h2>Eure Hitliste</h2></div><div class="card"><ol class="rules">${top5.map(([t, n]) => `<li><b>${esc(t)}</b> <span class="muted small">· ${n}×</span></li>`).join('')}</ol></div>` : ''}`;
 }
 
@@ -656,6 +698,8 @@ function viewSettings() {
       <label class="f"><span>Partner:in</span><input type="text" id="n_partner" value="${esc(state.people.partner)}" placeholder="Partner:in"></label></div>
       <button class="btn sm" data-act="saveNames">Speichern</button></div>
     <div class="card"><h3>Geburtstermin</h3><p>ET: <b>${fmt(p.et, { day: 'numeric', month: 'long', year: 'numeric' })}</b> · heute SSW ${p.w}+${p.d}</p><a class="btn sm ghost" href="#/setup">Termin ändern</a></div>
+    <div class="card"><h3>Preggo Plus</h3><p class="small">${hasPlus() ? `Ihr habt Plus${plusUntil() && plusUntil() !== 'infinity' ? ` bis ${fmtYear(plusUntil())}` : ''}. Gilt für euren ganzen Haushalt.` : 'Ein Abo für euch beide: mehr Namen, Bauchfotos, Vorblättern und alles ohne Grenze. Freundescodes löst du hier ein.'}</p>
+      <button class="btn sm ghost" data-act="plus">${hasPlus() ? 'Details' : 'Plus ansehen oder Code einlösen'}</button></div>
     ${accountCard()}
     ${sync.acct.hid ? `<div class="card"><h3>Sicherung als Datei</h3><p class="small">Alles inklusive Bauchfotos als eine Datei, zum Aufbewahren. Ein Import wird mit eurem gemeinsamen Stand zusammengeführt.</p>` : `<div class="card"><h3>Mit Partner:in teilen</h3>
       <p class="small">Preggo speichert alles nur auf diesem Gerät. Um euren Stand zu teilen, exportiert eine Datei und schickt sie euch, zum Beispiel per AirDrop oder Messenger. Auf dem anderen Handy importieren und „Zusammenführen“ wählen, dann kommen eure Aufgaben, Termine, Fragen, Kontakte, Namen-Stimmen und Bauchfotos zusammen. Mit vielen Fotos wird die Datei ein paar MB groß.</p>`}
@@ -800,25 +844,26 @@ document.addEventListener('click', e => {
       <a class="btn line block" href="#/setup" onclick="this.closest('dialog').close()">${icon('edit')} Termin ändern</a>` }); break; }
     case 'sswInfo': { const q = preg(); sheet({ title: 'Was heißt ' + q.w + '+' + q.d + '?', body: `<p><b>${q.w}+${q.d}</b> ist die Schreibweise aus Mutterpass und Praxis: <b>${q.w} volle Wochen und ${q.d} ${q.d === 1 ? 'Tag' : 'Tage'}</b>. Damit seid ihr in der <b>${q.w + 1}. Schwangerschaftswoche</b>, so wie man mit 30 Jahren im 31. Lebensjahr ist.</p><p>Gezählt wird ab dem ersten Tag der letzten Periode, nicht ab der Befruchtung. Die liegt meist etwa zwei Wochen später. Deshalb ist das Baby selbst rund zwei Wochen jünger, als die SSW sagt.</p><p class="small muted">Eine Schwangerschaft dauert so gezählt etwa 40 Wochen, der errechnete Termin ist 40+0.</p>` }); break; }
     case 'momTab': go('#/momente/' + el.dataset.tab); break;
-    case 'first': firstSheet(id); break;
-    case 'addFirst': sheet({ title: 'Eigener Moment', submit: 'Weiter', fields: [{ name: 't', label: 'Was ist passiert?', required: true, placeholder: 'z. B. Erste Spieluhr gekauft' }], onSubmit: d => { if (!d.t) return false; const nid = 'm' + uid(); state.moments.customFirsts.push({ id: nid, t: d.t }); save(); route(); setTimeout(() => firstSheet(nid), 250); } }); break;
-    case 'addLetter': letterSheet(); break;
+    case 'plus': plusSheet(el.dataset.f); break;
+    case 'first': if (state.moments.firsts[id] || gate('firsts', Object.keys(state.moments.firsts).length)) firstSheet(id); break;
+    case 'addFirst': if (!gate('firsts', Object.keys(state.moments.firsts).length)) break; sheet({ title: 'Eigener Moment', submit: 'Weiter', fields: [{ name: 't', label: 'Was ist passiert?', required: true, placeholder: 'z. B. Erste Spieluhr gekauft' }], onSubmit: d => { if (!d.t) return false; const nid = 'm' + uid(); state.moments.customFirsts.push({ id: nid, t: d.t }); save(); route(); setTimeout(() => firstSheet(nid), 250); } }); break;
+    case 'addLetter': if (gate('letters', state.moments.letters.length)) letterSheet(); break;
     case 'editLetter': letterSheet(state.moments.letters.find(l => l.id === id)); break;
-    case 'printBook': window.print(); break;
-    case 'camera': openCamera({ ghost: photos[0] && photoUrl(photos[0]), label: `SSW ${preg().w}`, onDone: ok => { route(); if (!ok) toast('Kamera nicht verfügbar. Erlaubt den Zugriff oder nehmt „Aus Mediathek“.'); } }).then(ok => { if (!ok) toast('Kamera nicht verfügbar. Nehmt „Aus Mediathek“.'); }); break;
+    case 'printBook': if (gate('book', 0)) window.print(); break;
+    case 'camera': if (!gate('photos', photos.length)) break; openCamera({ ghost: photos[0] && photoUrl(photos[0]), label: `SSW ${preg().w}`, onDone: ok => { route(); if (!ok) toast('Kamera nicht verfügbar. Erlaubt den Zugriff oder nehmt „Aus Mediathek“.'); } }).then(ok => { if (!ok) toast('Kamera nicht verfügbar. Nehmt „Aus Mediathek“.'); }); break;
     case 'photo': photoSheet(photos.find(p => p.id === id)); break;
-    case 'addBucket': sheet({ title: 'Eigener Wunsch', submit: 'Hinzufügen', fields: [{ name: 't', label: 'Was wollt ihr noch erleben?', required: true }], onSubmit: d => { if (!d.t) return false; state.bucket.push({ id: 'k' + uid(), t: d.t, done: false }); save(); route(); } }); break;
-    case 'bucketIdea': state.bucket.push({ id: 'k' + uid(), t: el.dataset.t, done: false }); save(); route(); break;
+    case 'addBucket': if (!gate('bucket', state.bucket.length)) break; sheet({ title: 'Eigener Wunsch', submit: 'Hinzufügen', fields: [{ name: 't', label: 'Was wollt ihr noch erleben?', required: true }], onSubmit: d => { if (!d.t) return false; state.bucket.push({ id: 'k' + uid(), t: d.t, done: false }); save(); route(); } }); break;
+    case 'bucketIdea': if (!gate('bucket', state.bucket.length)) break; state.bucket.push({ id: 'k' + uid(), t: el.dataset.t, done: false }); save(); route(); break;
     case 'delBucket': { const i = state.bucket.findIndex(x => x.id === id), old = state.bucket[i]; state.bucket.splice(i, 1); save(); route(); toast('Gelöscht', () => { state.bucket.splice(i, 0, old); save(); route(); }); break; }
-    case 'addCrave': sheet({ title: 'Neues Gelüst', submit: 'Hinzufügen', body: `<div class="chips">${CRAVING_IDEAS.map(t => `<button type="button" class="chip" onclick="this.closest('form').t.value=this.textContent">${esc(t)}</button>`).join('')}</div>`, fields: [{ name: 't', label: 'Worauf hattest du Lust?', required: true }], onSubmit: d => { if (!d.t) return false; addCrave(d.t); } }); break;
+    case 'addCrave': if (!gate('cravings', state.cravings.length)) break; sheet({ title: 'Neues Gelüst', submit: 'Hinzufügen', body: `<div class="chips">${CRAVING_IDEAS.map(t => `<button type="button" class="chip" onclick="this.closest('form').t.value=this.textContent">${esc(t)}</button>`).join('')}</div>`, fields: [{ name: 't', label: 'Worauf hattest du Lust?', required: true }], onSubmit: d => { if (!d.t) return false; addCrave(d.t); } }); break;
     case 'cravePlus': { const c = state.cravings.find(x => x.id === id); c.n++; save(); route(); break; }
     case 'craveMinus': { const i = state.cravings.findIndex(x => x.id === id), c = state.cravings[i]; if (c.n > 1) { c.n--; save(); route(); } else { state.cravings.splice(i, 1); save(); route(); toast('Entfernt', () => { state.cravings.splice(i, 0, c); save(); route(); }); } break; }
-    case 'addTask': customTaskSheet(); break;
+    case 'addTask': if (gate('customTasks', state.tasks.custom.length)) customTaskSheet(); break;
     case 'editCustom': customTaskSheet(state.tasks.custom.find(t => t.id === id)); break;
     case 'delCustom': { const i = state.tasks.custom.findIndex(t => t.id === id), old = state.tasks.custom[i]; state.tasks.custom.splice(i, 1); save(); route(); toast('Gelöscht', () => { state.tasks.custom.splice(i, 0, old); save(); route(); }); break; }
     case 'hideTask': state.tasks.hidden[id] = true; save(); route(); toast('Ausgeblendet', () => { delete state.tasks.hidden[id]; save(); route(); }); break;
     case 'unhideAll': state.tasks.hidden = {}; save(); route(); break;
-    case 'addAppt': apptSheet(); break;
+    case 'addAppt': if (gate('appts', state.appts.length)) apptSheet(); break;
     case 'showAppt': e.preventDefault(); showAppt(state.appts.find(a => a.id === id)); break;
     case 'editAppt': apptSheet(state.appts.find(a => a.id === id)); break;
     case 'exportIcs': download('preggo-termine.ics', ics(), 'text/calendar'); toast('Kalenderdatei erstellt'); break;
@@ -836,7 +881,7 @@ document.addEventListener('click', e => {
     case 'clearContractions': { const old = state.contractions; state.contractions = []; save(); route(); toast('Verlauf gelöscht', () => { state.contractions = old; save(); route(); }); break; }
     case 'nameTurn': state.names.turn = el.dataset.k; save(); route(); break;
     case 'nameFilter': state.names.filter = el.dataset.k; save(); route(); break;
-    case 'vote': vote(el.dataset.v === '1'); break;
+    case 'vote': if (gate('names', Object.keys(state.names.votes[state.names.turn]).length)) vote(el.dataset.v === '1'); break;
     case 'addName': sheet({ title: 'Eigener Name', submit: 'Hinzufügen', fields: [{ name: 'n', label: 'Name', required: true }], onSubmit: d => { if (!d.n) return false; state.names.custom.unshift(d.n); save(); route(); } }); break;
     case 'resetNames': { const old = structuredClone(state.names.votes); state.names.votes[state.names.turn] = {}; save(); route(); toast(`Stimmen von ${who(state.names.turn)} gelöscht`, () => { state.names.votes = old; save(); route(); }); break; }
     case 'bingo': {
@@ -847,7 +892,7 @@ document.addEventListener('click', e => {
       if (!had && hasBingo(Object.keys(b.counts).filter(k => b.counts[k] > 0).map(Number))) toast('BINGO! 🎉 Zeit für ein Eis.', undo);
       else toast(b.counts[i] > 1 ? `Schon ${b.counts[i]}× gehört` : 'Gehört!', undo);
       break; }
-    case 'newBingo': state.bingo.cells = null; save(); route(); break;
+    case 'newBingo': if (!gate('bingoCards', 1)) break; state.bingo.cells = null; save(); route(); break;
     case 'addBingo': sheet({ title: 'Eigener Spruch', submit: 'Hinzufügen', fields: [{ name: 't', label: 'Was habt ihr gehört?', required: true }], onSubmit: d => { if (!d.t) return false; state.bingo.custom.push(d.t); const i = Math.floor(Math.random() * 24); if (state.bingo.cells) { state.bingo.cells[i] = d.t; delete state.bingo.counts[i >= 12 ? i + 1 : i]; } save(); route(); } }); break;
     case 'saveNames': state.people.sie = $('#n_sie').value.trim(); state.people.partner = $('#n_partner').value.trim(); save(); toast('Gespeichert'); break;
     case 'exportData': exportData(); break;
@@ -870,7 +915,7 @@ document.addEventListener('change', e => {
   if (act === 'toggleBucket') { const b = state.bucket.find(x => x.id === id); b.done = el.checked; b.d = el.checked ? iso(today()) : null; save(); setTimeout(route, 300); if (el.checked) toast('Erlebt ✨'); }
   if (act === 'toggleBag') { if (el.checked) state.bag.done[id] = true; else delete state.bag.done[id]; save(); route(); }
   if (act === 'importData' && el.files[0]) importData(el.files[0]);
-  if (act === 'photoFile' && el.files.length) Promise.all([...el.files].map(addFromFile)).then(() => { route(); toast(el.files.length > 1 ? 'Fotos hinzugefügt. Datum prüfen per Antippen.' : 'Foto hinzugefügt. Datum prüfen per Antippen.'); }, () => toast('Dieses Bild kann Preggo nicht lesen'));
+  if (act === 'photoFile' && el.files.length) Promise.all([...el.files].slice(0, hasPlus() ? undefined : Math.max(0, LIMITS.photos - photos.length)).map(addFromFile)).then(() => { route(); toast(el.files.length > 1 ? 'Fotos hinzugefügt. Datum prüfen per Antippen.' : 'Foto hinzugefügt. Datum prüfen per Antippen.'); }, () => toast('Dieses Bild kann Preggo nicht lesen'));
 });
 document.addEventListener('keydown', e => {
   if (e.key === 'Enter' && (e.target.id === 'fq' || e.target.id === 'wq')) { e.preventDefault(); e.target.blur(); }
