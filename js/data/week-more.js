@@ -1,284 +1,302 @@
 // Vertiefung der Wochenseiten. Index = vollendete SSW wie in weeks.js (12 = 12+0 bis 12+6).
-// can: Was euer Baby jetzt kann · care: Vorsorge jetzt (Mutterschafts-Richtlinien des G-BA, STIKO)
-// ask: zwei Fragen für den Termin [Text, für wen] · myth: passender Eintrag aus myths.js (genauer Wortlaut von q)
-// src: Quellen dieser Seite (Schlüssel aus WEEK_MORE_SOURCES). In beiden Repos identisch halten. Gegenlesen!
+// can: Was euer Baby jetzt kann · care: Vorsorge jetzt · ask: zwei Fragen für den Termin [Text, für wen]
+// myth: passender Eintrag aus myths.js (genauer Wortlaut von q) · src: Quellen dieser Seite (Schlüssel aus WEEK_MORE_SOURCES)
+// Jede Aussage in can und care ist mit einer der genannten Quellen belegt. Belegliste: project-files/wochenseiten/belege.md
+// can stammt aus den Monatsseiten von familienplanung.de (BIÖG): Seite w entspricht der (w+1). SSW. In beiden Repos identisch halten.
 export const WEEK_MORE_STAND = 'Dezember 2026';
 
 export const WEEK_MORE_SOURCES = {
-  fp: ['familienplanung.de: Schwangerschaft', 'https://www.familienplanung.de/schwangerschaft/'],
-  gba: ['G-BA: Mutterschafts-Richtlinien', 'https://www.g-ba.de/richtlinien/19/'],
+  fp1: ['familienplanung.de: 1. bis 4. SSW', 'https://www.familienplanung.de/schwangerschaft/schwangerschaftswochen/1-bis-4-schwangerschaftswoche/'],
+  fp2: ['familienplanung.de: 5. bis 8. SSW', 'https://www.familienplanung.de/schwangerschaft/schwangerschaftswochen/5-bis-8-schwangerschaftswoche/'],
+  fp3: ['familienplanung.de: 9. bis 12. SSW', 'https://www.familienplanung.de/schwangerschaft/schwangerschaftswochen/9-bis-12-schwangerschaftswoche/'],
+  fp4: ['familienplanung.de: 13. bis 16. SSW', 'https://www.familienplanung.de/schwangerschaft/schwangerschaftswochen/13-bis-16-schwangerschaftswoche/'],
+  fp5: ['familienplanung.de: 17. bis 20. SSW', 'https://www.familienplanung.de/schwangerschaft/schwangerschaftswochen/17-bis-20-schwangerschaftswoche/'],
+  fp6: ['familienplanung.de: 21. bis 24. SSW', 'https://www.familienplanung.de/schwangerschaft/schwangerschaftswochen/21-bis-24-schwangerschaftswoche/'],
+  fp7: ['familienplanung.de: 25. bis 28. SSW', 'https://www.familienplanung.de/schwangerschaft/schwangerschaftswochen/25-bis-28-schwangerschaftswoche/'],
+  fp8: ['familienplanung.de: 29. bis 32. SSW', 'https://www.familienplanung.de/schwangerschaft/schwangerschaftswochen/29-bis-32-schwangerschaftswoche/'],
+  fp9: ['familienplanung.de: 33. bis 36. SSW', 'https://www.familienplanung.de/schwangerschaft/schwangerschaftswochen/33-bis-36-schwangerschaftswoche/'],
+  fp10: ['familienplanung.de: 37. bis 40. SSW', 'https://www.familienplanung.de/schwangerschaft/schwangerschaftswochen/37-bis-40-schwangerschaftswoche/'],
+  gba: ['G-BA: Mutterschafts-Richtlinien (in Kraft seit 25.08.2026)', 'https://www.g-ba.de/richtlinien/19/'],
   gesund: ['gesund.bund.de: Schwangerschaftsvorsorge', 'https://gesund.bund.de/schwangerschaftsvorsorge'],
-  stiko: ['RKI/STIKO: Impfen in der Schwangerschaft', 'https://www.rki.de/DE/Themen/Infektionskrankheiten/Impfen/Impfungen-A-Z/Schwangerschaft/schwangerschaft-node.html']
+  bioeg: ['BIÖG: Broschüre Pränataldiagnostik (2025)', 'https://shop.bioeg.de/pdf/13625100.pdf'],
+  rki: ['RKI: Schwangerschaft, Stillen und Impfungen', 'https://www.rki.de/DE/Themen/Infektionskrankheiten/Impfen/Impfthemen-A-Z/S/Schwangerschaft-Stillen.html'],
+  rkip: ['RKI: Fragen und Antworten zur Keuchhusten-Impfung', 'https://www.rki.de/SharedDocs/FAQs/DE/Impfen/Pertussis/FAQ-Liste_Pertussis_Impfen.html'],
+  sgb5: ['§ 24d SGB V: Ärztliche Betreuung und Hebammenhilfe', 'https://www.gesetze-im-internet.de/sgb_5/__24d.html'],
+  muschg: ['§ 3 Mutterschutzgesetz: Schutzfristen', 'https://www.gesetze-im-internet.de/muschg_2018/__3.html'],
+  famportal: ['Familienportal des Bundes: Mutterschaftsleistungen', 'https://www.familienportal.de/familienportal/familienleistungen/mutterschaftsleistungen'],
+  dak: ['DAK: B-Streptokokken-Test', 'https://www.dak.de/dak/leistungen/schwangerschaft-geburt/risiken-bei-geburt/b-streptokokken-test-so-schuetzen-sie-ihr-ungeborenes-kind_11414'],
+  igel: ['IGeL-Monitor: Streptokokken-Test', 'https://igel-monitor.de/fileadmin/user_upload/Merkblatt_Streptokokken-Test.pdf'],
+  awmf: ['AWMF-Leitlinie Geburtseinleitung (2021)', 'https://register.awmf.org/assets/guidelines/015-088ladd_S2k_Geburtseinleitung_2021-04.pdf'],
+  sport: ['familienplanung.de: Sport in der Schwangerschaft', 'https://www.familienplanung.de/schwangerschaft/gesundheit-und-ernaehrung/sport/'],
+  oedeme: ['familienplanung.de: Ödeme', 'https://www.familienplanung.de/schwangerschaft/die-schwangerschaft/beschwerden-und-krankheiten/beschwerden/oedeme/'],
+  embryotox: ['Embryotox (Charité)', 'https://www.embryotox.de/']
 };
 
 export const WEEK_MORE = {
   4: {
-    can: 'Sehen kann man noch nichts, aber die Zellen teilen sich ununterbrochen und sortieren sich schon: Aus einer Schicht werden später Haut und Nerven, aus einer anderen Herz und Muskeln.',
-    care: ['Noch kein Termin nötig. Viele Praxen sehen euch erst um SSW 6 bis 8, weil man vorher im Ultraschall kaum etwas erkennt.'],
+    can: 'Sein Herz ist noch ein kleines Röhrchen, aber es fängt schon an zu schlagen.',
+    care: ['Noch kein Termin nötig. Das erste Ultraschall-Screening ist ab 8+0 vorgesehen.'],
     ask: [['Welche Nahrungsergänzung brauche ich wirklich?', 'Praxis'], ['Ab wann sollen wir zum ersten Termin kommen?', 'Praxis']],
     myth: 'Stress der Mutter kann eine Fehlgeburt auslösen.',
-    src: ['fp', 'gba']
+    src: ['fp2', 'gba']
   },
   5: {
-    can: 'Die ersten Herzzellen fangen an, sich im Takt zusammenzuziehen, noch bevor das Herz fertig gebaut ist.',
-    care: ['Jetzt den ersten Termin ausmachen. Die Vorsorge können Frauenärztin oder Hebamme übernehmen, die Krankenkasse zahlt beides.'],
+    can: 'Das Neuralrohr entsteht. Daraus werden später Gehirn und Rückenmark.',
+    care: ['Jetzt den ersten Termin ausmachen. Die Vorsorge können Frauenärztin oder Hebamme übernehmen, nur die Ultraschall-Screenings macht die Praxis.'],
     ask: [['Nehme ich Medikamente, die ich jetzt umstellen sollte?', 'Praxis'], ['Ist bei mir etwas zu beachten, weil es meine erste Schwangerschaft ist?', 'Praxis']],
     myth: 'Kaffee ist komplett tabu.',
-    src: ['fp', 'gba']
+    src: ['fp2', 'gesund', 'embryotox']
   },
   6: {
-    can: 'Sein Herz schlägt schon, etwa 100 bis 120 Mal pro Minute. In den nächsten Wochen wird es noch schneller.',
-    care: ['Erster Termin: ein ausführliches Gespräch über Gesundheit, Vorerkrankungen und Medikamente. Oft folgt ein erster Ultraschall, der zeigt, ob die Schwangerschaft gut in der Gebärmutter sitzt.'],
+    can: 'Erste Nervenzellen schicken schon Signale in den Körper und empfangen welche zurück.',
+    care: ['Zur ersten Vorsorge gehören ein ausführliches Gespräch über Gesundheit, Vorerkrankungen und frühere Schwangerschaften und eine allgemeine und gynäkologische Untersuchung.'],
     ask: [['Wann ist der errechnete Termin, und wie sicher ist er?', 'Praxis'], ['Was hilft mir gegen die Übelkeit, und ab wann sollte ich mich melden?', 'Praxis']],
     myth: 'Schwangere müssen für zwei essen.',
-    src: ['fp', 'gba', 'gesund']
+    src: ['fp2', 'gba']
   },
   7: {
-    can: 'Erste Nervenzellen verknüpfen sich. Hände und Füße sehen noch aus wie kleine Paddel, aus denen bald Finger und Zehen werden.',
-    care: [
-      'Beim ersten Termin wird Blut abgenommen: Blutgruppe und Rhesusfaktor, Antikörpersuchtest, Hepatitis B, Syphilis und Röteln-Schutz, falls keine zwei Impfungen belegt sind. Ein HIV-Test wird angeboten, er ist freiwillig.',
-      'Eine Urinprobe wird auf Chlamydien getestet, weil die Infektion oft keine Beschwerden macht.'
-    ],
+    can: 'Die meisten Organe sind angelegt, einige arbeiten schon. Die Hände sind dabei etwas weiter als die Füße.',
+    care: ['Beim ersten Termin wird Blut abgenommen: Blutgruppe und Rhesusfaktor, Antikörpersuchtest, Syphilis, Hepatitis B (entfällt, wenn ihr nachweislich immun seid) und Röteln-Schutz, falls keine zwei Impfungen belegt sind. Ein HIV-Test wird allen empfohlen, er ist freiwillig.', 'Eine Urinprobe wird auf Chlamydien getestet.'],
     ask: [['Bin ich gegen Röteln und Windpocken geschützt?', 'Praxis'], ['Welche Ergebnisse stehen später im Mutterpass?', 'Praxis']],
     myth: 'Ein Glas Wein ab und zu schadet nicht.',
-    src: ['gba', 'gesund']
+    src: ['fp2', 'gba']
   },
   8: {
-    can: 'Erste kleine Bewegungen: Das Baby zuckt und streckt sich, ganz von selbst. Spüren könnt ihr das noch viele Wochen nicht.',
-    care: ['Das erste Ultraschall-Screening liegt zwischen 8+0 und 11+6. Geschaut wird, ob das Herz schlägt, wie viele Babys es sind und ob die Größe zum Termin passt.', 'Spätestens jetzt bekommt ihr den Mutterpass.'],
+    can: 'Es kann Arme und Beine bewegen, auch wenn ihr davon noch lange nichts spürt.',
+    care: ['Das erste Ultraschall-Screening liegt zwischen 8+0 und 11+6. Geschaut wird, ob die Schwangerschaft in der Gebärmutter sitzt, ob das Herz schlägt, wie viele Babys es sind und wie groß.', 'Den Mutterpass bekommt ihr, sobald die Schwangerschaft festgestellt ist.'],
     ask: [['Passt die Größe im Ultraschall zum errechneten Termin?', 'Praxis'], ['Können wir ein Ultraschallbild mitnehmen?', 'Praxis']],
     myth: 'Ultraschall schadet dem Baby.',
-    src: ['gba', 'gesund']
+    src: ['fp3', 'gba']
   },
   9: {
-    can: 'Es bewegt Arme und Beine und hat schon Hand- und Fußgelenke. Die Finger lösen sich gerade voneinander.',
-    care: ['Bei jedem Termin: Gewicht, Blutdruck und Urin auf Eiweiß und Zucker. Klingt nach wenig, verrät aber früh, wenn etwas aus dem Takt gerät.', 'Wer möchte, informiert sich jetzt über Tests auf Trisomien. Alle sind freiwillig, und auch Nichtwissen ist eine gute Entscheidung.'],
+    can: 'Nerven und Muskeln arbeiten schon zusammen. Das ist die Grundlage für jede Bewegung.',
+    care: ['Bei jedem Termin: Gewicht, Blutdruck und Urin auf Eiweiß und Zucker.', 'Wer möchte, informiert sich jetzt über Tests auf Trisomien. Alle sind freiwillig, und ihr habt auch ein Recht auf Nichtwissen.'],
     ask: [['Welche Tests auf Trisomien gibt es, und was sagen sie aus?', 'Praxis'], ['Welche Untersuchungen zahlen wir selbst, und welche brauchen wir wirklich?', 'Praxis']],
     myth: 'Die Katze muss weg.',
-    src: ['gba', 'gesund']
+    src: ['fp3', 'gba', 'bioeg', 'sport']
   },
   10: {
-    can: 'Es dreht sich, streckt sich und hat manchmal sogar Schluckauf.',
-    care: ['Der Bluttest auf Trisomie 13, 18 und 21 (NIPT) ist ab etwa SSW 10 möglich. Die Kasse zahlt ihn, wenn ihr nach ärztlicher Beratung gemeinsam zu dem Schluss kommt, dass er für euch sinnvoll ist.'],
+    can: 'Um diese Zeit werden die Linien an Händen, Fingern und Füßen festgelegt, also auch die späteren Fingerabdrücke.',
+    care: ['Der Bluttest auf Trisomie 13, 18 und 21 (NIPT) ist ab etwa jetzt möglich. Die Kasse zahlt ihn im Einzelfall, wenn ihr ihn nach ärztlicher Beratung gemeinsam für sinnvoll haltet.'],
     ask: [['Ist der Bluttest auf Trisomien für uns sinnvoll?', 'Praxis'], ['Was passiert, wenn ein Test auffällig ist?', 'Praxis']],
     myth: 'Haare färben schadet dem Baby.',
-    src: ['gba', 'gesund']
+    src: ['fp3', 'gba', 'bioeg']
   },
   11: {
-    can: 'Es öffnet den Mund, schluckt Fruchtwasser und gähnt ab und zu.',
-    care: ['Das Ersttrimester-Screening (Nackenfalte plus Blutwerte) ist zwischen 11+0 und 13+6 möglich und meist eine Selbstzahlerleistung.', 'Falls noch offen: Das erste Ultraschall-Screening sollte bis 11+6 stattfinden.'],
+    can: 'Seine Nieren arbeiten schon und scheiden Urin ins Fruchtwasser aus.',
+    care: ['Das Ersttrimester-Screening (Nackenfalte plus Blutwerte) ist etwa bis 13+6 möglich. Es ist eine Selbstzahlerleistung, laut BIÖG etwa 150 bis 250 Euro.', 'Falls noch offen: Das erste Ultraschall-Screening ist bis 11+6 vorgesehen.'],
     ask: [['Brauchen wir das Ersttrimester-Screening, wenn wir schon andere Tests machen?', 'Praxis'], ['Wie oft sehen wir uns ab jetzt?', 'Praxis']],
     myth: 'Sex kann dem Baby schaden.',
-    src: ['gba', 'gesund']
+    src: ['fp3', 'bioeg', 'gba']
   },
   12: {
-    can: 'Erste Reflexe sind da: Berührt etwas die Handfläche, schließen sich die Finger.',
-    care: ['Bis SSW 32 seht ihr die Praxis oder Hebamme ungefähr alle vier Wochen. Mehr ist nur nötig, wenn es einen Grund gibt.'],
+    can: 'Es dreht und wendet sich und ist fast rund um die Uhr aktiv, nur unterbrochen von kurzen Schlafphasen.',
+    care: ['In der Regel seht ihr Praxis oder Hebamme etwa alle vier Wochen, in den letzten zwei Monaten zweimal im Monat. Mehr ist nur nötig, wenn es einen Grund gibt.'],
     ask: [['Welcher Sport ist für mich gut, und worauf soll ich achten?', 'Praxis'], ['Können wir Vorsorgetermine auch bei der Hebamme machen?', 'Hebamme']],
     myth: 'Sport ist in der Schwangerschaft gefährlich.',
-    src: ['gba', 'fp']
+    src: ['fp4', 'gba']
   },
   13: {
-    can: 'Seine Nieren arbeiten schon: Es scheidet Urin ins Fruchtwasser aus, das dadurch laufend erneuert wird.',
-    care: ['Hebammenhilfe gehört zur Vorsorge: Die Kasse zahlt Hebammenbesuche schon in der Schwangerschaft, zum Beispiel bei Beschwerden oder Fragen.'],
+    can: 'Sein Nervensystem legt jetzt die Grundlage für Reflexe, koordinierte Bewegungen und den Gleichgewichtssinn.',
+    care: ['Hebammenhilfe ist schon in der Schwangerschaft eine Kassenleistung, Vorsorge und Beratung eingeschlossen.'],
     ask: [['Welche Schmerzmittel darf ich nehmen, falls ich welche brauche?', 'Praxis'], ['Wann sollen wir uns für einen Geburtsvorbereitungskurs anmelden?', 'Hebamme']],
     myth: 'Zum Zahnarzt erst nach der Geburt.',
-    src: ['fp', 'gba']
+    src: ['fp4', 'sgb5', 'gesund']
   },
   14: {
-    can: 'Es wechselt ständig die Position, mal Kopf oben, mal unten. Platz ist noch reichlich.',
-    care: ['Grippeimpfung: Gesunden Schwangeren empfiehlt die STIKO sie ab dem zweiten Drittel, in der Grippesaison. Bei Vorerkrankungen schon früher.', 'Ansonsten Regeltermin mit Gewicht, Blutdruck, Urin und Herztönen.'],
+    can: 'Die Fingernägel werden sichtbar, und aus weichem Knorpel bildet sich erstes Knochengewebe.',
+    care: ['Grippeimpfung: Die STIKO empfiehlt sie allen Schwangeren ab dem zweiten Drittel, bei Grunderkrankungen wie Asthma oder Diabetes schon ab dem ersten.', 'Ansonsten Regeltermin mit Gewicht, Blutdruck, Urin und Herztönen.'],
     ask: [['Welche Impfungen empfehlen Sie mir in dieser Schwangerschaft?', 'Praxis'], ['Ist bei mir eine Grippeimpfung jetzt sinnvoll?', 'Praxis']],
     myth: 'Impfen in der Schwangerschaft schadet dem Baby.',
-    src: ['stiko', 'gba']
+    src: ['fp4', 'rki', 'gba', 'sport']
   },
   15: {
-    can: 'Es streckt und zieht die Beine kräftig an, als würde es schon Radfahren üben.',
-    care: ['Eine Fruchtwasseruntersuchung ist ab etwa SSW 15 möglich. Sie kommt nur infrage, wenn es dafür einen Grund gibt, und wird vorher ausführlich besprochen.'],
+    can: 'Einen Tag-Nacht-Rhythmus hat es noch nicht. Längere Schlafphasen kommen erst in einigen Monaten.',
+    care: ['Eine Fruchtwasseruntersuchung ist ab etwa jetzt möglich. Die Kasse zahlt sie, wenn sie medizinisch begründet ist, und sie wird vorher ausführlich besprochen.'],
     ask: [['Gibt es bei uns einen Grund für weitere Untersuchungen?', 'Praxis'], ['Woran merke ich, dass mein Eisenwert zu niedrig ist?', 'Praxis']],
     myth: 'Jedes Kind kostet einen Zahn.',
-    src: ['gba', 'fp']
+    src: ['fp4', 'bioeg']
   },
   16: {
-    can: 'Es hält den Kopf schon ziemlich gerade und bewegt sich so kräftig, dass manche bald ein erstes Blubbern im Bauch spüren.',
-    care: ['Regeltermin. Ab jetzt tastet die Praxis bei jedem Termin, wie hoch die Gebärmutter steht. So sieht man, ob das Baby gut wächst.'],
+    can: 'Es kann schon am Daumen lutschen. Manche spüren in diesen Wochen die ersten leichten Bewegungen.',
+    care: ['Regeltermin. Bei jedem Termin tastet die Praxis, wie hoch die Gebärmutter steht, und prüft die Herztöne.'],
     ask: [['Ab wann spüre ich das Baby, und wie fühlt sich das an?', 'Hebamme'], ['Ist mein Gewicht bisher im normalen Bereich?', 'Praxis']],
     myth: 'Handy und WLAN schaden dem Baby.',
-    src: ['gba', 'fp']
+    src: ['fp5', 'gba', 'sport']
   },
   17: {
-    can: 'Es nuckelt am Daumen. Manche Babys haben dafür schon eine Lieblingsseite.',
+    can: 'Sein Geschmackssinn entwickelt sich. Ende des fünften Monats hat es sogar zehnmal mehr Geschmacksknospen als nach der Geburt.',
     care: ['Termin für das zweite Ultraschall-Screening ausmachen. Es liegt zwischen 18+0 und 21+6.'],
     ask: [['Machen wir den normalen oder den erweiterten Ultraschall?', 'Praxis'], ['Dürfen wir beim Ultraschall das Geschlecht erfahren, wenn wir wollen?', 'Praxis']],
     myth: 'Saunagänge sind verboten.',
-    src: ['gba', 'gesund']
+    src: ['fp5', 'gba']
   },
   18: {
-    can: 'Es bewegt die Augen unter den geschlossenen Lidern hin und her.',
-    care: ['Zweites Ultraschall-Screening (18+0 bis 21+6): Größe, Herzschlag, Bewegungen und Lage der Plazenta. Wahlweise als erweiterter Ultraschall mit genauerem Blick auf die Organe.'],
+    can: 'Es schläft und wacht im Wechsel, allerdings in viel kürzeren Abschnitten als ihr.',
+    care: ['Zweites Ultraschall-Screening (18+0 bis 21+6): Herzschlag, Größe und zeitgerechte Entwicklung, Fruchtwassermenge und Lage der Plazenta. Ihr könnt wählen, ob zusätzlich die Organe systematisch angeschaut werden, dann bei besonders qualifizierten Ärzt:innen.'],
     ask: [['Wo liegt die Plazenta, und ist das in Ordnung so?', 'Praxis'], ['Ist alles so gewachsen, wie es soll?', 'Praxis']],
     myth: 'An der Bauchform erkennt man das Geschlecht.',
-    src: ['gba', 'gesund']
+    src: ['fp5', 'gba']
   },
   19: {
-    can: 'Es schlägt Purzelbäume: Noch ist so viel Platz, dass es sich mehrmals am Tag komplett dreht.',
-    care: ['Feindiagnostik, also ein besonders gründlicher Organ-Ultraschall bei Spezialist:innen, ist um SSW 20 bis 22 möglich. Die Kasse zahlt sie bei Auffälligkeiten oder Risiken, sonst zahlt ihr meist selbst.'],
+    can: 'Ohren, Nase, Mund und Augen sitzen an ihrem Platz. Im Ultraschall wirkt das Gesicht schon deutlich kindlich.',
+    care: ['Feindiagnostik, also ein besonders gründlicher Organ-Ultraschall, ist um die 20. bis 22. Woche möglich. Bei Auffälligkeiten zahlt die Kasse die Abklärung.'],
     ask: [['Brauchen wir eine Feindiagnostik, oder reicht der normale Ultraschall?', 'Praxis'], ['Welche Geburtskliniken in der Nähe können Sie empfehlen?', 'Praxis']],
     myth: 'Heiß baden oder in den Whirlpool ist tabu.',
-    src: ['gba', 'fp']
+    src: ['fp5', 'bioeg', 'sport']
   },
   20: {
-    can: 'Es schmeckt: Was ihr esst, verändert ein wenig den Geschmack des Fruchtwassers. So lernt es Aromen schon jetzt kennen.',
-    care: ['Halbzeit. Falls das zweite Ultraschall-Screening noch aussteht: Es geht bis 21+6.'],
+    can: 'Es kann die Fäuste ballen und mit der Nabelschnur spielen. Das ist gutes Training fürs Gehirn.',
+    care: ['Falls das zweite Ultraschall-Screening noch aussteht: Es ist bis 21+6 vorgesehen.'],
     ask: [['Dürfen wir noch fliegen, und was brauche ich dafür?', 'Praxis'], ['Wann sollen wir uns in der Klinik anmelden?', 'Klinik']],
     myth: 'Fliegen ist in der Schwangerschaft verboten.',
-    src: ['gba', 'fp']
+    src: ['fp6', 'gba']
   },
   21: {
-    can: 'Es tritt und boxt so, dass man es spürt. Beim ersten Baby meist jetzt oder in den nächsten Wochen.',
+    can: 'Es fängt an, seine Umgebung zu erspüren und zu begreifen, ganz wörtlich mit den Händen.',
     care: ['Letzte Woche für das zweite Ultraschall-Screening, es läuft bis 21+6.'],
     ask: [['Wie oft sollte ich das Baby ab jetzt spüren?', 'Hebamme'], ['Welche Kurse empfehlen Sie, und wann sollten wir buchen?', 'Hebamme']],
     myth: 'Beine übereinanderschlagen schadet dem Baby.',
-    src: ['gba', 'fp']
+    src: ['fp6', 'gba']
   },
   22: {
-    can: 'Es tastet: Es greift nach der Nabelschnur, berührt sein Gesicht und die Wand der Gebärmutter.',
+    can: 'Es turnt herum, Platz ist genug. Sitzt die Mutter sehr zusammengekrümmt, tritt es oft. Streicheln über den Bauch kann es beruhigen.',
     care: ['Der Zuckertest steht bald an. Zwischen 24+0 und 27+6 wird auf Schwangerschaftsdiabetes getestet. Für den ersten Test müsst ihr nicht nüchtern sein.'],
     ask: [['Wie läuft der Zuckertest ab, und wie lange dauert er?', 'Praxis'], ['Was kann ich gegen Rückenschmerzen tun?', 'Hebamme']],
     myth: 'Arme über den Kopf heben wickelt die Nabelschnur um den Hals.',
-    src: ['gba', 'gesund']
+    src: ['fp6', 'gba']
   },
   23: {
-    can: 'Es hat eigene Gewohnheiten. Viele Babys werden abends besonders munter, wenn die Mutter zur Ruhe kommt.',
-    care: ['Zweiter Antikörpersuchtest im Blut, etwa zwischen SSW 23 und 27. Er gehört für alle dazu, egal welche Blutgruppe.'],
+    can: 'Tagsüber wiegen es eure Bewegungen, und es schläft oft. Nachts, wenn die Mutter ruhig liegt, spürt man es dafür häufiger.',
+    care: ['Zweiter Antikörpersuchtest im Blut zwischen 23+0 und 26+6. Er gehört für alle dazu, egal welche Blutgruppe.'],
     ask: [['Was mache ich bei Kopfschmerzen oder Fieber?', 'Praxis'], ['Woran erkenne ich vorzeitige Wehen?', 'Hebamme']],
     myth: 'Paracetamol in der Schwangerschaft verursacht Autismus.',
-    src: ['gba', 'gesund']
+    src: ['fp6', 'gba', 'oedeme']
   },
   24: {
-    can: 'Es kennt langsam Stimmen. Die Stimme der Mutter hört es am besten, weil sie auch von innen kommt.',
-    care: ['Zuckertest (24+0 bis 27+6): Erst trinkt ihr eine Lösung mit 50 g Zucker, nach einer Stunde wird Blut abgenommen. Ist der Wert erhöht, folgt ein zweiter Test nüchtern mit 75 g.'],
+    can: 'Sein Gehör nimmt jetzt Geräusche wahr. Zuerst vor allem Magen und Darm der Mutter, später auch Laute von draußen.',
+    care: ['Zuckertest (24+0 bis 27+6): Ihr trinkt eine Lösung mit 50 g Zucker, nach einer Stunde wird Blut abgenommen. Ist der Wert erhöht, folgt ein zweiter Test nüchtern mit 75 g.'],
     ask: [['Was bedeutet es, wenn der Zuckertest auffällig ist?', 'Praxis'], ['Wie schnalle ich mich im Auto richtig an?', 'Hebamme']],
     myth: 'Der Gurt im Auto ist gefährlich für das Baby.',
-    src: ['gba', 'gesund']
+    src: ['fp7', 'gba', 'oedeme']
   },
   25: {
-    can: 'Die Nasenlöcher öffnen sich, und es übt fleißig Atembewegungen mit Fruchtwasser statt Luft.',
-    care: ['Bei negativem Rhesusfaktor steht bald die Anti-D-Spritze an. Ein Bluttest kann vorher klären, ob das Baby überhaupt Rhesus-positiv ist. Den Test zahlt die Kasse.'],
+    can: 'Es strampelt so, dass man manchmal einen kleinen Fuß oder Arm durch die Bauchdecke spürt.',
+    care: ['Bei negativem Rhesusfaktor steht bald die Anti-D-Spritze an. Ein Bluttest (ab 11+0 möglich) kann vorher klären, ob das Baby überhaupt Rhesus-positiv ist. Er gehört zur Kassen-Vorsorge.'],
     ask: [['Brauche ich die Anti-D-Spritze, oder testen wir erst das Baby?', 'Praxis'], ['Was ist bei Ausflügen und Freizeitparks noch okay?', 'Praxis']],
     myth: 'Achterbahn und Autoscooter sind kein Problem.',
-    src: ['gba', 'gesund']
+    src: ['fp7', 'gba']
   },
   26: {
-    can: 'Es öffnet zum ersten Mal die Augen und blinzelt.',
-    care: ['Keuchhusten-Impfung: Die STIKO empfiehlt sie in jeder Schwangerschaft zu Beginn des letzten Drittels. Am besten jetzt schon einen Termin dafür mitdenken.'],
+    can: 'Die Augenlider öffnen sich, und es kann schon blinzeln.',
+    care: ['Keuchhusten-Impfung: Die STIKO empfiehlt sie in jeder Schwangerschaft zu Beginn des letzten Drittels, bei erhöhtem Frühgeburtsrisiko schon im zweiten.'],
     ask: [['Wann ist der beste Zeitpunkt für die Keuchhusten-Impfung?', 'Praxis'], ['Was hilft gegen Sodbrennen?', 'Hebamme']],
     myth: 'Viel Sodbrennen heißt, das Baby hat viele Haare.',
-    src: ['stiko', 'gba']
+    src: ['fp7', 'rki']
   },
   27: {
-    can: 'Es stößt sich mit Händen und Füßen an der Gebärmutterwand ab. Das spürt ihr als kräftige Tritte.',
-    care: ['Anti-D-Prophylaxe bei Rhesus-negativ etwa zwischen SSW 27 und 30, außer der Bluttest zeigt, dass das Baby auch Rhesus-negativ ist.', 'Keuchhusten-Impfung jetzt, falls noch nicht gemacht. Auch Partner:in und Großeltern sollten geschützt sein.'],
+    can: 'Sein Gesicht ist jetzt vollständig ausgebildet.',
+    care: ['Anti-D-Spritze bei Rhesus-negativ zwischen 27+0 und 29+6, außer der Bluttest hat gezeigt, dass das Baby auch Rhesus-negativ ist.', 'Wer mit dem Baby zusammenlebt oder es betreut und seit über 10 Jahren keine Keuchhusten-Impfung hatte, sollte sich bis etwa 4 Wochen vor ET impfen lassen.'],
     ask: [['In welcher Lage soll ich ab jetzt am besten schlafen?', 'Hebamme'], ['Sind meine Impfungen im Mutterpass vollständig?', 'Praxis']],
     myth: 'Auf dem Rücken schlafen ist gefährlich.',
-    src: ['gba', 'stiko']
+    src: ['fp7', 'gba', 'rkip', 'oedeme']
   },
   28: {
-    can: 'Es führt die Hand gezielt zum Mund und saugt daran, wann immer es mag.',
-    care: ['Drittes Ultraschall-Screening zwischen 28+0 und 31+6: Wachstum, Lage, Fruchtwassermenge und Plazenta.'],
+    can: 'Es reagiert auf Licht, das durch die Bauchdecke dringt.',
+    care: ['Drittes Ultraschall-Screening zwischen 28+0 und 31+6: Herzschlag, Größe und zeitgerechte Entwicklung und die Lage des Babys. Auffälligkeiten aus dem zweiten Screening werden noch einmal kontrolliert.'],
     ask: [['Wie liegt das Baby gerade, und ist das jetzt schon wichtig?', 'Praxis'], ['Welche Übungen für Bauch und Becken sind jetzt gut?', 'Hebamme']],
     myth: 'Bauchmuskeltraining ist verboten.',
-    src: ['gba', 'gesund']
+    src: ['fp8', 'gba']
   },
   29: {
-    can: 'Über die Hormone der Mutter bekommt es mit, ob Tag oder Nacht ist. Ein erster Tagesrhythmus bahnt sich an.',
+    can: 'Es übt Atmen, indem es Fruchtwasser ein- und ausatmet. Davon bekommt es manchmal Schluckauf.',
     care: ['Falls noch nicht geschehen: drittes Ultraschall-Screening bis 31+6.', 'Gute Gelegenheit, den Mutterpass gemeinsam durchzugehen: Sind Blutwerte und Impfungen eingetragen?'],
     ask: [['Können Sie uns die Einträge im Mutterpass kurz erklären?', 'Praxis'], ['Wie bereiten wir unseren Hund auf das Baby vor?', 'Hebamme']],
     myth: 'Der Hund muss weg, wenn ein Baby kommt.',
-    src: ['gba', 'fp']
+    src: ['fp8', 'gba']
   },
   30: {
-    can: 'Das Gehirn wächst jetzt besonders schnell, seine Oberfläche bekommt die typischen Furchen.',
-    care: ['Regeltermin. Viele Kliniken möchten, dass ihr euch zwischen SSW 30 und 36 zur Geburt anmeldet. Fragt bei eurer Klinik nach.'],
+    can: 'Streicht ihr langsam mit warmen Händen über den Bauch, folgt es ihnen vielleicht.',
+    care: ['Regeltermin: Gewicht, Blutdruck, Urin, Stand der Gebärmutter, Herztöne und Lage. Ab dem sechsten Monat wird auch der Eisenwert regelmäßig kontrolliert.'],
     ask: [['Wie bereite ich mich aufs Stillen vor?', 'Hebamme'], ['Was brauchen Sie von uns für die Anmeldung zur Geburt?', 'Klinik']],
     myth: 'Mit kleinen Brüsten hat man wenig Milch.',
-    src: ['gba', 'fp']
+    src: ['fp8', 'gba']
   },
   31: {
-    can: 'Seine Pupillen reagieren auf Licht und werden enger und weiter.',
-    care: ['Letzte Woche für das dritte Ultraschall-Screening (bis 31+6).', 'Ab der nächsten Woche gibt es alle zwei Wochen Vorsorge.'],
+    can: 'Auf Druck von außen, etwa bei einer Untersuchung, reagiert es manchmal mit abwehrenden Bewegungen.',
+    care: ['Letzte Woche für das dritte Ultraschall-Screening (bis 31+6).', 'In den letzten zwei Monaten sind zwei Vorsorgetermine pro Monat vorgesehen.'],
     ask: [['Wann ist ein Kaiserschnitt nötig, und wie läuft er ab?', 'Klinik'], ['Wie läuft eine normale Geburt bei Ihnen ab?', 'Klinik']],
     myth: 'Ein Kaiserschnitt ist der leichtere Weg.',
-    src: ['gba', 'fp']
+    src: ['fp8', 'gba']
   },
   32: {
-    can: 'Seine Fingernägel reichen schon bis an die Fingerspitzen. Kleine Kratzer im Gesicht nach der Geburt kommen daher.',
-    care: ['Ab jetzt alle zwei Wochen Vorsorge. Ein CTG (Herzton-Wehen-Schreiber) ist nur bei Anlass vorgesehen, viele Praxen machen es trotzdem regelmäßig.'],
+    can: 'Es nimmt im Schnitt rund 200 Gramm pro Woche zu. Das Polster hilft ihm nach der Geburt, Temperaturschwankungen auszugleichen.',
+    care: ['Vorsorge jetzt etwa alle zwei Wochen. Ein CTG (Herzton-Wehen-Schreiber) ist laut Richtlinie nur bei bestimmten Anlässen vorgesehen.'],
     ask: [['Welche Möglichkeiten gegen Schmerzen gibt es bei der Geburt?', 'Klinik'], ['Wann bekommt man eine PDA, und gibt es Nachteile?', 'Klinik']],
     myth: 'Eine PDA macht dauerhafte Rückenschmerzen.',
-    src: ['gba', 'fp']
+    src: ['fp9', 'gba']
   },
   33: {
-    can: 'Was es oft hört, kann es sich merken. Neugeborene reagieren auf Stimmen und Melodien, die sie aus dem Bauch kennen.',
-    care: ['Die Bescheinigung über den errechneten Termin für das Mutterschaftsgeld stellen Praxis oder Hebamme frühestens 7 Wochen vor ET aus, also ungefähr jetzt.'],
+    can: 'Seine Lunge bildet jetzt einen Stoff, der dafür sorgt, dass sich die Lungenbläschen nach der Geburt entfalten.',
+    care: ['Für das Mutterschaftsgeld braucht ihr eine Bescheinigung über den errechneten Termin. Die stellen Praxis oder Hebamme aus, damit beantragt ihr es bei der Krankenkasse.'],
     ask: [['Können Sie mir die Bescheinigung für das Mutterschaftsgeld ausstellen?', 'Praxis'], ['Ist bei uns eine natürliche Geburt möglich?', 'Klinik']],
     myth: 'Einmal Kaiserschnitt, immer Kaiserschnitt.',
-    src: ['fp', 'gba']
+    src: ['fp9', 'famportal']
   },
   34: {
-    can: 'Sein Nervensystem reift so weit, dass es nach der Geburt Atmung und Körpertemperatur selbst steuern kann.',
-    care: ['Der Mutterschutz beginnt 6 Wochen vor ET, also bei 34+0. Arbeiten ist ab jetzt nur noch auf eigenen Wunsch erlaubt.'],
+    can: 'Es schluckt Fruchtwasser und trainiert damit Magen, Nieren und Blase.',
+    care: ['Der Mutterschutz beginnt 6 Wochen vor ET, also bei 34+0. Arbeiten ist ab jetzt nur noch erlaubt, wenn die Mutter es ausdrücklich will, und das kann sie jederzeit widerrufen.'],
     ask: [['Wie oft sollte sich das Baby jetzt bewegen?', 'Hebamme'], ['Wann sollen wir mit Wehen in die Klinik kommen?', 'Klinik']],
     myth: 'Kurz vor der Geburt bewegt sich das Baby weniger.',
-    src: ['fp', 'gba']
+    src: ['fp9', 'muschg']
   },
   35: {
-    can: 'Es legt pro Woche rund 200 Gramm zu, vor allem Fett, das es nach der Geburt warm hält.',
-    care: ['Ein Abstrich auf B-Streptokokken wird zwischen 35+0 und 37+0 empfohlen. Oft ist er eine Selbstzahlerleistung, fragt nach.'],
+    can: 'Fast alle Babys, rund 95 von 100, drehen sich in diesen Wochen mit dem Kopf nach unten.',
+    care: ['Ein Abstrich auf B-Streptokokken wird meist zwischen der 35. und 37. Woche gemacht. Er ist keine Regelleistung, manche Kassen zahlen ihn trotzdem. Fragt nach.'],
     ask: [['Machen wir den Abstrich auf B-Streptokokken?', 'Praxis'], ['Was hilft wirklich, damit die Geburt gut losgeht?', 'Hebamme']],
     myth: 'Fußmassage kann Wehen auslösen.',
-    src: ['fp', 'gba']
+    src: ['fp9', 'dak', 'igel']
   },
   36: {
-    can: 'Es kann die Augen gezielt bewegen. Nach der Geburt sieht es am schärfsten auf 20 bis 30 Zentimeter, ziemlich genau der Abstand zu euren Gesichtern im Arm.',
-    care: ['Bei jedem Termin wird jetzt die Lage geprüft. Liegt das Baby mit dem Po nach unten, wird über eine äußere Wendung gesprochen, meist um SSW 37.'],
+    can: 'Es nuckelt an den Fingern und schluckt Fruchtwasser. So trainiert es den Saugreflex fürs Trinken.',
+    care: ['Bei jedem Termin wird die Lage des Babys geprüft. Liegt es mit dem Po nach unten, besprecht mit der Praxis, welche Möglichkeiten es gibt.'],
     ask: [['Liegt das Baby mit dem Kopf nach unten?', 'Praxis'], ['Woran merke ich, dass es wirklich losgeht?', 'Hebamme']],
     myth: 'Hat sich der Bauch gesenkt, kommt das Baby in den nächsten Tagen.',
-    src: ['gba', 'fp']
+    src: ['fp10', 'gba']
   },
   37: {
-    can: 'Es kann schon riechen. Nach der Geburt erkennt es den Geruch der Mutter, weil Fruchtwasser und Muttermilch ähnlich riechen.',
-    care: ['Vorsorge weiter alle zwei Wochen, gern auch im Wechsel zwischen Hebamme und Praxis.'],
+    can: 'Sein Kopf hat jetzt einen Durchmesser von etwa zehn Zentimetern.',
+    care: ['Vorsorge weiter etwa alle zwei Wochen, gern auch im Wechsel zwischen Hebamme und Praxis.'],
     ask: [['Was sollen wir tun, wenn die Fruchtblase platzt?', 'Hebamme'], ['Darf ich noch scharf essen oder Treppen steigen, und bringt das was?', 'Hebamme']],
     myth: 'Scharfes Essen, Ananas oder Treppensteigen lösen Wehen aus.',
-    src: ['gba', 'fp']
+    src: ['fp10', 'gba', 'gesund']
   },
   38: {
-    can: 'Sein Greifreflex ist so stark, dass es nach der Geburt euren Finger fest umklammert.',
-    care: ['Regeltermin, falls nötig mit CTG. Fragt bei eurer Klinik, ob sie vorab noch ein Gespräch oder Unterlagen braucht.'],
+    can: 'Es bekommt von der Mutter Abwehrstoffe gegen Krankheiten mit, gegen die sie selbst immun ist. Dieser Nestschutz lässt im Lauf des ersten Lebensjahres nach.',
+    care: ['Regeltermin. Fragt bei eurer Klinik, ob sie vor der Geburt noch Unterlagen oder ein Gespräch braucht.'],
     ask: [['Was passiert bei Ihnen direkt nach der Geburt mit dem Baby?', 'Klinik'], ['Kann mein Partner oder meine Partnerin die ganze Zeit dabei sein?', 'Klinik']],
     myth: 'Bei Vollmond kommen mehr Babys.',
-    src: ['gba', 'fp']
+    src: ['fp10', 'gba']
   },
   39: {
-    can: 'Es hat einen Suchreflex: Streicht etwas über seine Wange, dreht es den Kopf dorthin und sucht mit dem Mund.',
-    care: ['Regeltermin. Kurz vor dem ET besprechen viele Praxen schon, wie es nach dem ET weitergeht.'],
+    can: 'Es ist fertig entwickelt und wartet. Was die Geburt genau auslöst, weiß man nicht. Vermutlich stimmen sich das Baby und die Hormone der Mutter ab.',
+    care: ['Regeltermin. Wird der ET überschritten, wird enger kontrolliert. Fragt ruhig jetzt schon, wie das bei euch abläuft.'],
     ask: [['Wie geht es weiter, wenn der ET vorbei ist?', 'Praxis'], ['Ab wann reden wir über eine Einleitung?', 'Praxis']],
     myth: 'Das erste Kind kommt immer zu spät.',
-    src: ['gba', 'fp']
+    src: ['fp10', 'awmf']
   },
   40: {
-    can: 'Es kann alles, was es für den Start braucht: atmen, saugen, schlucken, schreien und eure Stimmen wiedererkennen.',
-    care: ['Nach dem ET sind die Kontrollen enger, meist alle 2 bis 3 Tage mit CTG und einem Blick auf die Fruchtwassermenge.'],
+    can: 'Es legt weiter zu, bis es losgeht. Die meisten Babys wiegen bei der Geburt 3000 bis 4000 Gramm und sind 48 bis 54 cm lang.',
+    care: ['Nach dem ET wird meist alle 2 bis 3 Tage kontrolliert, mit CTG und einem Blick auf die Fruchtwassermenge.'],
     ask: [['Wie oft soll ich jetzt zur Kontrolle kommen?', 'Praxis'], ['Wie verhüten wir nach der Geburt, auch beim Stillen?', 'Hebamme']],
     myth: 'Solange man stillt, wird man nicht schwanger.',
-    src: ['gba', 'fp']
+    src: ['fp10', 'awmf']
   },
   41: {
-    can: 'Es sammelt weiter Reserven. Die Nägel wachsen weiter und die Haut wird trockener, deshalb sehen spätere Babys oft ein wenig schrumpelig aus.',
-    care: ['Ab 41+0 wird euch eine Einleitung angeboten, um 42+0 wird sie dringend empfohlen. Die Kontrollen sind jetzt meist alle 1 bis 2 Tage.'],
+    can: 'Es darf sich Zeit lassen: Als übertragen gilt eine Schwangerschaft erst ab 42+0, und das ist sehr selten.',
+    care: ['Ab 41+0 kann eine Einleitung angeboten werden, ab 41+3 wird sie empfohlen und ab 42+0 dringend empfohlen.'],
     ask: [['Wie läuft eine Einleitung bei Ihnen ab, und wie lange dauert sie?', 'Klinik'], ['Welche Methoden der Einleitung gibt es?', 'Klinik']],
     myth: 'Das erste Kind kommt immer zu spät.',
-    src: ['gba', 'fp']
+    src: ['fp10', 'awmf']
   }
 };
