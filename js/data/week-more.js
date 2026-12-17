@@ -270,12 +270,12 @@ export const WEEK_MORE = {
   40: {
     can: 'Es kann alles, was es für den Start braucht: atmen, saugen, schlucken, schreien und eure Stimmen wiedererkennen.',
     care: ['Nach dem ET sind die Kontrollen enger, meist alle 2 bis 3 Tage mit CTG und einem Blick auf die Fruchtwassermenge.'],
-    ask: [['Wie oft soll ich jetzt zur Kontrolle kommen?', 'Praxis'], ['Wann kann ich nach der Geburt wieder schwanger werden?', 'Hebamme']],
+    ask: [['Wie oft soll ich jetzt zur Kontrolle kommen?', 'Praxis'], ['Wie verhüten wir nach der Geburt, auch beim Stillen?', 'Hebamme']],
     myth: 'Solange man stillt, wird man nicht schwanger.',
     src: ['gba', 'fp']
   },
   41: {
-    can: 'Es wächst weiter und sammelt Reserven. Haut und Nägel werden etwas länger, deshalb sehen spätere Babys oft ein wenig schrumpelig aus.',
+    can: 'Es wächst weiter und sammelt Reserven. Die Nägel wachsen weiter und die Haut wird trockener, deshalb sehen spätere Babys oft ein wenig schrumpelig aus.',
     care: ['Ab 41+0 wird euch eine Einleitung angeboten, um 42+0 wird sie dringend empfohlen. Die Kontrollen sind jetzt meist alle 1 bis 2 Tage.'],
     ask: [['Wie läuft eine Einleitung bei Ihnen ab, und wie lange dauert sie?', 'Klinik'], ['Welche Methoden der Einleitung gibt es?', 'Klinik']],
     myth: 'Das erste Kind kommt immer zu spät.',
