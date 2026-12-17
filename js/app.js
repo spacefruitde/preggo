@@ -103,8 +103,21 @@ after.setup = () => { updatePreview(); };
 function allTasks() {
   return TASKS.filter(t => !state.tasks.hidden[t.id]).concat(state.tasks.custom.map(c => ({ ...c, custom: true })));
 }
+// Eigene To-dos mit Datum: bis 4 Wochen vorher unter Jetzt, bis 8 Wochen unter Bald, sonst Später
+function customStatus(t) {
+  if (!t.due) return { g: 'now', cls: '', label: 'eigenes To-do' };
+  const d = daysBetween(iso(today()), t.due), when = fmtShort(t.due);
+  if (d < 0) return { g: 'now', cls: 'now', label: `war bis ${when}` };
+  if (d === 0) return { g: 'now', cls: 'now', label: 'heute' };
+  if (d <= 7) return { g: 'now', cls: 'soon', label: `bis ${when}` };
+  if (d <= 28) return { g: 'now', cls: 'ok', label: `in Ruhe bis ${when}` };
+  return { g: d <= 56 ? 'soon' : 'later', cls: '', label: `bis ${when}` };
+}
+// Sortierschlüssel in Schwangerschaftswochen, damit eigene To-dos mit Datum zwischen den festen Aufgaben landen
+const taskUntil = t => t.due ? 40 - daysBetween(t.due, state.setup.et) / 7 : (t.until ?? 99);
 function taskStatus(t, p) {
   if (state.tasks.done[t.id]) return { g: 'done' };
+  if (t.custom) return customStatus(t);
   if (t.from == null) return { g: 'now', cls: '', label: 'eigenes To-do' };
   const untilDate = dateOfWeek(t.until);
   if (p.w < t.from) {
@@ -124,11 +137,12 @@ function taskItem(t, p, { compact = false } = {}) {
     <div class="body"><div class="title">${esc(t.t)}</div>
       <div class="meta">
         ${done ? '<span class="pill ok">erledigt</span>' : `<span class="pill ${st.cls}">${esc(st.label)}</span>`}
-        ${t.early && !done ? '<span class="pill early">früh dran</span>' : ''}
+        ${t.early && !done ? '<span class="pill early">lieber früh</span>' : ''}
         <button class="whobtn ${w}" data-act="cycleWho" data-id="${t.id}" aria-label="Zuständig: ${esc(who(w))}, tippen zum Ändern">${esc(who(w))}</button>
       </div>
-      ${!compact && (t.why || t.cond) ? `<details class="more"><summary>Warum, wann?</summary><div class="inner">${t.cond ? `<p><b>Nur relevant:</b> ${esc(t.cond)}</p>` : ''}${esc(t.why || '')}${t.link ? ` <a href="${t.link}" target="_blank" rel="noopener">Mehr</a>` : ''}
-        ${t.custom ? `<p><button class="linkbtn" data-act="delCustom" data-id="${t.id}">To-do löschen</button></p>` : (!t.custom && t.cond ? `<p><button class="linkbtn" data-act="hideTask" data-id="${t.id}">Betrifft uns nicht, ausblenden</button></p>` : '')}</div></details>` : ''}
+      ${!compact && t.custom ? `<button class="linkbtn small" data-act="editCustom" data-id="${t.id}" style="margin-top:4px">Ändern oder löschen</button>` : ''}
+      ${!compact && !t.custom && (t.why || t.cond) ? `<details class="more"><summary>Warum, wann?</summary><div class="inner">${t.cond ? `<p><b>Nur relevant:</b> ${esc(t.cond)}</p>` : ''}${esc(t.why || '')}${t.link ? ` <a href="${t.link}" target="_blank" rel="noopener">Mehr</a>` : ''}${t.go ? `<p><a href="#/${t.go[0]}">${esc(t.go[1])} ›</a></p>` : ''}
+        ${t.cond ? `<p><button class="linkbtn" data-act="hideTask" data-id="${t.id}">Betrifft uns nicht, ausblenden</button></p>` : ''}</div></details>` : ''}
     </div></li>`;
 }
 
@@ -158,7 +172,7 @@ function viewToday() {
   const p = preg();
   const wk = Math.min(41, Math.max(4, p.w));
   const W = WEEKS[wk];
-  const tasks = allTasks().map(t => [t, taskStatus(t, p)]).filter(([, s]) => s.g === 'now').sort((a, b) => (a[0].until ?? 99) - (b[0].until ?? 99));
+  const tasks = allTasks().map(t => [t, taskStatus(t, p)]).filter(([, s]) => s.g === 'now').sort((a, b) => taskUntil(a[0]) - taskUntil(b[0]));
   const next = allTasks().map(t => [t, taskStatus(t, p)]).filter(([t, s]) => (s.g === 'soon' || s.g === 'later') && t.from != null && !t.after).sort((a, b) => a[0].from - b[0].from)[0];
   const appt = state.appts.filter(a => a.date >= iso(today())).sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time))[0];
   const openQ = appt ? questionsFor(appt).length : 0;
@@ -244,8 +258,8 @@ function viewPlan(t) {
 function planTasks() {
   const p = preg();
   const list = allTasks().map(t => [t, taskStatus(t, p)]);
-  const by = g => list.filter(([, s]) => s.g === g).sort((a, b) => (a[0].until ?? 99) - (b[0].until ?? 99) || (a[0].from ?? 0) - (b[0].from ?? 0));
-  const now = by('now'), soon = by('soon'), later = by('later').sort((a, b) => a[0].from - b[0].from), done = by('done');
+  const by = g => list.filter(([, s]) => s.g === g).sort((a, b) => taskUntil(a[0]) - taskUntil(b[0]) || (a[0].from ?? 0) - (b[0].from ?? 0));
+  const now = by('now'), soon = by('soon'), later = by('later').sort((a, b) => (a[0].from ?? taskUntil(a[0])) - (b[0].from ?? taskUntil(b[0]))), done = by('done');
   const sect = (title, arr, hint, open = true) => arr.length ? `<details class="acc" ${open ? 'open' : ''}><summary><span class="grow">${title} <span class="muted small">${arr.length}</span></span>${icon('next', 'chev')}</summary><div class="inner">${hint ? `<p class="small muted">${hint}</p>` : ''}<ul class="list">${arr.map(([t]) => taskItem(t, p)).join('')}</ul></div></details>` : '';
   const hidden = Object.keys(state.tasks.hidden).filter(k => state.tasks.hidden[k]).length;
   return `<p class="muted small">Jede Aufgabe hat ein Zeitfenster: ab wann sie sinnvoll ist und bis wann es entspannt reicht.</p>
@@ -671,10 +685,29 @@ function ics() {
   MILESTONES.forEach(m => add(m.id, m.t, addDays(p.et, m.offset), '', 'Preggo-Meilenstein'));
   allTasks().filter(t => !state.tasks.done[t.id] && t.until && !t.after && dateOfWeek(t.until) >= iso(today()))
     .forEach(t => add('task-' + t.id, 'Spätestens: ' + t.t, dateOfWeek(t.until), '', (t.why || '') + ' (Zuständig: ' + who(state.tasks.who[t.id] || t.who) + ')'));
+  state.tasks.custom.filter(t => !state.tasks.done[t.id] && t.due && t.due >= iso(today()))
+    .forEach(t => add('task-' + t.id, 'Spätestens: ' + t.t, t.due, '', 'Eigenes To-do (Zuständig: ' + who(state.tasks.who[t.id] || t.who) + ')'));
   return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Preggo//DE', 'CALSCALE:GREGORIAN', 'X-WR-CALNAME:Preggo', ...ev, 'END:VCALENDAR'].join('\r\n');
 }
 
 /* ================= Events ================= */
+// Eigenes To-do anlegen oder ändern, mit optionalem Datum
+function customTaskSheet(old) {
+  const w = old ? state.tasks.who[old.id] || old.who || 'beide' : 'beide';
+  sheet({ title: old ? 'To-do ändern' : 'Eigenes To-do', submit: old ? 'Speichern' : 'Hinzufügen',
+    fields: [{ name: 't', label: 'Was ist zu tun?', required: true, value: old?.t },
+      { name: 'due', label: 'Bis wann?', type: 'date', value: old?.due, hint: 'Optional. Danach sortiert Preggo das To-do unter Jetzt, Bald oder Später ein.' },
+      { name: 'who', label: 'Wer kümmert sich?', type: 'select', value: w, options: WHO_ORDER.map(k => [k, who(k)]) }],
+    onDelete: old ? () => { const i = state.tasks.custom.findIndex(t => t.id === old.id); state.tasks.custom.splice(i, 1); save(); route(); toast('Gelöscht', () => { state.tasks.custom.splice(i, 0, old); save(); route(); }); } : null,
+    onSubmit: d => {
+      if (!d.t) return false;
+      const t = { id: old?.id || 'c' + uid(), t: d.t, who: d.who };
+      if (d.due) t.due = d.due;
+      if (old) { state.tasks.custom = state.tasks.custom.map(x => x.id === old.id ? t : x); delete state.tasks.who[old.id]; }
+      else state.tasks.custom.push(t);
+      save(); route();
+    } });
+}
 function cycleWho(id) {
   const t = allTasks().find(x => x.id === id);
   const cur = state.tasks.who[id] || t?.who || 'beide';
@@ -780,7 +813,8 @@ document.addEventListener('click', e => {
     case 'addCrave': sheet({ title: 'Neues Gelüst', submit: 'Hinzufügen', body: `<div class="chips">${CRAVING_IDEAS.map(t => `<button type="button" class="chip" onclick="this.closest('form').t.value=this.textContent">${esc(t)}</button>`).join('')}</div>`, fields: [{ name: 't', label: 'Worauf hattest du Lust?', required: true }], onSubmit: d => { if (!d.t) return false; addCrave(d.t); } }); break;
     case 'cravePlus': { const c = state.cravings.find(x => x.id === id); c.n++; save(); route(); break; }
     case 'craveMinus': { const i = state.cravings.findIndex(x => x.id === id), c = state.cravings[i]; if (c.n > 1) { c.n--; save(); route(); } else { state.cravings.splice(i, 1); save(); route(); toast('Entfernt', () => { state.cravings.splice(i, 0, c); save(); route(); }); } break; }
-    case 'addTask': sheet({ title: 'Eigenes To-do', submit: 'Hinzufügen', fields: [{ name: 't', label: 'Was ist zu tun?', required: true }, { name: 'who', label: 'Wer kümmert sich?', type: 'select', value: 'beide', options: WHO_ORDER.map(k => [k, who(k)]) }], onSubmit: d => { if (!d.t) return false; state.tasks.custom.push({ id: 'c' + uid(), t: d.t, who: d.who }); save(); route(); } }); break;
+    case 'addTask': customTaskSheet(); break;
+    case 'editCustom': customTaskSheet(state.tasks.custom.find(t => t.id === id)); break;
     case 'delCustom': { const i = state.tasks.custom.findIndex(t => t.id === id), old = state.tasks.custom[i]; state.tasks.custom.splice(i, 1); save(); route(); toast('Gelöscht', () => { state.tasks.custom.splice(i, 0, old); save(); route(); }); break; }
     case 'hideTask': state.tasks.hidden[id] = true; save(); route(); toast('Ausgeblendet', () => { delete state.tasks.hidden[id]; save(); route(); }); break;
     case 'unhideAll': state.tasks.hidden = {}; save(); route(); break;
