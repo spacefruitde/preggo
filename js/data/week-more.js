@@ -275,7 +275,7 @@ export const WEEK_MORE = {
     src: ['gba', 'fp']
   },
   41: {
-    can: 'Es wächst weiter und sammelt Reserven. Die Nägel wachsen weiter und die Haut wird trockener, deshalb sehen spätere Babys oft ein wenig schrumpelig aus.',
+    can: 'Es sammelt weiter Reserven. Die Nägel wachsen weiter und die Haut wird trockener, deshalb sehen spätere Babys oft ein wenig schrumpelig aus.',
     care: ['Ab 41+0 wird euch eine Einleitung angeboten, um 42+0 wird sie dringend empfohlen. Die Kontrollen sind jetzt meist alle 1 bis 2 Tage.'],
     ask: [['Wie läuft eine Einleitung bei Ihnen ab, und wie lange dauert sie?', 'Klinik'], ['Welche Methoden der Einleitung gibt es?', 'Klinik']],
     myth: 'Das erste Kind kommt immer zu spät.',
