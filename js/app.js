@@ -439,7 +439,7 @@ function wissenResults() {
     const row = (l, t) => t ? `<p class="small" style="margin:10px 0 0"><b>${l}</b><br>${esc(t)}</p>` : '';
     return list.map(w => `<details class="acc"><summary><span class="grow">${esc(w.t)}</span>${icon('next', 'chev')}</summary><div class="inner">
       ${w.calm ? `<p class="small" style="background:var(--sage-soft);color:var(--sage-ink);padding:8px 12px;border-radius:12px;margin:0"><b>Beruhigung:</b> ${esc(w.calm)}</p>` : ''}
-      ${row('Was ist das?', w.what)}${row('Wie häufig?', w.often)}${row('Wie wird es erkannt?', w.check)}${row('Was hilft?', w.help)}</div></details>`).join('');
+      ${row('Was ist das?', w.what)}${row('Wie häufig?', w.often)}${row('Wie wird es erkannt?', w.check)}${row('Was hilft?', w.help)}${srcLinks(w.src)}</div></details>`).join('');
   }
   const list = MYTHS.filter(m => !q || norm(m.q + ' ' + m.a).includes(q));
   if (!list.length) return `<p class="muted" style="text-align:center;margin:24px 0">Diesen Spruch kennen wir noch nicht. Ab damit ins Bingo.</p>`;
@@ -455,7 +455,7 @@ function viewWissen(tab) {
     <div id="wres">${wissenResults()}</div>
     <div class="card rose" style="margin-top:18px"><p style="margin:0"><b>Eure Sorge ist nicht dabei?</b> Schreibt sie auf die Fragenliste für die nächste Vorsorge. Bei akuten Beschwerden lieber einmal zu oft anrufen.</p>
       <div class="btnrow"><a class="btn line" href="#/planen/fragen">${icon('q')} Zur Fragenliste</a></div></div>
-    <p class="disclaimer">Jede Mythen-Antwort ist belegt, die Quelle steht beim Eintrag. Allgemeine Information, keine Diagnose.</p>`;
+    <p class="disclaimer">Jede Mythen-Antwort und jede Sorge ist belegt, die Quelle steht beim Eintrag. Allgemeine Information, keine Diagnose.</p>`;
 }
 
 function viewBag() {
