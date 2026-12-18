@@ -427,6 +427,10 @@ function viewGuide() {
 
 /* --- Mythen & Sorgen --- */
 const VERDICT = { mythos: ['Mythos', 'now'], teils: ['Teils wahr', 'soon'], stimmt: ['Stimmt', 'ok'] };
+function srcLinks(keys) {
+  const l = (keys || []).map(k => WEEK_MORE_SOURCES[k]).filter(Boolean);
+  return l.length ? `<p class="small muted" style="margin:6px 0 0">Quelle: ${l.map(([t, u]) => `<a href="${u}" target="_blank" rel="noopener">${esc(t)}</a>`).join(' · ')}</p>` : '';
+}
 function wissenResults() {
   const q = norm(ui.wissenQ || '');
   if (ui.wissenTab === 'sorgen') {
@@ -439,7 +443,7 @@ function wissenResults() {
   }
   const list = MYTHS.filter(m => !q || norm(m.q + ' ' + m.a).includes(q));
   if (!list.length) return `<p class="muted" style="text-align:center;margin:24px 0">Diesen Spruch kennen wir noch nicht. Ab damit ins Bingo.</p>`;
-  return list.map(m => { const [l, c] = VERDICT[m.v]; return `<details class="acc"><summary><span class="grow">„${esc(m.q)}“</span><span class="pill ${c}">${l}</span></summary><div class="inner"><p class="small" style="margin:0">${esc(m.a)}</p></div></details>`; }).join('');
+  return list.map(m => { const [l, c] = VERDICT[m.v]; return `<details class="acc"><summary><span class="grow">„${esc(m.q)}“</span><span class="pill ${c}">${l}</span></summary><div class="inner"><p class="small" style="margin:0">${esc(m.a)}</p>${srcLinks(m.src)}</div></details>`; }).join('');
 }
 function viewWissen(tab) {
   ui.wissenTab = tab === 'sorgen' ? 'sorgen' : 'mythen';
@@ -447,11 +451,11 @@ function viewWissen(tab) {
   return `${top('Mythen & Sorgen')}
     <p class="muted">Gut gemeinte Ratschläge im Faktencheck und bekannte Sorgen, ruhig erklärt. Das meiste davon ist selten oder gut behandelbar.</p>
     <div class="seg" role="tablist"><button role="tab" aria-selected="${t === 'mythen'}" data-act="wissenTab" data-tab="mythen">Mythen · ${MYTHS.length}</button><button role="tab" aria-selected="${t === 'sorgen'}" data-act="wissenTab" data-tab="sorgen">Sorgen erklärt · ${WORRIES.length}</button></div>
-    <div class="search" style="margin:12px 0">${icon('search')}<input type="search" id="wq" placeholder="${t === 'sorgen' ? 'z. B. Diabetes, Kaiserschnitt' : 'z. B. Kaffee, Katze, Arme heben'}" value="${esc(ui.wissenQ || '')}" aria-label="Suchen" autocomplete="off" enterkeyhint="search"><button class="sclear" data-act="clearSearch" aria-label="Suche leeren" ${ui.wissenQ ? '' : 'hidden'}>${icon('x')}</button></div>
+    <div class="search" style="margin:12px 0">${icon('search')}<input type="search" id="wq" placeholder="${t === 'sorgen' ? 'z. B. Diabetes, Kaiserschnitt' : 'z. B. Kaffee, Katze, Fliegen'}" value="${esc(ui.wissenQ || '')}" aria-label="Suchen" autocomplete="off" enterkeyhint="search"><button class="sclear" data-act="clearSearch" aria-label="Suche leeren" ${ui.wissenQ ? '' : 'hidden'}>${icon('x')}</button></div>
     <div id="wres">${wissenResults()}</div>
     <div class="card rose" style="margin-top:18px"><p style="margin:0"><b>Eure Sorge ist nicht dabei?</b> Schreibt sie auf die Fragenliste für die nächste Vorsorge. Bei akuten Beschwerden lieber einmal zu oft anrufen.</p>
       <div class="btnrow"><a class="btn line" href="#/planen/fragen">${icon('q')} Zur Fragenliste</a></div></div>
-    <p class="disclaimer">Entwürfe nach familienplanung.de (BIÖG), Netzwerk Gesund ins Leben, RKI und AWMF-Leitlinien. Allgemeine Information, keine Diagnose.</p>`;
+    <p class="disclaimer">Jede Mythen-Antwort ist belegt, die Quelle steht beim Eintrag. Allgemeine Information, keine Diagnose.</p>`;
 }
 
 function viewBag() {
@@ -810,7 +814,7 @@ document.addEventListener('click', e => {
     case 'wissenTab': go('#/wissen/' + el.dataset.tab); break;
     case 'etInfo': { const q = preg(), m = METHODS[state.setup.method]; sheet({ title: 'Errechneter Termin', body: `<p class="bigdate">${fmtLong(q.et)} ${parse(q.et).getFullYear()}</p>
       <p class="muted small" style="margin-top:0">ET heißt errechneter Entbindungstermin, das ist der Tag 40+0.${m ? ` Berechnet aus: ${esc(m.label)}.` : ''}</p>
-      <div class="card sage"><p style="margin:0"><b>Nur ein Richtwert.</b> Nur etwa 4 von 100 Babys kommen genau am ET. Normal ist alles zwischen 37+0 und 42+0, bei euch also vom <b>${fmt(addDays(q.et, -21))}</b> bis <b>${fmt(addDays(q.et, 14))}</b>.</p></div>
+      <div class="card sage"><p style="margin:0"><b>Nur ein Richtwert.</b> Nur sehr wenige Babys kommen genau am ET. Normal ist alles zwischen 37+0 und 42+0, bei euch also vom <b>${fmt(addDays(q.et, -21))}</b> bis <b>${fmt(addDays(q.et, 14))}</b>.</p></div>
       <p class="small">Korrigiert die Praxis den Termin nach dem Ultraschall, tragt ihr einfach den neuen ein. Alle Fristen und To-dos rechnen sich dann neu.</p>
       <a class="btn line block" href="#/setup" onclick="this.closest('dialog').close()">${icon('edit')} Termin ändern</a>` }); break; }
     case 'sswInfo': { const q = preg(); sheet({ title: 'Was heißt ' + q.w + '+' + q.d + '?', body: `<p><b>${q.w}+${q.d}</b> ist die Schreibweise aus Mutterpass und Praxis: <b>${q.w} volle Wochen und ${q.d} ${q.d === 1 ? 'Tag' : 'Tage'}</b>. Damit seid ihr in der <b>${q.w + 1}. Schwangerschaftswoche</b>, so wie man mit 30 Jahren im 31. Lebensjahr ist.</p><p>Gezählt wird ab dem ersten Tag der letzten Periode, nicht ab der Befruchtung. Die liegt meist etwa zwei Wochen später. Deshalb ist das Baby selbst rund zwei Wochen jünger, als die SSW sagt.</p><p class="small muted">Eine Schwangerschaft dauert so gezählt etwa 40 Wochen, der errechnete Termin ist 40+0.</p>` }); break; }
