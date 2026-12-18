@@ -380,3 +380,16 @@ body.cam-open{overflow:hidden}
 
 .etlink{border:0;background:none;padding:0;font:inherit;color:var(--accent-ink);font-weight:700;text-decoration:underline;text-decoration-thickness:1.5px;text-underline-offset:3px;text-decoration-color:color-mix(in srgb,var(--accent-ink) 40%,transparent);cursor:pointer}
 .bigdate{font-family:var(--serif);font-size:30px;line-height:1.2;margin:0 0 6px}
+
+/* Wochenseite: Vorsorge-Punkte und antippbare Fragen */
+ul.dots{margin:4px 0 0;padding-left:18px}
+ul.dots li{margin:0 0 6px}
+ul.dots li::marker{color:var(--accent)}
+.weekq{margin-top:6px}
+.weekq li{border-bottom:1px solid var(--line)}
+.weekq li:last-child{border-bottom:0}
+.weekq .item{width:100%;border:0;background:none;font:inherit;color:inherit;text-align:left;cursor:pointer;align-items:center;padding:12px 0}
+.weekq .item .meta{margin-top:2px}
+.weekq .qadd{flex:none;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:var(--accent);color:#fff}
+.weekq .qadd svg{width:18px;height:18px}
+.weekq [aria-pressed=true] .qadd{background:var(--sage-soft);color:var(--sage-ink)}

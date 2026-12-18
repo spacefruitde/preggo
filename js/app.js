@@ -1,6 +1,7 @@
 import { state, save, replaceState, resetState, uid, esc, who, WHO_ORDER, today, iso, parse, addDays, daysBetween, fmt, fmtLong, fmtShort,
   METHODS, calcEt, preg, dateOfWeek, icon, $, $$, toast, sheet, download } from './core.js';
-import { WEEKS, SOURCES_WEEK } from './data/weeks.js';
+import { WEEKS } from './data/weeks.js';
+import { WEEK_MORE, WEEK_MORE_SOURCES, WEEK_MORE_STAND } from './data/week-more.js';
 import { FRUIT_ART, LEN_MM } from './data/fruits.js';
 import { TASKS, MILESTONES } from './data/tasks.js';
 import { FOODS, RULES, CATS, EATEN, FOOD_SOURCES } from './data/foods.js';
@@ -203,7 +204,8 @@ function viewWeek(arg) {
   const p = preg();
   const cur = Math.min(41, Math.max(4, p.w));
   const n = Math.min(41, Math.max(4, parseInt(arg || cur, 10) || cur));
-  const W = WEEKS[n];
+  const W = WEEKS[n], M = WEEK_MORE[n];
+  const myth = MYTHS.find(m => m.q === M.myth);
   const range = `${fmtShort(dateOfWeek(n))} bis ${fmtShort(addDays(dateOfWeek(n), 6))}`;
   const strip = Object.keys(WEEKS).map(k => `<a href="#/woche/${k}" class="${+k === cur ? 'cur' : ''}" ${+k === n ? 'aria-current="true"' : ''}><small>SSW</small>${k}</a>`).join('');
   return `
@@ -216,11 +218,24 @@ function viewWeek(arg) {
     ${babyCard(n, false)}
     ${realSize(n)}
     <div class="card"><div class="sec"><div class="ic">${icon('baby')}</div><div><h3>Baby</h3><p>${esc(W.baby)}</p></div></div></div>
+    <div class="card"><div class="sec"><div class="ic">${icon('star')}</div><div><h3>Was euer Baby jetzt kann</h3><p>${esc(M.can)}</p></div></div></div>
     <div class="card"><div class="sec"><div class="ic">${icon('body')}</div><div><h3>Körper</h3><p>${esc(W.body)}</p></div></div></div>
     <div class="card sage"><div class="sec"><div class="ic">${icon('heart')}</div><div><h3>Für ${esc(who('partner'))}</h3><p>${esc(W.partner)}</p></div></div></div>
+    <div class="card"><div class="sec"><div class="ic">${icon('cal')}</div><div><h3>Vorsorge jetzt</h3><ul class="dots">${M.care.map(t => `<li>${esc(t)}</li>`).join('')}</ul></div></div></div>
+    <div class="card"><div class="sec"><div class="ic">${icon('q')}</div><div><h3>Fragen für den Termin</h3><p class="small muted" style="margin:0">Antippen, dann landen sie in eurer Fragenliste unter Planen.</p></div></div>
+      <ul class="list weekq">${M.ask.map(([t, cat], i) => { const on = weekQOn(t); return `<li><button class="item" data-act="weekQ" data-w="${n}" data-i="${i}" aria-pressed="${on}"><span class="body"><span class="title">${esc(t)}</span><span class="meta">${on ? 'Auf der Liste · ' : ''}für ${esc(cat)}</span></span><span class="qadd">${icon(on ? 'check' : 'plus')}</span></button></li>`; }).join('')}</ul></div>
     <div class="card sun"><div class="sec"><div class="ic">${icon('info')}</div><div><h3>Gut zu wissen</h3><p>${esc(W.know)}</p></div></div></div>
+    ${myth ? `<div class="card rose"><div class="sec"><div class="ic">${icon('sparkle')}</div><div><h3>Stimmt das?</h3><p style="margin:0 0 6px"><b>„${esc(myth.q)}“</b></p><span class="pill ${VERDICT[myth.v][1]}">${VERDICT[myth.v][0]}</span><p>${esc(myth.a)}</p></div></div></div>` : ''}
     ${W.call ? `<div class="callout"><b>Wann anrufen:</b> ${esc(W.call)}</div>` : ''}
-    <p class="disclaimer">Preggo informiert, ersetzt aber keine Hebamme oder Ärztin. Bei Unsicherheit lieber einmal zu viel anrufen.<br>Mehr lesen: ${SOURCES_WEEK.map(([t, u]) => `<a href="${u}" target="_blank" rel="noopener">${esc(t)}</a>`).join(' · ')}</p>`;
+    <p class="disclaimer">Preggo informiert, ersetzt aber keine Hebamme oder Ärztin. Bei Unsicherheit lieber einmal zu viel anrufen.<br>Quellen dieser Seite, Stand ${WEEK_MORE_STAND}: ${M.src.map(k => WEEK_MORE_SOURCES[k]).filter(Boolean).map(([t, u]) => `<a href="${u}" target="_blank" rel="noopener">${esc(t)}</a>`).join(' · ')}</p>`;
+}
+// Fragen der Wochenseite: antippen legt sie in die Fragenliste, nochmal antippen nimmt sie wieder raus
+const weekQOn = t => state.questions.some(q => !q.done && q.text === t);
+function toggleWeekQ(w, i) {
+  const [t, cat] = WEEK_MORE[w].ask[i];
+  if (weekQOn(t)) { state.questions = state.questions.filter(q => !(q.text === t && !q.done)); toast('Von der Fragenliste genommen'); }
+  else { state.questions.unshift({ id: uid(), text: t, for: cat, done: false }); toast('Auf der Fragenliste'); }
+  save(); route();
 }
 after.woche = () => { const a = $('#wstrip a[aria-current]'); a?.scrollIntoView({ inline: 'center', block: 'nearest' }); };
 
@@ -412,6 +427,10 @@ function viewGuide() {
 
 /* --- Mythen & Sorgen --- */
 const VERDICT = { mythos: ['Mythos', 'now'], teils: ['Teils wahr', 'soon'], stimmt: ['Stimmt', 'ok'] };
+function srcLinks(keys) {
+  const l = (keys || []).map(k => WEEK_MORE_SOURCES[k]).filter(Boolean);
+  return l.length ? `<p class="small muted" style="margin:6px 0 0">Quelle: ${l.map(([t, u]) => `<a href="${u}" target="_blank" rel="noopener">${esc(t)}</a>`).join(' · ')}</p>` : '';
+}
 function wissenResults() {
   const q = norm(ui.wissenQ || '');
   if (ui.wissenTab === 'sorgen') {
@@ -424,7 +443,7 @@ function wissenResults() {
   }
   const list = MYTHS.filter(m => !q || norm(m.q + ' ' + m.a).includes(q));
   if (!list.length) return `<p class="muted" style="text-align:center;margin:24px 0">Diesen Spruch kennen wir noch nicht. Ab damit ins Bingo.</p>`;
-  return list.map(m => { const [l, c] = VERDICT[m.v]; return `<details class="acc"><summary><span class="grow">„${esc(m.q)}“</span><span class="pill ${c}">${l}</span></summary><div class="inner"><p class="small" style="margin:0">${esc(m.a)}</p></div></details>`; }).join('');
+  return list.map(m => { const [l, c] = VERDICT[m.v]; return `<details class="acc"><summary><span class="grow">„${esc(m.q)}“</span><span class="pill ${c}">${l}</span></summary><div class="inner"><p class="small" style="margin:0">${esc(m.a)}</p>${srcLinks(m.src)}</div></details>`; }).join('');
 }
 function viewWissen(tab) {
   ui.wissenTab = tab === 'sorgen' ? 'sorgen' : 'mythen';
@@ -432,11 +451,11 @@ function viewWissen(tab) {
   return `${top('Mythen & Sorgen')}
     <p class="muted">Gut gemeinte Ratschläge im Faktencheck und bekannte Sorgen, ruhig erklärt. Das meiste davon ist selten oder gut behandelbar.</p>
     <div class="seg" role="tablist"><button role="tab" aria-selected="${t === 'mythen'}" data-act="wissenTab" data-tab="mythen">Mythen · ${MYTHS.length}</button><button role="tab" aria-selected="${t === 'sorgen'}" data-act="wissenTab" data-tab="sorgen">Sorgen erklärt · ${WORRIES.length}</button></div>
-    <div class="search" style="margin:12px 0">${icon('search')}<input type="search" id="wq" placeholder="${t === 'sorgen' ? 'z. B. Diabetes, Kaiserschnitt' : 'z. B. Kaffee, Katze, Arme heben'}" value="${esc(ui.wissenQ || '')}" aria-label="Suchen" autocomplete="off" enterkeyhint="search"><button class="sclear" data-act="clearSearch" aria-label="Suche leeren" ${ui.wissenQ ? '' : 'hidden'}>${icon('x')}</button></div>
+    <div class="search" style="margin:12px 0">${icon('search')}<input type="search" id="wq" placeholder="${t === 'sorgen' ? 'z. B. Diabetes, Kaiserschnitt' : 'z. B. Kaffee, Katze, Fliegen'}" value="${esc(ui.wissenQ || '')}" aria-label="Suchen" autocomplete="off" enterkeyhint="search"><button class="sclear" data-act="clearSearch" aria-label="Suche leeren" ${ui.wissenQ ? '' : 'hidden'}>${icon('x')}</button></div>
     <div id="wres">${wissenResults()}</div>
     <div class="card rose" style="margin-top:18px"><p style="margin:0"><b>Eure Sorge ist nicht dabei?</b> Schreibt sie auf die Fragenliste für die nächste Vorsorge. Bei akuten Beschwerden lieber einmal zu oft anrufen.</p>
       <div class="btnrow"><a class="btn line" href="#/planen/fragen">${icon('q')} Zur Fragenliste</a></div></div>
-    <p class="disclaimer">Entwürfe nach familienplanung.de (BIÖG), Netzwerk Gesund ins Leben, RKI und AWMF-Leitlinien. Allgemeine Information, keine Diagnose.</p>`;
+    <p class="disclaimer">Jede Mythen-Antwort ist belegt, die Quelle steht beim Eintrag. Allgemeine Information, keine Diagnose.</p>`;
 }
 
 function viewBag() {
@@ -795,7 +814,7 @@ document.addEventListener('click', e => {
     case 'wissenTab': go('#/wissen/' + el.dataset.tab); break;
     case 'etInfo': { const q = preg(), m = METHODS[state.setup.method]; sheet({ title: 'Errechneter Termin', body: `<p class="bigdate">${fmtLong(q.et)} ${parse(q.et).getFullYear()}</p>
       <p class="muted small" style="margin-top:0">ET heißt errechneter Entbindungstermin, das ist der Tag 40+0.${m ? ` Berechnet aus: ${esc(m.label)}.` : ''}</p>
-      <div class="card sage"><p style="margin:0"><b>Nur ein Richtwert.</b> Nur etwa 4 von 100 Babys kommen genau am ET. Normal ist alles zwischen 37+0 und 42+0, bei euch also vom <b>${fmt(addDays(q.et, -21))}</b> bis <b>${fmt(addDays(q.et, 14))}</b>.</p></div>
+      <div class="card sage"><p style="margin:0"><b>Nur ein Richtwert.</b> Nur sehr wenige Babys kommen genau am ET. Normal ist alles zwischen 37+0 und 42+0, bei euch also vom <b>${fmt(addDays(q.et, -21))}</b> bis <b>${fmt(addDays(q.et, 14))}</b>.</p></div>
       <p class="small">Korrigiert die Praxis den Termin nach dem Ultraschall, tragt ihr einfach den neuen ein. Alle Fristen und To-dos rechnen sich dann neu.</p>
       <a class="btn line block" href="#/setup" onclick="this.closest('dialog').close()">${icon('edit')} Termin ändern</a>` }); break; }
     case 'sswInfo': { const q = preg(); sheet({ title: 'Was heißt ' + q.w + '+' + q.d + '?', body: `<p><b>${q.w}+${q.d}</b> ist die Schreibweise aus Mutterpass und Praxis: <b>${q.w} volle Wochen und ${q.d} ${q.d === 1 ? 'Tag' : 'Tage'}</b>. Damit seid ihr in der <b>${q.w + 1}. Schwangerschaftswoche</b>, so wie man mit 30 Jahren im 31. Lebensjahr ist.</p><p>Gezählt wird ab dem ersten Tag der letzten Periode, nicht ab der Befruchtung. Die liegt meist etwa zwei Wochen später. Deshalb ist das Baby selbst rund zwei Wochen jünger, als die SSW sagt.</p><p class="small muted">Eine Schwangerschaft dauert so gezählt etwa 40 Wochen, der errechnete Termin ist 40+0.</p>` }); break; }
@@ -822,6 +841,7 @@ document.addEventListener('click', e => {
     case 'showAppt': e.preventDefault(); showAppt(state.appts.find(a => a.id === id)); break;
     case 'editAppt': apptSheet(state.appts.find(a => a.id === id)); break;
     case 'exportIcs': download('preggo-termine.ics', ics(), 'text/calendar'); toast('Kalenderdatei erstellt'); break;
+    case 'weekQ': toggleWeekQ(+el.dataset.w, +el.dataset.i); break;
     case 'delQ': { const i = state.questions.findIndex(q => q.id === id), old = state.questions[i]; state.questions.splice(i, 1); save(); route(); toast('Frage gelöscht', () => { state.questions.splice(i, 0, old); save(); route(); }); break; }
     case 'addContact': contactSheet(); break;
     case 'editContact': contactSheet(state.contacts.find(c => c.id === id)); break;

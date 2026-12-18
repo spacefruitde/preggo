@@ -62,10 +62,14 @@ nav.tabs a[aria-current=page] svg{background:var(--lila-soft);border-radius:99px
 .empty.frech h2{font-size:34px;margin:0 0 8px;line-height:1.02}
 .empty.frech p{color:var(--ink);font-size:18px}
 
+/* Fragen der Wochenseite: Plus-Knopf wie die übrigen Füllknöpfe */
+.weekq .qadd{background:var(--plum-fill)}
+ul.dots li::marker{color:var(--lila)}
+
 /* Dunkel: auf Pink steht Bordeaux statt Weiß (muss nach den Regeln oben stehen) */
 @media (prefers-color-scheme:dark){
   .card.tint,.card.tint :not(.btn):not(.btn *){color:#5b0733!important}
   .card.tint .btn{background:#5b0733;color:#fff4ef}
-  .btn:not(.ghost):not(.line):not(.danger),.seg button[aria-selected=true],.fab,.bigbtn,.bingo button[aria-pressed=true],.acc summary .muted.small{color:#5b0733}
+  .btn:not(.ghost):not(.line):not(.danger),.seg button[aria-selected=true],.fab,.bigbtn,.bingo button[aria-pressed=true],.acc summary .muted.small,.weekq [aria-pressed=false] .qadd{color:#5b0733}
   .check:checked::after{border-color:#5b0733}
 }
