@@ -59,6 +59,13 @@ export const WEEK_MORE_SOURCES = {
   haar: ['Costigan u. a. 2006: Sodbrennen und Haare (Birth)', 'https://pubmed.ncbi.nlm.nih.gov/17150070/'],
   utah: ['University of Utah Health: Sodbrennen und Babyhaare', 'https://healthcare.utah.edu/healthfeed/2016/04/heartburn-and-infant-hair'],
   pstg: ['§ 20 Personenstandsgesetz: Anzeige durch Einrichtungen', 'https://www.gesetze-im-internet.de/pstg/__20.html'],
+  cleveland: ['Cleveland Clinic: Nabelschnur um den Hals (2025)', 'https://my.clevelandclinic.org/health/diseases/nuchal-cord'],
+  nhshaar: ['NHS: Haare färben in der Schwangerschaft', 'https://www.nhs.uk/common-health-questions/pregnancy/is-it-safe-to-use-hair-dye-when-i-am-pregnant-or-breastfeeding/'],
+  uktis: ['UKTIS/Bumps: Sauna und Whirlpool in der Schwangerschaft', 'https://medicinesinpregnancy.org/leaflets-a-z/saunashot-tubs/'],
+  lllc: ['La Leche League Kanada: Spielt die Brustgröße eine Rolle?', 'https://www.lllc.ca/node/3610'],
+  iqwigpda: ['gesundheitsinformation.de (IQWiG): PDA und andere Schmerzmittel bei der Geburt', 'https://www.gesundheitsinformation.de/periduralanaesthesie-pda-und-andere-medikamente-gegen-schmerzen-bei-der-geburt.html'],
+  merckvet: ['MSD/Merck Veterinary Manual: Toxoplasmose', 'https://www.merckvetmanual.com/dog-owners/disorders-affecting-multiple-body-systems-of-dogs/toxoplasmosis-in-dogs'],
+  cdctoxo: ['CDC: Risikofaktoren für Toxoplasmose (2025)', 'https://www.cdc.gov/toxoplasmosis/risk-factors/index.html'],
 };
 
 export const WEEK_MORE = {
@@ -325,7 +332,7 @@ export const WEEK_MORE = {
     can: 'Es darf sich Zeit lassen: Als übertragen gilt eine Schwangerschaft erst ab 42+0, und das ist sehr selten.',
     care: ['Ab 41+0 kann eine Einleitung angeboten werden, ab 41+3 wird sie empfohlen und ab 42+0 dringend empfohlen.'],
     ask: [['Wie läuft eine Einleitung bei Ihnen ab, und wie lange dauert sie?', 'Klinik'], ['Welche Methoden der Einleitung gibt es?', 'Klinik']],
-    myth: 'Kurz vor der Geburt bewegt sich das Baby weniger.',
-    src: ['fp10', 'awmf', 'iqwig', 'tommys', 'msdk']
+    myth: 'Eine PDA macht dauerhafte Rückenschmerzen.',
+    src: ['fp10', 'awmf', 'iqwig', 'tommys', 'msdk', 'iqwigpda']
   }
 };
