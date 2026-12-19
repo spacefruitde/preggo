@@ -623,14 +623,26 @@ function viewNames() {
 }
 after.namen = () => {
   const card = $('#ncard'); if (!card) return;
-  let x0 = null, dx = 0;
-  card.addEventListener('pointerdown', e => { x0 = e.clientX; card.setPointerCapture(e.pointerId); card.style.transition = 'none'; });
-  card.addEventListener('pointermove', e => { if (x0 == null) return; dx = e.clientX - x0; card.style.transform = `translateX(${dx}px) rotate(${dx / 20}deg)`; });
-  card.addEventListener('pointerup', () => { card.style.transition = ''; if (Math.abs(dx) > 90) vote(dx > 0); else card.style.transform = ''; x0 = null; dx = 0; });
+  let x0 = null, y0 = 0, dx = 0;
+  const end = commit => { card.style.transition = ''; if (commit && Math.abs(dx) > 90) vote(dx > 0); else card.style.transform = ''; x0 = null; dx = 0; };
+  card.addEventListener('pointerdown', e => { x0 = e.clientX; y0 = e.clientY; card.setPointerCapture(e.pointerId); card.style.transition = 'none'; });
+  card.addEventListener('pointermove', e => {
+    if (x0 == null) return;
+    dx = e.clientX - x0;
+    // Eher senkrecht gewischt: Seite scrollen lassen, Karte nicht bewegen
+    if (Math.abs(dx) < 10 && Math.abs(e.clientY - y0) > 10) { x0 = null; dx = 0; card.style.transition = ''; card.style.transform = ''; return; }
+    card.style.transform = `translateX(${dx}px) rotate(${dx / 20}deg)`;
+  });
+  card.addEventListener('pointerup', () => end(true));
+  // Übernimmt der Browser die Geste (z. B. zum Scrollen), kommt kein pointerup: Karte zurück in die Mitte statt am Rand hängen
+  card.addEventListener('pointercancel', () => end(false));
+  card.addEventListener('lostpointercapture', () => { if (x0 != null) end(false); });
 };
 function vote(yes) {
   const card = $('#ncard'); if (!card) return;
   const n = card.dataset.name, turn = state.names.turn;
+  // Inline-Transform vom Ziehen würde die Ausflug-Klasse überdecken
+  card.style.transition = ''; card.style.transform = '';
   card.classList.add(yes ? 'out-r' : 'out-l');
   state.names.votes[turn][n] = yes ? 1 : 0;
   const other = turn === 'sie' ? 'partner' : 'sie';
