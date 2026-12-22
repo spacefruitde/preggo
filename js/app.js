@@ -6,6 +6,7 @@ import { FRUIT_ART, LEN_MM } from './data/fruits.js';
 import { TASKS, MILESTONES } from './data/tasks.js';
 import { FOODS, RULES, CATS, EATEN, FOOD_SOURCES } from './data/foods.js';
 import { NORMAL, BINGO, NAMES, BAG, CONTACT_ROLES, GUIDE, GUIDE_SOURCES } from './data/extras.js';
+import { GUIDE_FAMILY, GUIDE_FAMILY_SOURCES, FREEBIES, PARTY_STEPS, PARTY_IDEAS, PARTY_FOOD } from './data/family.js';
 import { MYTHS, WORRIES } from './data/myths.js';
 import { FIRSTS, BUCKET_IDEAS, CRAVING_IDEAS } from './data/moments.js';
 import { WHY } from './data/food-why.js';
@@ -28,7 +29,9 @@ const routes = {
   namen: () => viewNames(),
   tasche: () => viewBag(),
   wehen: () => viewTimer(),
-  geld: () => viewGuide(),
+  geld: a => viewGuide(a),
+  gratis: () => viewFree(),
+  babyparty: () => viewParty(),
   wissen: a => viewWissen(a),
   momente: a => viewMoments(a),
   bucket: () => viewBucket(),
@@ -36,7 +39,7 @@ const routes = {
   einstellungen: () => viewSettings(),
   setup: () => viewSetup()
 };
-const TAB_OF = { heute: 'heute', woche: 'woche', planen: 'planen', essen: 'essen', mehr: 'mehr', normal: 'mehr', bingo: 'mehr', namen: 'mehr', tasche: 'mehr', wehen: 'mehr', geld: 'mehr', wissen: 'mehr', momente: 'mehr', bucket: 'mehr', gelueste: 'mehr', einstellungen: 'mehr' };
+const TAB_OF = { heute: 'heute', woche: 'woche', planen: 'planen', essen: 'essen', mehr: 'mehr', normal: 'mehr', bingo: 'mehr', namen: 'mehr', tasche: 'mehr', wehen: 'mehr', geld: 'mehr', gratis: 'mehr', babyparty: 'mehr', wissen: 'mehr', momente: 'mehr', bucket: 'mehr', gelueste: 'mehr', einstellungen: 'mehr' };
 
 function route() {
   const [name, arg] = location.hash.replace(/^#\/?/, '').split('/');
@@ -51,7 +54,7 @@ function route() {
 }
 const after = {};
 const go = h => { if (location.hash === h) route(); else location.hash = h; };
-window.addEventListener('hashchange', () => { route(); scrollTo(0, 0); });
+window.addEventListener('hashchange', () => { route(); scrollTo(0, 0); const m = location.hash.match(/^#\/geld\/(\w+)$/); if (m) document.getElementById('g-' + m[1])?.scrollIntoView(); });
 
 const top = (title, back = '#/mehr', extra = '') => `<div class="top"><a class="iconbtn" href="${back}" aria-label="Zurück">${icon('back')}</a><div class="grow"></div>${extra}</div><h1>${title}</h1>`;
 
@@ -142,7 +145,7 @@ function taskItem(t, p, { compact = false } = {}) {
         <button class="whobtn ${w}" data-act="cycleWho" data-id="${t.id}" aria-label="Zuständig: ${esc(who(w))}, tippen zum Ändern">${esc(who(w))}</button>
       </div>
       ${!compact && t.custom ? `<button class="linkbtn small" data-act="editCustom" data-id="${t.id}" style="margin-top:4px">Ändern oder löschen</button>` : ''}
-      ${!compact && !t.custom && (t.why || t.cond) ? `<details class="more"><summary>Warum, wann?</summary><div class="inner">${t.cond ? `<p><b>Nur relevant:</b> ${esc(t.cond)}</p>` : ''}${esc(t.why || '')}${t.link ? ` <a href="${t.link}" target="_blank" rel="noopener">Mehr</a>` : ''}${t.go ? `<p><a href="#/${t.go[0]}">${esc(t.go[1])} ›</a></p>` : ''}
+      ${!compact && !t.custom && (t.why || t.cond) ? `<details class="more"><summary>Warum, wann?</summary><div class="inner">${t.cond ? `<p><b>Nur relevant:</b> ${esc(t.cond)}</p>` : ''}${esc(t.why || '')}${t.link ? ` <a href="${t.link}" target="_blank" rel="noopener">Mehr</a>` : ''}${t.go ? `<p><a href="#/${t.go[0]}${t.go[2] ? '/' + t.go[2] : ''}">${esc(t.go[1])} ›</a></p>` : ''}
         ${t.cond ? `<p><button class="linkbtn" data-act="hideTask" data-id="${t.id}">Betrifft uns nicht, ausblenden</button></p>` : ''}</div></details>` : ''}
     </div></li>`;
 }
@@ -387,11 +390,13 @@ function viewMore() {
   const tiles = [
     ['normal', 'q', 'Ist das normal?', 'Beschwerden in drei Stufen', 'sage'],
     ['wissen', 'book', 'Mythen & Sorgen', 'Faktencheck, ruhig erklärt', 'rose'],
-    ['geld', 'euro', 'Elterngeld & Co.', 'Behörden entspannt erklärt', 'sun'],
+    ['geld', 'euro', 'Geld & Behörden', 'Elterngeld, Versicherungen, Sparen', 'sun'],
+    ['gratis', 'gift', 'Gratis fürs Baby', 'Was es wann umsonst gibt', 'sage'],
     ['momente', 'heart', 'Erinnerungen', 'Erste Male, Briefe, Bauchfotos', 'rose'],
     ['bucket', 'sparkle', 'Bucket-Liste', 'Was ihr vorher noch erleben wollt', 'sage'],
     ['gelueste', 'food', 'Gelüste', 'Eure Heißhunger-Hitliste', 'sun'],
     ['tasche', 'bag', 'Kliniktasche', 'Packliste zum Abhaken', ''],
+    ['babyparty', 'cake', 'Babyparty', 'Planen, einladen, feiern', 'rose'],
     ['wehen', 'timer', 'Wehen-Timer', 'Abstände und Dauer', 'rose'],
     ['namen', 'star', 'Namen finden', 'Treffer nur bei doppeltem Ja', ''],
     ['bingo', 'grid', 'Bullshit-Bingo', 'Für gut gemeinte Sprüche', 'sun']
@@ -417,12 +422,55 @@ function viewNormal() {
     <p class="disclaimer">Allgemeine Information nach familienplanung.de und den Mutterschafts-Richtlinien. Keine Diagnose.</p>`;
 }
 
-function viewGuide() {
-  return `${top('Elterngeld & Co.')}
+function viewGuide(id) {
+  const all = [...GUIDE, ...GUIDE_FAMILY];
+  return `${top('Geld & Behörden')}
     <div class="card tint"><p style="margin:0"><b>Erst mal durchatmen.</b> Fast alles hier hat Zeit bis kurz vor oder nach der Geburt.</p></div>
-    ${GUIDE.map((g, i) => `<details class="acc" ${i === 0 ? 'open' : ''}><summary><span class="grow">${esc(g.t)}</span>${icon('next', 'chev')}</summary><div class="inner">
+    ${all.map((g, i) => `<details class="acc" ${g.id ? `id="g-${g.id}"` : ''} ${(id ? g.id === id : i === 0) ? 'open' : ''}><summary><span class="grow">${esc(g.t)}</span>${icon('next', 'chev')}</summary><div class="inner">
       ${g.calm ? `<p class="small" style="background:var(--sage-soft);color:var(--sage-ink);padding:8px 12px;border-radius:12px"><b>Beruhigung:</b> ${esc(g.calm)}</p>` : ''}${g.body}</div></details>`).join('')}
-    <p class="disclaimer">Stand Dezember 2026. Keine Steuer- oder Rechtsberatung. Quellen: ${GUIDE_SOURCES.map(([t, u]) => `<a href="${u}" target="_blank" rel="noopener">${esc(t)}</a>`).join(' · ')}</p>`;
+    <p class="disclaimer">Stand Dezember 2026. Keine Steuer-, Rechts- oder Versicherungsberatung. Links ohne Provision. Quellen: ${[...GUIDE_SOURCES, ...GUIDE_FAMILY_SOURCES].map(([t, u]) => `<a href="${u}" target="_blank" rel="noopener">${esc(t)}</a>`).join(' · ')}</p>`;
+}
+
+/* --- Gratis fürs Baby --- */
+function viewFree() {
+  const all = FREEBIES.flatMap(g => g.items), done = state.gratis.done;
+  const row = i => `<li class="item ${done[i.id] ? 'done' : ''}">
+    <input class="check" type="checkbox" ${done[i.id] ? 'checked' : ''} data-act="toggleFree" data-id="${i.id}" aria-label="${esc(i.n)} erledigt">
+    <div class="body"><div class="title">${esc(i.n)}</div><p class="small" style="margin:4px 0 0">${esc(i.what)}</p>
+      <div class="meta"><span class="pill wrap">${esc(i.w)}</span></div>
+      <details class="more"><summary>So geht’s</summary><div class="inner"><p>${esc(i.how)}</p><p><b>Gut zu wissen:</b> ${esc(i.tip)}</p>${i.url ? `<p><a href="${i.url}" target="_blank" rel="noopener">Zum Angebot ›</a></p>` : ''}</div></details></div></li>`;
+  return `${top('Gratis fürs Baby')}
+    <p class="muted">Was es wann umsonst gibt. ${all.filter(i => done[i.id]).length} von ${all.length} abgehakt. Alles freiwillig, ihr verpasst nichts Wichtiges.</p>
+    <div class="card sun"><p style="margin:0"><b>Bezahlt wird mit Werbung.</b> Die Clubs wollen eure Daten und schicken Post. Legt euch dafür am besten eine eigene E-Mail-Adresse an und meldet euch nur dort an, wo ihr sowieso einkauft.</p></div>
+    ${FREEBIES.map(g => `<div class="group-h"><h2>${esc(g.g)}</h2></div><p class="small muted" style="margin:0">${esc(g.hint)}</p><div class="card" style="padding:4px 18px"><ul class="list">${g.items.map(row).join('')}</ul></div>`).join('')}
+    <p class="disclaimer">Stand Dezember 2026. Inhalte und Bedingungen ändern sich oft, es gilt, was der Anbieter auf seiner Seite schreibt. Links ohne Provision.</p>`;
+}
+
+/* --- Babyparty --- */
+const GUEST = { '': ['offen', ''], ja: ['kommt', 'ok'], nein: ['kommt nicht', 'now'] };
+function viewParty() {
+  const p = state.party, t = iso(today());
+  const steps = [...PARTY_STEPS, ...p.custom.map(c => ({ ...c, custom: true }))];
+  const when = s => {
+    if (!p.date || s.d == null) return '';
+    const day = addDays(p.date, -s.d);
+    return `<div class="meta"><span class="pill ${!p.done[s.id] && day <= t ? 'now' : ''}">${s.d < 0 ? 'nach der Party' : day <= t ? 'am besten jetzt' : `bis ${fmtShort(day)}`}</span></div>`;
+  };
+  const step = s => `<li class="item ${p.done[s.id] ? 'done' : ''}"><input class="check" type="checkbox" ${p.done[s.id] ? 'checked' : ''} data-act="toggleParty" data-id="${s.id}" aria-label="${esc(s.t)}"><div class="body"><div class="title">${esc(s.t)}</div>${when(s)}</div>
+    ${s.custom ? `<button class="iconbtn" data-act="delParty" data-id="${s.id}" aria-label="Löschen">${icon('trash')}</button>` : ''}</li>`;
+  const yes = p.guests.filter(g => g.s === 'ja').length;
+  return `${top('Babyparty')}
+    <p class="muted">Eine gute Zeit ist etwa zwei Monate vor dem Termin, bei euch um den <b>${fmt(addDays(state.setup.et, -60))}</b>. Dann ist der Bauch schön rund und Feiern noch nicht zu anstrengend.</p>
+    <div class="card tint"><div style="display:flex;gap:10px;align-items:center;justify-content:space-between"><div><p class="eyebrow" style="margin:0">Termin</p><b>${p.date ? fmtLong(p.date) : 'Noch offen'}</b></div><button class="btn sm line" data-act="partyDate">${icon('cal')} ${p.date ? 'Ändern' : 'Festlegen'}</button></div></div>
+    <div class="group-h"><h2>Schritt für Schritt</h2></div>
+    <div class="card" style="padding:4px 18px"><ul class="list">${steps.map(step).join('')}</ul></div>
+    <div class="btnrow"><button class="btn line" data-act="addParty">${icon('plus')} Eigener Punkt</button></div>
+    <div class="group-h"><h2>Gäste</h2>${p.guests.length ? `<span class="count">${yes} von ${p.guests.length} kommen</span>` : ''}</div>
+    ${p.guests.length ? `<div class="card" style="padding:4px 18px"><ul class="list">${p.guests.map(g => `<li class="item"><div class="body"><div class="title">${esc(g.n)}</div></div><button class="pill ${GUEST[g.s || ''][1]}" style="border:0;cursor:pointer" data-act="guest" data-id="${g.id}" aria-label="${esc(g.n)}: ${GUEST[g.s || ''][0]}, tippen zum Ändern">${GUEST[g.s || ''][0]}</button><button class="iconbtn" data-act="delGuest" data-id="${g.id}" aria-label="Löschen">${icon('trash')}</button></li>`).join('')}</ul></div>` : '<p class="small muted" style="margin:0">Noch niemand auf der Liste.</p>'}
+    <div class="btnrow"><button class="btn line" data-act="addGuest">${icon('plus')} Gast hinzufügen</button></div>
+    <div class="group-h"><h2>Ideen</h2></div>
+    ${PARTY_IDEAS.map(([a, b]) => `<details class="acc"><summary><span class="grow">${esc(a)}</span>${icon('next', 'chev')}</summary><div class="inner"><p style="margin:0">${esc(b)}</p></div></details>`).join('')}
+    <div class="card sage"><p><b>Buffet für alle.</b> ${esc(PARTY_FOOD)}</p><p><a href="#/essen">Einzelne Lebensmittel nachschlagen ›</a></p></div>`;
 }
 
 /* --- Mythen & Sorgen --- */
@@ -862,6 +910,11 @@ document.addEventListener('click', e => {
     case 'clearSearch': { const inp = el.parentElement.querySelector('input'); inp.value = ''; inp.dispatchEvent(new Event('input', { bubbles: true })); inp.focus(); break; }
     case 'food': foodSheet(FOODS.find(f => f.id === id)); break;
     case 'addBag': sheet({ title: 'Eigenes für die Tasche', submit: 'Hinzufügen', fields: [{ name: 't', label: 'Was soll mit?', required: true }], onSubmit: d => { if (!d.t) return false; state.bag.custom.push({ id: 'b' + uid(), t: d.t }); save(); route(); } }); break;
+    case 'partyDate': sheet({ title: 'Wann feiert ihr?', fields: [{ name: 'date', label: 'Datum', type: 'date', value: state.party.date }], onSubmit: d => { state.party.date = d.date; save(); route(); } }); break;
+    case 'addParty': sheet({ title: 'Eigener Punkt', submit: 'Hinzufügen', fields: [{ name: 't', label: 'Was ist zu tun?', required: true }], onSubmit: d => { if (!d.t) return false; state.party.custom.push({ id: 'p' + uid(), t: d.t }); save(); route(); } }); break;
+    case 'addGuest': sheet({ title: 'Gast hinzufügen', submit: 'Hinzufügen', fields: [{ name: 'n', label: 'Name', required: true }], onSubmit: d => { if (!d.n) return false; state.party.guests.push({ id: 'g' + uid(), n: d.n, s: '' }); save(); route(); } }); break;
+    case 'guest': { const g = state.party.guests.find(x => x.id === id), o = ['', 'ja', 'nein']; g.s = o[(o.indexOf(g.s || '') + 1) % 3]; save(); route(); break; }
+    case 'delGuest': case 'delParty': { const l = act === 'delGuest' ? state.party.guests : state.party.custom, i = l.findIndex(x => x.id === id), old = l[i]; l.splice(i, 1); save(); route(); toast('Gelöscht', () => { l.splice(i, 0, old); save(); route(); }); break; }
     case 'delBag': state.bag.custom = state.bag.custom.filter(c => c.id !== id); save(); route(); break;
     case 'resetBag': { const old = state.bag.done; state.bag.done = {}; save(); route(); toast('Liste zurückgesetzt', () => { state.bag.done = old; save(); route(); }); break; }
     case 'contraction': { const c = state.contractions, last = c[c.length - 1]; if (last && !last.e) last.e = Date.now(); else c.push({ s: Date.now() }); if (c.length > 200) c.splice(0, c.length - 200); save(); route(); break; }
@@ -901,6 +954,7 @@ document.addEventListener('change', e => {
   if (act === 'toggleQ') { const q = state.questions.find(x => x.id === id); q.done = el.checked; save(); setTimeout(route, 250); }
   if (act === 'toggleBucket') { const b = state.bucket.find(x => x.id === id); b.done = el.checked; b.d = el.checked ? iso(today()) : null; save(); setTimeout(route, 300); if (el.checked) toast('Erlebt ✨'); }
   if (act === 'toggleBag') { if (el.checked) state.bag.done[id] = true; else delete state.bag.done[id]; save(); route(); }
+  if (act === 'toggleFree' || act === 'toggleParty') { const m = act === 'toggleFree' ? state.gratis.done : state.party.done; if (el.checked) m[id] = true; else delete m[id]; save(); setTimeout(route, 250); }
   if (act === 'importData' && el.files[0]) importData(el.files[0]);
   if (act === 'photoFile' && el.files.length) Promise.all([...el.files].map(addFromFile)).then(() => { route(); toast(el.files.length > 1 ? 'Fotos hinzugefügt. Datum prüfen per Antippen.' : 'Foto hinzugefügt. Datum prüfen per Antippen.'); }, () => toast('Dieses Bild kann Preggo nicht lesen'));
 });
