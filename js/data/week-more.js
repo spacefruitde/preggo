@@ -84,6 +84,15 @@ export const WEEK_MORE_SOURCES = {
   iqwigbel: ['gesundheitsinformation.de (IQWiG): Beckenendlage, äußere Wendung (Stand 07/2026)', 'https://www.gesundheitsinformation.de/pdf/geburt/eh_beckenendlage_aeussere-wendung.pdf'],
   gbanipt: ['G-BA: Versicherteninformation Bluttest auf Trisomien (08/2026)', 'https://www.g-ba.de/downloads/17-98-5156/2026-08-25_G-BA_Versicherteninformation_NIPT_bf.pdf'],
   gbwb: ['gesund.bund.de: Wochenbettdepression', 'https://gesund.bund.de/wochenbettdepression'],
+  aafp: ['American Family Physician: Blutungen im ersten Drittel (2019, englisch)', 'https://www.aafp.org/pubs/afp/issues/2019/0201/p166.html'],
+  nice: ['NICE-Leitlinie NG126: Diagnose in der Frühschwangerschaft (englisch)', 'https://www.nice.org.uk/guidance/NG126/chapter/diagnosis-of-viable-intrauterine-pregnancy-and-of-tubal-ectopic-pregnancy'],
+  bmjfg: ['BMJ 2015: Studie zu sicheren Ultraschall-Kriterien (englisch)', 'https://pmc.ncbi.nlm.nih.gov/articles/PMC4580727'],
+  statwin: ['StatPearls: Anembryonic Pregnancy (englisch)', 'https://www.ncbi.nlm.nih.gov/books/NBK499938/'],
+  misass: ['Miscarriage Association: Early embryo loss (englisch)', 'https://www.miscarriageassociation.org.uk/?p=37393'],
+  glowm: ['GLOWM: Ultraschall im ersten Drittel (englisch)', 'https://www.glowm.com/section-view/heading/diagnostic-ultrasound-in-the-first-trimester-of-pregnancy/item/94'],
+  uhb: ['University Hospitals Birmingham: Unklarer früher Ultraschall (englisch)', 'https://www.uhb.nhs.uk/media/gjxepulm/pi-epau-pregnancy-uncertain-viability.pdf'],
+  onmwin: ['Onmeda: Windei und Eckenhocker', 'https://www.onmeda.de/gesundheit/schwangerschaft/windei-id202927/'],
+  cchcg: ['Cleveland Clinic: hCG (englisch)', 'https://my.clevelandclinic.org/health/diagnostics/22489-human-chorionic-gonadotropin'],
   telefonseelsorge: ['TelefonSeelsorge Deutschland', 'https://www.telefonseelsorge.de/'],
   lgl: ['LGL Bayern: Sicherer und gesunder Babyschlaf', 'https://www.lgl.bayern.de/gesundheit/praevention/kindergesundheit/sicherer_babyschlaf/index.htm'],
   gbrr: ['gesund.bund.de: Ringelröteln', 'https://gesund.bund.de/ringelroeteln'],
@@ -105,10 +114,10 @@ export const WEEK_MORE = {
   },
   5: {
     can: 'Das Neuralrohr entsteht. Daraus werden später Gehirn und Rückenmark.',
-    care: ['Jetzt den ersten Termin ausmachen. Die Vorsorge können Frauenärztin oder Hebamme übernehmen, nur die Ultraschall-Screenings macht die Praxis.'],
+    care: ['Jetzt den ersten Termin ausmachen. Die Vorsorge können Frauenärztin oder Hebamme übernehmen, nur die Ultraschall-Screenings macht die Praxis.', 'Wird jetzt schon geschallt, sieht man oft nur die Fruchthöhle. Der Embryo zeigt sich meist erst um SSW 6, der Herzschlag kurz danach.'],
     ask: [['Nehme ich Medikamente, die ich jetzt umstellen sollte?', 'Praxis'], ['Ist bei mir etwas zu beachten, weil es meine erste Schwangerschaft ist?', 'Praxis']],
     myth: 'Kaffee ist komplett tabu.',
-    src: ['fp2', 'gesund', 'embryotox', 'msdf', 'msdk', 'gesunderl']
+    src: ['fp2', 'gesund', 'embryotox', 'msdf', 'msdk', 'gesunderl', 'aafp']
   },
   6: {
     can: 'Erste Nervenzellen schicken schon Signale in den Körper und empfangen welche zurück.',
