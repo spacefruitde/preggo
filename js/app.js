@@ -145,7 +145,7 @@ function taskItem(t, p, { compact = false } = {}) {
         <button class="whobtn ${w}" data-act="cycleWho" data-id="${t.id}" aria-label="Zuständig: ${esc(who(w))}, tippen zum Ändern">${esc(who(w))}</button>
       </div>
       ${!compact && t.custom ? `<button class="linkbtn small" data-act="editCustom" data-id="${t.id}" style="margin-top:4px">Ändern oder löschen</button>` : ''}
-      ${!compact && !t.custom && (t.why || t.cond) ? `<details class="more"><summary>Warum, wann?</summary><div class="inner">${t.cond ? `<p><b>Nur relevant:</b> ${esc(t.cond)}</p>` : ''}${esc(t.why || '')}${t.link ? ` <a href="${t.link}" target="_blank" rel="noopener">Mehr</a>` : ''}${t.go ? `<p><a href="#/${t.go[0]}${t.go[2] ? '/' + t.go[2] : ''}">${esc(t.go[1])} ›</a></p>` : ''}
+      ${!t.custom && (t.why || t.cond) ? `<details class="more"><summary>Warum, wann?</summary><div class="inner">${t.cond ? `<p><b>Nur relevant:</b> ${esc(t.cond)}</p>` : ''}${esc(t.why || '')}${t.link ? ` <a href="${t.link}" target="_blank" rel="noopener">Mehr</a>` : ''}${t.go ? `<p><a href="#/${t.go[0]}${t.go[2] ? '/' + t.go[2] : ''}">${esc(t.go[1])} ›</a></p>` : ''}${t.more ? `<details class="more"><summary>${esc(t.more[0])}</summary><div class="inner">${esc(t.more[1])} <a href="${t.more[2]}" target="_blank" rel="noopener">Mehr</a></div></details>` : ''}
         ${t.cond ? `<p><button class="linkbtn" data-act="hideTask" data-id="${t.id}">Betrifft uns nicht, ausblenden</button></p>` : ''}</div></details>` : ''}
     </div></li>`;
 }
