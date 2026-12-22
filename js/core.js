@@ -7,6 +7,8 @@ const DEFAULT = {
   tasks: { done: {}, who: {}, hidden: {}, custom: [] },
   appts: [], questions: [], contacts: [],
   bag: { done: {}, custom: [] },
+  gratis: { done: {} },
+  party: { date: '', done: {}, custom: [], guests: [] },   // guests: { id, n, s } mit s = '' | 'ja' | 'nein'
   bingo: { marked: [], custom: [], counts: {}, tally: {} },
   names: { turn: 'sie', votes: { sie: {}, partner: {} }, custom: [], filter: 'alle' },
   contractions: [],
@@ -133,6 +135,8 @@ const P = {
   bag: '<rect x="4" y="8" width="16" height="12" rx="3"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/>',
   grid: '<rect x="4" y="4" width="16" height="16" rx="3"/><path d="M9.3 4v16M14.7 4v16M4 9.3h16M4 14.7h16"/>',
   timer: '<circle cx="12" cy="13" r="7"/><path d="M12 9v4l2.5 2M10 3h4"/>',
+  gift: '<rect x="4" y="9" width="16" height="4" rx="1"/><path d="M5.5 13v7h13v-7M12 9v11M12 9S8 9 7.5 6.8 9.5 3.5 12 9c2.5-5.5 5-4.4 4.5-2.200S12 9 12 9z"/>',
+  cake: '<path d="M4 20h16M5.5 20v-7a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v7M5.5 15.5c2 1.5 3 1.5 4.5 0 1.5 1.5 2.5 1.5 4 0 1.5 1.5 2.5 1.5 4.5 0M12 11V7.5M12 5V4"/>',
   euro: '<path d="M17 6.5A6.5 6.5 0 1 0 17 17.5M5 10.5h8M5 13.5h7"/>',
   gear: '<circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/>',
   download: '<path d="M12 4v11M7 10l5 5 5-5M5 20h14"/>',

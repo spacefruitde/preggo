@@ -13,6 +13,8 @@ export function mergeState(a, b) {
     tasks: { done: orMap(a.tasks.done, b.tasks?.done), who: { ...b.tasks?.who, ...a.tasks.who }, hidden: orMap(a.tasks.hidden, b.tasks?.hidden), custom: byId(a.tasks.custom, b.tasks?.custom) },
     appts: byId(a.appts, b.appts), questions: byId(a.questions, b.questions), contacts: byId(a.contacts, b.contacts),
     bag: { done: orMap(a.bag.done, b.bag?.done), custom: byId(a.bag.custom, b.bag?.custom) },
+    gratis: { done: orMap(a.gratis?.done, b.gratis?.done) },
+    party: { date: a.party?.date || b.party?.date || '', done: orMap(a.party?.done, b.party?.done), custom: byId(a.party?.custom, b.party?.custom), guests: byId(a.party?.guests, b.party?.guests) },
     bingo: a.bingo?.cells || !b.bingo ? a.bingo : b.bingo,
     names: { ...a.names, custom: [...new Set([...a.names.custom, ...(b.names?.custom || [])])], votes: { sie: { ...b.names?.votes?.sie, ...a.names.votes.sie }, partner: { ...b.names?.votes?.partner, ...a.names.votes.partner } } },
     contractions: bySt(a.contractions, b.contractions),
