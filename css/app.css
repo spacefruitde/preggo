@@ -394,3 +394,8 @@ ul.dots li::marker{color:var(--accent)}
 .weekq .qadd{flex:none;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:var(--accent);color:#fff}
 .weekq .qadd svg{width:18px;height:18px}
 .weekq [aria-pressed=true] .qadd{background:var(--sage-soft);color:var(--sage-ink)}
+/* Zwillings-Modus */
+.fruit.two{position:relative}
+.fruit.two svg{position:absolute;width:50px;height:50px;left:6px;top:8px}
+.fruit.two svg+svg{left:29px;top:28px}
+.twintoggle{display:flex;gap:12px;align-items:center;min-height:44px;margin:8px 0;font-weight:700;cursor:pointer}

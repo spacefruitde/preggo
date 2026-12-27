@@ -3,6 +3,7 @@ const KEY = 'preggo.v2';
 
 const DEFAULT = {
   setup: null,               // { et, method, input, cycle }
+  twins: false,              // Zwillings-Modus, siehe data/twins.js
   people: { sie: '', partner: '' },
   tasks: { done: {}, who: {}, hidden: {}, custom: [] },
   appts: [], questions: [], contacts: [],
@@ -10,7 +11,7 @@ const DEFAULT = {
   gratis: { done: {} },
   party: { date: '', done: {}, custom: [], guests: [] },   // guests: { id, n, s } mit s = '' | 'ja' | 'nein'
   bingo: { marked: [], custom: [], counts: {}, tally: {} },
-  names: { turn: 'sie', votes: { sie: {}, partner: {} }, custom: [], filter: 'alle' },
+  names: { turn: 'sie', votes: { sie: {}, partner: {} }, custom: [], filter: 'alle', pairs: [] },   // pairs: { id, a, b }, nur im Zwillings-Modus sichtbar
   contractions: [],
   foodRecent: [],
   moments: { firsts: {}, customFirsts: [], letters: [] },
