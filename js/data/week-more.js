@@ -102,6 +102,7 @@ export const WEEK_MORE_SOURCES = {
   nhsdamm: ['NHS: Episiotomy and perineal tears', 'https://www.nhs.uk/pregnancy/labour-and-birth/episiotomy-and-perineal-tears/'],
   nhsgrowth: ['West Hertfordshire NHS: Monitoring your baby’s growth', 'https://www.westhertshospitals.nhs.uk/maternity-microsite/your-pregnancy/monitoring-your-babys-growth'],
   cochrangst: ['Cochrane: Nicht-medikamentöse Hilfe bei Angst vor der Geburt', 'https://cochrane.org/de/CD013321/PREG_nicht-pharmakologische-interventionen-bei-angst-vor-der-geburt-tokophobie-der-schwangerschaft'],
+  awmfzw: ['AWMF-Leitlinie Zwillingsschwangerschaften (2020)', 'https://register.awmf.org/assets/guidelines/015-087l_S2e_Ueberwachung-Betreuung-Zwillingsschwangerschaften_2020-05.pdf'],
 };
 
 export const WEEK_MORE = {
@@ -254,7 +255,7 @@ export const WEEK_MORE = {
   },
   25: {
     can: 'Es strampelt so, dass man manchmal einen kleinen Fuß oder Arm durch die Bauchdecke spürt.',
-    care: ['Bei negativem Rhesusfaktor steht bald die Anti-D-Spritze an. Ein Bluttest (ab 11+0 möglich) kann vorher klären, ob das Baby überhaupt Rhesus-positiv ist. Er gehört zur Kassen-Vorsorge.'],
+    care: ['Bei negativem Rhesusfaktor steht bald die Anti-D-Spritze an. Ein Bluttest (ab 11+0 möglich) kann vorher klären, ob das Baby überhaupt Rhesus-positiv ist. Er gehört zur Kassen-Vorsorge, gilt aber nur, wenn ihr ein Kind erwartet. Bei Zwillingen ist er laut Richtlinie noch nicht zuverlässig genug, dann bleibt es bei der Spritze.'],
     ask: [['Brauche ich die Anti-D-Spritze, oder testen wir erst das Baby?', 'Praxis'], ['Was ist bei Ausflügen und Freizeitparks noch okay?', 'Praxis']],
     myth: 'Viel Sodbrennen heißt, das Baby hat viele Haare.',
     src: ['fp7', 'gba', 'msdw', 'msdk', 'muschg', 'msdp', 'fp6', 'haar', 'utah']
@@ -268,7 +269,7 @@ export const WEEK_MORE = {
   },
   27: {
     can: 'Sein Gesicht ist jetzt vollständig ausgebildet.',
-    care: ['Anti-D-Spritze bei Rhesus-negativ zwischen 27+0 und 29+6, außer der Bluttest hat gezeigt, dass das Baby auch Rhesus-negativ ist.', 'Wer mit dem Baby zusammenlebt oder es betreut und seit über 10 Jahren keine Keuchhusten-Impfung hatte, sollte sich bis etwa 4 Wochen vor ET impfen lassen.'],
+    care: ['Anti-D-Spritze bei Rhesus-negativ zwischen 27+0 und 29+6, außer der Bluttest hat gezeigt, dass das Baby auch Rhesus-negativ ist (bei Zwillingen wird dieser Test nicht empfohlen).', 'Wer mit dem Baby zusammenlebt oder es betreut und seit über 10 Jahren keine Keuchhusten-Impfung hatte, sollte sich bis etwa 4 Wochen vor ET impfen lassen.'],
     ask: [['In welcher Lage soll ich ab jetzt am besten schlafen?', 'Hebamme'], ['Sind meine Impfungen im Mutterpass vollständig?', 'Praxis']],
     myth: 'Auf dem Rücken schlafen ist gefährlich.',
     src: ['fp7', 'gba', 'rkip', 'oedeme', 'msdf', 'msdk', 'nsw']
