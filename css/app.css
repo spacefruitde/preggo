@@ -116,6 +116,7 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--accent)}
 .chip{border:1.5px solid var(--line);background:var(--surface);border-radius:999px;padding:6px 12px;font:700 14px var(--sans);color:var(--ink);cursor:pointer}
 .chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .pill{display:inline-flex;align-items:center;gap:4px;font-size:12.5px;font-weight:800;padding:3px 9px;border-radius:999px;background:var(--surface-2);color:var(--muted);white-space:nowrap}
+.pill.wrap{white-space:normal;border-radius:12px}
 .pill.now{background:var(--accent-soft);color:var(--accent-ink)}
 .pill.soon{background:var(--sun-soft);color:var(--sun-ink)}
 .pill.ok{background:var(--sage-soft);color:var(--sage-ink)}
@@ -141,7 +142,7 @@ details.more{margin-top:6px}
 details.more summary{cursor:pointer;color:var(--accent-ink);font-weight:700;font-size:14px;list-style:none}
 details.more summary::-webkit-details-marker{display:none}
 details.more summary::after{content:" ›";}
-details.more[open] summary::after{content:" ‹"}
+details.more[open]>summary::after{content:" ‹"}
 details.more .inner{font-size:15px;margin-top:6px;color:var(--ink)}
 
 .acc{background:var(--surface);border-radius:var(--r);box-shadow:var(--shadow);margin:10px 0;overflow:hidden}
@@ -380,3 +381,21 @@ body.cam-open{overflow:hidden}
 
 .etlink{border:0;background:none;padding:0;font:inherit;color:var(--accent-ink);font-weight:700;text-decoration:underline;text-decoration-thickness:1.5px;text-underline-offset:3px;text-decoration-color:color-mix(in srgb,var(--accent-ink) 40%,transparent);cursor:pointer}
 .bigdate{font-family:var(--serif);font-size:30px;line-height:1.2;margin:0 0 6px}
+
+/* Wochenseite: Vorsorge-Punkte und antippbare Fragen */
+ul.dots{margin:4px 0 0;padding-left:18px}
+ul.dots li{margin:0 0 6px}
+ul.dots li::marker{color:var(--accent)}
+.weekq{margin-top:6px}
+.weekq li{border-bottom:1px solid var(--line)}
+.weekq li:last-child{border-bottom:0}
+.weekq .item{width:100%;border:0;background:none;font:inherit;color:inherit;text-align:left;cursor:pointer;align-items:center;padding:12px 0}
+.weekq .item .meta{margin-top:2px}
+.weekq .qadd{flex:none;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:var(--accent);color:#fff}
+.weekq .qadd svg{width:18px;height:18px}
+.weekq [aria-pressed=true] .qadd{background:var(--sage-soft);color:var(--sage-ink)}
+/* Zwillings-Modus */
+.fruit.two{position:relative}
+.fruit.two svg{position:absolute;width:50px;height:50px;left:6px;top:8px}
+.fruit.two svg+svg{left:29px;top:28px}
+.twintoggle{display:flex;gap:12px;align-items:center;min-height:44px;margin:8px 0;font-weight:700;cursor:pointer}
