@@ -22,6 +22,10 @@ Statische PWA ohne Build-Schritt. Ohne Konto bleiben alle Daten lokal im Browser
 - Einrichtung: Schema aus `supabase/migrations/` im SQL Editor ausführen, unter Authentication „Confirm email“ ausschalten, URL und Publishable Key in `js/config.js` eintragen. Ohne Eintrag läuft die App wie bisher nur lokal.
 - Test: `python3 -m http.server 8765`, dann `node tests/sync.test.cjs` (Playwright, simuliertes Supabase mit drei Geräten).
 
+## Zwillinge
+- Schalter „Wir erwarten Zwillinge“ in den Einstellungen und beim Eintragen des Termins (`state.twins`). Inhalte, Fristen und Quellen liegen in `js/data/twins.js`, in der nativen App dieselbe Datei unter `src/content/twins.js`.
+- Test: `node tests/twins.test.mjs`.
+
 ## Struktur
 - `js/core.js` Speicher, Datum, Icons, Sheets
 - `js/sync.js` Konto und Abgleich, `js/merge.js` Zusammenführen, `js/config.js` Supabase-Zugang, `js/vendor/supabase.js` supabase-js 2.120 als ESM-Bundle
