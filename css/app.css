@@ -319,7 +319,11 @@ li:last-child>.first{border-bottom:0}
 .crave .num{min-width:22px;text-align:center;font-size:18px}
 .cntbtn{border:1.5px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;min-width:40px;height:40px;font:800 15px var(--sans);cursor:pointer}
 .cntbtn.plus{background:var(--sun-soft);color:var(--sun-ink);border-color:transparent;min-width:48px}
+#print{display:none}
 @media print{
+  html:has(body.printing),body.printing{padding:0;background:#fff!important}
+  body.printing>*{display:none!important}
+  body.printing>#print{display:block!important}
   nav.tabs,.top,.no-print,.toast,h1{display:none!important}
   body{background:#fff;color:#000}
   .timeline li::before{border-color:#fff}
