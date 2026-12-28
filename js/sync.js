@@ -128,12 +128,12 @@ export async function joinWithAccount(email, password, code, isNew) {
 export const syncNow = async () => { await push(); await pull(); await syncPhotos(); await fetchPlus(); };
 
 /* ---------- Preggo Plus ---------- */
-// Plus hängt am Haushalt: Abo aus dem App Store / Play Store (per RevenueCat-Webhook) oder Freundescode.
+// Plus hängt am Haushalt: Monatsabo oder Einmalkauf aus dem App Store / Play Store (per RevenueCat-Webhook) oder Freundescode.
 export async function fetchPlus() {
   if (!acct.hid) return;
   const { data, error } = await sb.rpc('my_plus');
   if (error) { console.warn('[preggo-plus]', error); return; }
-  const next = data?.until ? { until: data.until, source: data.source } : null;
+  const next = data?.until ? { until: data.until, source: data.source, monthly: !!data.monthly } : null;
   const changed = JSON.stringify(next) !== JSON.stringify(acct.plus);
   acct.plus = next; localStorage.setItem('preggo.plus', JSON.stringify(next));
   if (changed) ui.changed();

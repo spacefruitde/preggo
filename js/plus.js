@@ -2,6 +2,7 @@
 // Kaufen geht nur in der App (App Store / Google Play). Plus gilt für den ganzen Haushalt,
 // die Web-App fragt es mit Konto über my_plus ab (sync.js). Freundescodes lassen sich hier einlösen.
 import * as sync from './sync.js';
+import { FEATURES } from './features.js';
 
 export const PAYWALL_ACTIVE = true;
 export const LIMITS = { names: 25, photos: 3, customTasks: 5, appts: 5, bucket: 3, cravings: 5, firsts: 5, letters: 1, bingoCards: 1, book: 0, weeksAhead: 0 };
@@ -20,10 +21,10 @@ export const LIMIT_TEXT = {
 };
 export const PERKS = [
   'Namen swipen, bis ihr euren habt',
-  'Bauchfotos jede Woche und euer Erinnerungsbuch als PDF',
+  FEATURES.book ? 'Bauchfotos jede Woche und euer Erinnerungsbuch als PDF' : 'Bauchfotos jede Woche',
   'Alle kommenden Wochen schon jetzt lesen',
-  'Unbegrenzt To-dos, Termine, Bucket-Liste, Gelüste, erste Male und Briefe',
-  'Ein Abo für euch beide, auf iPhone, Android und im Web'
+  `Unbegrenzt To-dos, Termine, Bucket-Liste, Gelüste${FEATURES.letters ? ', erste Male und Briefe' : ' und erste Male'}`,
+  'Gilt für euch beide, auf iPhone, Android und im Web'
 ];
 
 export const plusUntil = () => sync.acct.plus?.until || null;
@@ -33,7 +34,22 @@ export const hasPlus = () => {
   return !!u && (u === 'infinity' || new Date(u) > new Date());
 };
 export const can = (k, used) => hasPlus() || used < LIMITS[k];
+// Dezenter Zähler, von Anfang an sichtbar ("2 von 5 gratis"). Die Plus-Infos kommen erst beim Versuch, mehr anzulegen.
 export const freeLeft = (k, used) => {
+  if (hasPlus() || !LIMITS[k]) return '';
   const left = LIMITS[k] - used;
-  return !hasPlus() && left > 0 && left <= 2 ? `<p class="tiny muted center">Noch ${left} gratis, danach geht's mit Preggo Plus weiter.</p>` : '';
+  const text = left > 0 ? `${Math.min(used, LIMITS[k])} von ${LIMITS[k]} gratis${left <= 2 ? ", danach geht's mit Preggo Plus weiter" : ''}` : `Alle ${LIMITS[k]} gratis genutzt. Mehr geht mit Preggo Plus.`;
+  return `<p class="tiny muted center"><button class="linkbtn freeleft" data-act="plus" data-f="${k}">${text}</button></p>`;
 };
+
+// Einmalkauf für die Schwangerschaft: 3 Monate nach dem Geburtstermin, mindestens 1, höchstens 12 Monate ab Kauf.
+// Gleiche Regel wie pregnancyUntil in der nativen App (src/lib/limits.ts) und plus_pregnancy_until in Supabase.
+const addMonths = (d, m) => { const x = new Date(d); x.setMonth(x.getMonth() + m); return x; };
+export function pregnancyUntil(bought, et, born) {
+  const b = new Date(bought), base = born || et;
+  const end = base ? addMonths(new Date(base + 'T23:59:59'), 3) : addMonths(b, 12);
+  const min = addMonths(b, 1), max = addMonths(b, 12);
+  return end < min ? min : end > max ? max : end;
+}
+export const plusSource = () => hasPlus() ? (sync.acct.plus?.source || null) : null;
+export const plusMonthly = () => !!sync.acct.plus?.monthly;
