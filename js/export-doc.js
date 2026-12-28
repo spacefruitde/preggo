@@ -3,7 +3,8 @@
 //   s        App-Stand (state)              today    heute als ISO-Datum
 //   photos   [{ id, d }]                    tasks    { now, soon, later, done }, je [{ t, who, label }]
 //   bag      [{ title, items: [{ id, t }] }]  apptCat  Termin -> Kategorie
-//   FIRSTS, CONTACT_ROLES, PARTY_STEPS, FREEBIES
+//   FIRSTS, CONTACT_ROLES, PARTY_STEPS, FREEBIES, BABY_FIRSTS (sobald es die Momente mit Baby gibt)
+// Nach der Geburt (s.birth) steht das Baby im Kopf statt der SSW. Ist s.ended gesetzt, zählt das Dokument nichts mehr.
 // Nicht enthalten und bewusst so: die Väter-Reise. Sie liegt nur auf dem Handy des Partners und bleibt privat.
 
 const DAY = 864e5;
@@ -17,12 +18,18 @@ const byName = (a, b) => a.localeCompare(b, 'de');
 const chunk = (a, n) => a.reduce((r, x, i) => (i % n ? r[r.length - 1].push(x) : r.push([x]), r), []);
 
 const since = (s, d) => 280 - Math.round((at(s.setup.et) - at(d)) / DAY);
-const ssw = (s, d) => { const x = since(s, d); return x < 0 ? '' : `SSW ${Math.floor(x / 7)}+${x % 7}`; };
+const ssw = (s, d) => {
+  if (s.birth?.date && d >= s.birth.date) return `Woche ${Math.floor(Math.round((at(d) - at(s.birth.date)) / DAY) / 7) + 1}`; // mit Baby
+  if (s.ended && d > s.ended.date) return '';
+  const x = since(s, d); return x < 0 ? '' : `SSW ${Math.floor(x / 7)}+${x % 7}`;
+};
+// Vor der Schwangerschaft "davor", nach einem Ende ohne Zählung bleibt die Stelle leer
+const stage = (s, d) => ssw(s, d) || (since(s, d) < 0 ? 'davor' : '');
 const who = (s, k) => k === 'sie' ? s.people.sie || 'Schwangere' : k === 'partner' ? s.people.partner || 'Partner:in' : 'beide';
 
 /* ---------- Was gibt es? ---------- */
 const firsts = c => {
-  const titles = new Map([...c.FIRSTS.flatMap(g => g.items), ...c.s.moments.customFirsts.map(x => [x.id, x.t])]);
+  const titles = new Map([...[...c.FIRSTS, ...(c.BABY_FIRSTS || [])].flatMap(g => g.items), ...c.s.moments.customFirsts.map(x => [x.id, x.t])]);
   return Object.entries(c.s.moments.firsts).filter(([k, f]) => f && titles.has(k)).map(([k, f]) => ({ ...f, t: titles.get(k) })).sort((a, b) => a.d.localeCompare(b.d));
 };
 const likes = c => {
@@ -32,8 +39,8 @@ const likes = c => {
 const pairs = c => c.s.twins ? c.s.names.pairs : [];
 const waves = c => c.s.contractions.filter(x => x.e);
 const freebies = c => c.FREEBIES.flatMap(g => g.items).filter(i => c.s.gratis.done[i.id]);
-const heard = c => Object.entries(c.s.bingo.tally).filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1] || byName(a[0], b[0]));
-const unheard = c => c.s.bingo.custom.filter(t => !(c.s.bingo.tally[t] > 0));
+const heard = (c, k = 'bingo') => Object.entries(c.s[k]?.tally || {}).filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1] || byName(a[0], b[0]));
+const unheard = (c, k = 'bingo') => (c.s[k]?.custom || []).filter(t => !(c.s[k].tally[t] > 0));
 const partySteps = c => [...c.PARTY_STEPS, ...c.s.party.custom];
 
 // n = Zahl der Einträge, sub = Zeile in der Auswahl. always = auch ohne eigene Einträge als Vorlage nützlich.
@@ -55,16 +62,17 @@ const SECTIONS = [
   { id: 'party', title: 'Babyparty', n: c => (c.s.party.date ? 1 : 0) + c.s.party.guests.length + c.s.party.custom.length + vals(c.s.party.done).length, sub: (n, c) => c.s.party.guests.length ? n1(c.s.party.guests.length, 'Gast', 'Gäste') + ' und Planung' : 'Planung', html: party },
   { id: 'gratis', title: 'Gratis fürs Baby', n: c => freebies(c).length, sub: n => `${n} erledigt`, html: free },
   { id: 'wehen', title: 'Wehen', n: c => waves(c).length, sub: n => n1(n, 'Wehe', 'Wehen') + ' mit Dauer und Abstand', html: labour },
-  { id: 'bingo', title: 'Bullshit-Bingo', n: c => heard(c).length + unheard(c).length, sub: n => n1(n, 'Spruch', 'Sprüche'), html: bingo }
+  { id: 'bingo', title: 'Bullshit-Bingo', n: c => heard(c).length + unheard(c).length, sub: n => n1(n, 'Spruch', 'Sprüche'), html: bingo },
+  { id: 'wochenbett', title: 'Wochenbett-Bingo', n: c => heard(c, 'bingoBaby').length + unheard(c, 'bingoBaby').length, sub: n => n1(n, 'Feld', 'Felder'), html: c => bingo(c, 'bingoBaby') }
 ];
 
 export const PRESETS = [
   ['alles', 'Alles', null],
   ['termin', 'Für den Termin', ['termine', 'fragen', 'wehen']],
-  ['schoenes', 'Das Schöne', ['namen', 'erste', 'fotos', 'briefe', 'bucket', 'gelueste', 'bingo']]
+  ['erinnerungen', 'Erinnerungen', ['namen', 'erste', 'fotos', 'briefe', 'bucket', 'gelueste', 'bingo', 'wochenbett']]
 ];
 /** Bereiche für die Auswahl: { id, title, sub, n, always, off } */
-export const exportSections = c => SECTIONS.map(({ id, title, always, off, ...x }) => { const n = x.n(c); return { id, title, n, always: !!always, off: !!off, sub: x.sub(n, c) }; });
+export const exportSections = c => SECTIONS.map(({ id, title, always, off, ...x }) => { const n = x.n(c); return { id, title, n, always: !!always && !c.s.ended, off: !!off, sub: x.sub(n, c) }; });
 /** Vorauswahl. "Alles" nimmt jeden Bereich mit Einträgen, außer denen, die etwas verraten. */
 export function presetPicks(c, key) {
   const only = PRESETS.find(p => p[0] === key)?.[2];
@@ -115,8 +123,8 @@ function singles(c) {
   const l = likes(c);
   return ['sie', 'partner'].filter(k => l[k].length).flatMap(k => group(sub(`Nur ${who(c.s, k)}`), [`<p class="run">${l[k].map(esc).join(', ')}</p>`]));
 }
-function moments(c) { return firsts(c).map(f => row(`<span class="wk">${esc(ssw(c.s, f.d) || 'davor')}</span>`, f.t, fmtDay(f.d), f.note)); }
-function pictures(c) { return cols([...c.photos].sort((a, b) => a.d.localeCompare(b.d)).map(p => `<figure><img src="${esc(p.src)}" alt=""><figcaption><b>${esc(ssw(c.s, p.d) || 'davor')}</b> ${esc(fmt(p.d, { day: 'numeric', month: 'short', year: 'numeric' }))}</figcaption></figure>`), 3); }
+function moments(c) { return firsts(c).map(f => row(`<span class="wk">${esc(stage(c.s, f.d))}</span>`, f.t, fmtDay(f.d), f.note)); }
+function pictures(c) { return cols([...c.photos].sort((a, b) => a.d.localeCompare(b.d)).map(p => `<figure><img src="${esc(p.src)}" alt=""><figcaption><b>${esc(stage(c.s, p.d))}</b> ${esc(fmt(p.d, { day: 'numeric', month: 'short', year: 'numeric' }))}</figcaption></figure>`), 3); }
 function letters(c) { return [...c.s.moments.letters].sort((a, b) => a.d.localeCompare(b.d)).map(l => `<div class="let"><i class="eye">${esc([ssw(c.s, l.d), fmt(l.d), 'von ' + who(c.s, l.by)].filter(Boolean).join(' · '))}</i><p>${esc(l.t)}</p></div>`); }
 function bucket(c) { return cols([...c.s.bucket.filter(b => !b.done), ...c.s.bucket.filter(b => b.done)].map(b => check(b.done, b.t, b.done && b.d ? 'erlebt am ' + fmt(b.d) : '')), 2); }
 function rank(list) {
@@ -142,17 +150,21 @@ function labour(c) {
   return [...new Set(w.map(x => local(x.s)))].flatMap(d => group(sub(fmtDay(d)) + head, w.map((x, i) => [x, w[i - 1]]).filter(([x]) => local(x.s) === d)
     .map(([x, p]) => `<div class="tr"><span>${esc(new Date(x.s).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' }))}</span><span>${ms(x.e - x.s)}</span><span>${p && x.s - p.s < 3 * 36e5 ? ms(x.s - p.s) : '–'}</span></div>`)));
 }
-function bingo(c) { return [...rank(heard(c)), ...(unheard(c).length ? group(sub('Selbst ergänzt, noch nicht gehört'), [`<p class="run">${unheard(c).map(esc).join(', ')}</p>`]) : [])]; }
+function bingo(c, k = 'bingo') { return [...rank(heard(c, k)), ...(unheard(c, k).length ? group(sub('Selbst ergänzt, noch nicht angetippt'), [`<p class="run">${unheard(c, k).map(esc).join(', ')}</p>`]) : [])]; }
 
 /* ---------- Kopf ---------- */
 function cover(c) {
-  const { s } = c, x = since(s, c.today), w = Math.floor(x / 7), on = x >= 0 && w < 43;
+  const { s } = c, b = s.birth?.date ? s.birth : null, x = since(s, c.today), w = Math.floor(x / 7), on = !b && !s.ended && x >= 0 && w < 43;
   const names = [s.people.sie, s.people.partner].filter(Boolean).join(' & ');
+  const title = b && !s.ended ? b.name || (s.twins ? 'Eure Babys' : 'Euer Baby') : names || 'Unsere Daten';
   const bars = Array.from({ length: 40 }, (_, i) => `<rect x="${i * 10}" y="${i < w ? 0 : 5}" width="6" height="${i < w ? 16 : 6}" rx="3" fill="${i < w ? '#fd8cc5' : '#fff'}" fill-opacity="${i < w ? 1 : .45}"/>`).join('');
-  return `<header><div class="top"><span>Preggo</span><span>${esc(fmt(c.today))}</span></div>
-    <h1>${on ? `<small>SSW</small>${w}+${x % 7}` : esc(names || 'Unsere Daten')}</h1>
-    ${on ? `<svg class="weeks" viewBox="0 0 396 16">${bars}</svg>` : ''}
-    <div class="facts">${on && names ? `<span><i>Wer</i>${esc(names)}</span>` : ''}<span><i>Errechneter Termin</i>${esc(fmt(s.setup.et))}</span>${s.twins ? '<span><i>Mit</i>Zwillingen</span>' : ''}</div></header>`;
+  const facts = [
+    s.ended && b?.name && ['Name', b.name], b && ['Geboren am', fmt(b.date)], b?.weight && ['Gewicht', b.weight], b?.length && ['Größe', b.length],
+    title !== names && names && ['Wer', names], !b && !s.ended && ['Errechneter Termin', fmt(s.setup.et)], !b && !s.ended && s.twins && ['Mit', 'Zwillingen']
+  ].filter(Boolean);
+  return `<header${s.ended ? ' class="quiet"' : ''}><div class="top"><span>Preggo</span><span>${esc(fmt(c.today))}</span></div>
+    ${on ? `<h1><small>SSW</small>${w}+${x % 7}</h1><svg class="weeks" viewBox="0 0 396 16">${bars}</svg>` : `<h1 class="word">${esc(title)}</h1>`}
+    ${facts.length ? `<div class="facts">${facts.map(([k, v]) => `<span><i>${k}</i>${esc(v)}</span>`).join('')}</div>` : ''}</header>`;
 }
 
 /* ---------- Aussehen: Papier, Mohnrot, Pink, Bordeaux ---------- */
@@ -167,6 +179,8 @@ const css = k => {
 .px .top{display:flex;justify-content:space-between;font-weight:700;font-size:${u(9.5)}}
 .px h1{font-family:Fraunces,Georgia,serif;font-weight:600;font-size:${u(62)};line-height:1;letter-spacing:-.03em;color:#fff;margin:${u(20)} 0 ${u(14)}}
 .px h1 small{font-size:${u(20)};letter-spacing:0;margin-right:${u(8)};color:#ffe4f0;font-weight:inherit}
+.px h1.word{font-size:${u(36)};line-height:1.1;letter-spacing:-.02em;margin-bottom:0;overflow-wrap:anywhere}
+.px .quiet{background:#faf3f0;color:#2b1419}.px .quiet h1{color:#5b0733}.px .quiet .facts i{color:#8a6f72}
 .px .weeks{display:block;width:100%;height:auto}
 .px .facts{display:flex;flex-wrap:wrap;margin-top:${u(14)};font-weight:700;font-size:${u(11)}}
 .px .facts span{margin-right:${u(28)}}.px .facts i{display:block;font-weight:400;font-size:${u(8.5)};color:#ffe4f0}
