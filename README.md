@@ -22,6 +22,12 @@ Statische PWA ohne Build-Schritt. Ohne Konto bleiben alle Daten lokal im Browser
 - Einrichtung: Schema aus `supabase/migrations/` im SQL Editor ausführen, unter Authentication „Confirm email“ ausschalten, URL und Publishable Key in `js/config.js` eintragen. Ohne Eintrag läuft die App wie bisher nur lokal.
 - Test: `python3 -m http.server 8765`, dann `node tests/sync.test.cjs` (Playwright, simuliertes Supabase mit drei Geräten).
 
+## Nach der Geburt
+- „Baby ist da“ (Heute ab SSW 36, bei Zwillingen ab 32, und immer in den Einstellungen) setzt `state.birth`. Die App schaltet nie von selbst um. Ab dann zählen alle Fristen ab dem echten Geburtstag, Aufgaben aus der Schwangerschaft rücken in eine eigene Gruppe.
+- Mehr als zwei Wochen über dem Termin ohne Eintrag: Die App zählt nicht weiter, sondern fragt neutral nach.
+- Stiller Weg (`state.ended`): keine Zählung, keine Aufgaben, keine Hinweise, nur Hilfsangebote. Jederzeit rückgängig.
+- Inhalte und Rechnung liegen in `js/data/baby.js`, in der nativen App dieselbe Datei unter `src/content/baby.js`. Jede Aussage nennt ihre Quelle. Test: `node tests/baby.test.mjs`
+
 ## Zwillinge
 - Schalter „Wir erwarten Zwillinge“ in den Einstellungen und beim Eintragen des Termins (`state.twins`). Inhalte, Fristen und Quellen liegen in `js/data/twins.js`, in der nativen App dieselbe Datei unter `src/content/twins.js`.
 - Test: `node tests/twins.test.mjs`.

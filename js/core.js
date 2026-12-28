@@ -4,6 +4,8 @@ const KEY = 'preggo.v2';
 const DEFAULT = {
   setup: null,               // { et, method, input, cycle }
   twins: false,              // Zwillings-Modus, siehe data/twins.js
+  birth: null,               // { date, name, weight, length } sobald das Baby da ist, siehe data/baby.js
+  ended: null,               // { date }: stiller Weg, die App zählt nicht mehr
   people: { sie: '', partner: '' },
   tasks: { done: {}, who: {}, hidden: {}, custom: [] },
   appts: [], questions: [], contacts: [],
@@ -11,6 +13,7 @@ const DEFAULT = {
   gratis: { done: {} },
   party: { date: '', done: {}, custom: [], guests: [] },   // guests: { id, n, s } mit s = '' | 'ja' | 'nein'
   bingo: { marked: [], custom: [], counts: {}, tally: {} },
+  bingoBaby: { marked: [], custom: [], counts: {}, tally: {} },   // Wochenbett-Karte
   names: { turn: 'sie', votes: { sie: {}, partner: {} }, custom: [], filter: 'alle', pairs: [] },   // pairs: { id, a, b }, nur im Zwillings-Modus sichtbar
   contractions: [],
   foodRecent: [],
@@ -168,7 +171,7 @@ export function toast(msg, undo) {
 }
 
 // Bottom-Sheet mit Formular. fields: [{name,label,type,value,options,hint,required,placeholder}]
-export function sheet({ title, body = '', fields = [], submit = 'Speichern', onSubmit, onDelete }) {
+export function sheet({ title, body = '', fields = [], submit = 'Speichern', onSubmit, onDelete, deleteLabel = 'Löschen' }) {
   const d = document.createElement('dialog');
   d.className = 'sheet';
   const inputs = fields.map(f => {
@@ -182,7 +185,7 @@ export function sheet({ title, body = '', fields = [], submit = 'Speichern', onS
   d.innerHTML = `<div class="grab"></div><div class="hd"><h3>${esc(title)}</h3><button class="iconbtn" data-close aria-label="Schließen">${icon('x')}</button></div>
     <form class="bd" method="dialog">${body}${inputs}
     ${onSubmit ? `<button class="btn block" type="submit">${esc(submit)}</button>` : ''}
-    ${onDelete ? `<button class="btn block danger" type="button" data-del style="margin-top:10px">Löschen</button>` : ''}</form>`;
+    ${onDelete ? `<button class="btn block danger" type="button" data-del style="margin-top:10px">${esc(deleteLabel)}</button>` : ''}</form>`;
   document.body.appendChild(d);
   const close = () => { d.close(); };
   d.addEventListener('close', () => d.remove());
