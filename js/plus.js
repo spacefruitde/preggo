@@ -2,6 +2,7 @@
 // Kaufen geht nur in der App (App Store / Google Play). Plus gilt für den ganzen Haushalt,
 // die Web-App fragt es mit Konto über my_plus ab (sync.js). Freundescodes lassen sich hier einlösen.
 import * as sync from './sync.js';
+import { state } from './core.js';
 import { FEATURES } from './features.js';
 
 export const PAYWALL_ACTIVE = true;
@@ -30,6 +31,7 @@ export const PERKS = [
 export const plusUntil = () => sync.acct.plus?.until || null;
 export const hasPlus = () => {
   if (!PAYWALL_ACTIVE) return true;
+  if (state.ended) return true;   // stiller Weg: keine Grenzen, keine Paywall, keine Plus-Hinweise
   const u = plusUntil();
   return !!u && (u === 'infinity' || new Date(u) > new Date());
 };
