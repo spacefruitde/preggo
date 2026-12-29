@@ -217,8 +217,9 @@ export const TWIN_GUIDE = { id: 'zwillinge', t: 'Zwillinge: was bei euch anders 
 export const TWIN_GUIDE_SOURCES = ['zwfam', 'zwbeeg', 'zwbeeg15', 'zwmuschg'].map(k => TWIN_SOURCES[k]);
 
 /* ---------- Zwillings-Fassung der normalen Inhalte ---------- */
-export function twinTasks(tasks) {
-  return tasks.map(t => ({ ...t, ...(t.after ? { from: t.from - EARLY, until: t.until - EARLY, birth: 40 - EARLY } : {}), ...TWIN_TASKS[t.id] })).concat(TWIN_EXTRA_TASKS);
+// born: Ist die Geburt eingetragen, zählen die Fristen ab dem echten Datum und werden nicht mehr vorgezogen
+export function twinTasks(tasks, born = false) {
+  return tasks.map(t => ({ ...t, ...(t.after && !born ? { from: t.from - EARLY, until: t.until - EARLY, birth: 40 - EARLY } : {}), ...TWIN_TASKS[t.id] })).concat(TWIN_EXTRA_TASKS);
 }
 export const twinMilestones = ms => ms.map(m => ({ ...m, ...TWIN_MS[m.id] }));
 // Gibt die Woche als [W, M] zurück, Felder aus TWIN_WEEKS ersetzen die normalen

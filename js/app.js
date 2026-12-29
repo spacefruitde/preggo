@@ -5,6 +5,8 @@ import { WEEK_MORE, WEEK_MORE_SOURCES, WEEK_MORE_STAND } from './data/week-more.
 import { FRUIT_ART, LEN_MM } from './data/fruits.js';
 import { TASKS, MILESTONES } from './data/tasks.js';
 import { TWIN_SOURCES, TWIN_GUIDE, TWIN_GUIDE_SOURCES, twinTasks, twinMilestones, twinWeek, bagGroups, namePair } from './data/twins.js';
+import { BABY_STAND, BABY_SOURCES, BABY_WEEKS, EARLY_NOTE, BABY_NORMAL, MUM_NORMAL, BABY_PHONES, BABY_BINGO, BABY_FIRSTS, QUIET,
+  lifePhase, dueBase, babyAge, babyWeekStart, bornEarly, babyTasks, babyMilestones } from './data/baby.js';
 import { FOODS, RULES, CATS, EATEN, FOOD_SOURCES } from './data/foods.js';
 import { NORMAL, BINGO, NAMES, BAG, CONTACT_ROLES, GUIDE, GUIDE_SOURCES } from './data/extras.js';
 import { GUIDE_FAMILY, GUIDE_FAMILY_SOURCES, FREEBIES, PARTY_STEPS, PARTY_IDEAS, PARTY_FOOD } from './data/family.js';
@@ -25,8 +27,8 @@ const routes = {
   planen: t => viewPlan(t),
   essen: () => viewFood(),
   mehr: () => viewMore(),
-  normal: () => viewNormal(),
-  bingo: () => viewBingo(),
+  normal: a => viewNormal(a),
+  bingo: a => viewBingo(a),
   namen: () => viewNames(),
   tasche: () => viewBag(),
   wehen: () => viewTimer(),
@@ -42,11 +44,22 @@ const routes = {
 };
 const TAB_OF = { heute: 'heute', woche: 'woche', planen: 'planen', essen: 'essen', mehr: 'mehr', normal: 'mehr', bingo: 'mehr', namen: 'mehr', tasche: 'mehr', wehen: 'mehr', geld: 'mehr', gratis: 'mehr', babyparty: 'mehr', wissen: 'mehr', momente: 'mehr', bucket: 'mehr', gelueste: 'mehr', einstellungen: 'mehr' };
 
+/* ================= Schwanger, Baby da oder stiller Weg ================= */
+const phase = () => lifePhase(state, iso(today()));
+const born = () => phase() === 'baby';
+const age = () => babyAge(state.birth.date, iso(today()));
+// Auf dem stillen Weg bleibt nur, was nichts zählt und an nichts erinnert
+const QUIET_ROUTES = ['heute', 'planen', 'mehr', 'momente', 'einstellungen', 'setup'];
+const babyName = () => state.birth?.name || (state.twins ? 'Eure Babys' : 'Euer Baby');
+
 function route() {
   const [name, arg] = location.hash.replace(/^#\/?/, '').split('/');
   let r = name || 'heute';
   if (!state.setup?.et && r !== 'setup') r = 'setup';
+  const quiet = phase() === 'ended';
+  if (quiet && !QUIET_ROUTES.includes(r)) r = 'heute';
   clearInterval(ui.timerTick);
+  document.body.classList.toggle('quiet', quiet);
   document.body.classList.toggle('no-tabs', r === 'setup');
   $$('nav.tabs a').forEach(a => { if (a.dataset.tab === TAB_OF[r]) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
   app.innerHTML = (routes[r] || routes.heute)(arg);
@@ -112,8 +125,12 @@ const milestones = () => state.twins ? twinMilestones(MILESTONES) : MILESTONES;
 
 /* ================= Aufgaben-Logik ================= */
 function allTasks() {
-  return (state.twins ? twinTasks(TASKS) : TASKS).filter(t => !state.tasks.hidden[t.id]).concat(state.tasks.custom.map(c => ({ ...c, custom: true })));
+  const base = phase() === 'ended' ? [] : born() ? babyTasks(state.twins ? twinTasks(TASKS, true) : TASKS, state) : state.twins ? twinTasks(TASKS) : TASKS;
+  return base.filter(t => !state.tasks.hidden[t.id]).concat(state.tasks.custom.map(c => ({ ...c, custom: true })));
 }
+// Nach der Geburt zählen Aufgaben ab dem echten Geburtstag: 40 ist der Tag der Geburt, Bruchteile sind einzelne Tage
+const taskPos = () => born() ? { w: 40 + age().days / 7 } : preg();
+const taskDate = n => addDays(dueBase(state), Math.round((n - 40) * 7));
 // Eigene To-dos mit Datum: bis 4 Wochen vorher unter Jetzt, bis 8 Wochen unter Bald, sonst Später
 function customStatus(t) {
   if (!t.due) return { g: 'now', cls: '', label: 'eigenes To-do' };
@@ -125,17 +142,18 @@ function customStatus(t) {
   return { g: d <= 56 ? 'soon' : 'later', cls: '', label: `bis ${when}` };
 }
 // Sortierschlüssel in Schwangerschaftswochen, damit eigene To-dos mit Datum zwischen den festen Aufgaben landen
-const taskUntil = t => t.due ? 40 - daysBetween(t.due, state.setup.et) / 7 : (t.until ?? 99);
+const taskUntil = t => t.due ? 40 - daysBetween(t.due, dueBase(state)) / 7 : (t.until ?? 99);
 function taskStatus(t, p) {
   if (state.tasks.done[t.id]) return { g: 'done' };
   if (t.custom) return customStatus(t);
   if (t.from == null) return { g: 'now', cls: '', label: 'eigenes To-do' };
-  const untilDate = dateOfWeek(t.until);
+  if (t.old || (t.expires && p.w > t.expires)) return { g: 'old', cls: '', label: t.old ? 'aus der Schwangerschaft' : 'Zeitfenster vorbei' };
+  const untilDate = taskDate(t.until), waits = t.after && !born();
   if (p.w < t.from) {
     const inW = t.from - p.w;
-    return { g: inW <= 4 ? 'soon' : 'later', cls: '', label: t.after ? 'nach der Geburt' : `ab ${fmtShort(dateOfWeek(t.from))}` };
+    return { g: inW <= 4 ? 'soon' : 'later', cls: '', label: waits ? 'nach der Geburt' : `ab ${fmtShort(taskDate(t.from))}` };
   }
-  if (t.after && p.w < (t.birth ?? 40)) return { g: 'soon', cls: '', label: 'nach der Geburt' };
+  if (waits) return { g: 'soon', cls: '', label: 'nach der Geburt' };
   if (p.w >= t.until) return { g: 'now', cls: 'now', label: 'am besten jetzt' };
   if (t.until - p.w <= 2) return { g: 'now', cls: 'soon', label: `bis ${fmtShort(untilDate)}` };
   return { g: 'now', cls: 'ok', label: `in Ruhe bis ${fmtShort(untilDate)}` };
@@ -179,28 +197,83 @@ function greeting() {
   const n = [state.people.sie, state.people.partner].filter(Boolean).join(' & ');
   return (h < 11 ? 'Guten Morgen' : h < 18 ? 'Hallo' : 'Guten Abend') + (n ? ', ' + esc(n) : '');
 }
+const apptCard = () => {
+  const appt = state.appts.filter(a => a.date >= iso(today())).sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time))[0];
+  const openQ = appt ? questionsFor(appt).length : 0;
+  return appt ? `<a class="card flat cardlink" href="#/planen/termine" data-act="showAppt" data-id="${appt.id}"><span class="chev">${icon('next')}</span><p class="eyebrow">Nächster Termin</p><h3>${esc(appt.title)}</h3><p class="muted small" style="margin:0">${fmtLong(appt.date)}${appt.time ? ', ' + appt.time + ' Uhr' : ''}${openQ ? ` · ${openQ} offene Frage${openQ > 1 ? 'n' : ''}${apptCat(appt) ? ' für ' + esc(apptCat(appt)) : ''}` : ''}</p></a>` : '';
+};
+function tasksCard() {
+  const p = taskPos(), all = allTasks().map(t => [t, taskStatus(t, p)]);
+  const tasks = all.filter(([, s]) => s.g === 'now').sort((a, b) => (born() ? (b[0].cat === 'Gesundheit') - (a[0].cat === 'Gesundheit') : 0) || taskUntil(a[0]) - taskUntil(b[0]));   // mit Baby zuerst, was die Gesundheit betrifft
+  const next = all.filter(([t, s]) => (s.g === 'soon' || s.g === 'later') && t.from != null && (born() || !t.after)).sort((a, b) => a[0].from - b[0].from)[0];
+  return `<div class="group-h"><h2>Gerade dran</h2></div>
+    <div class="card">
+      ${tasks.length ? `<ul class="list">${tasks.slice(0, 3).map(([t]) => taskItem(t, p, { compact: true })).join('')}</ul>
+        ${tasks.length > 3 ? `<p class="small" style="margin-top:8px"><a href="#/planen/aufgaben">${tasks.length - 3} weitere ansehen ›</a></p>` : ''}`
+      : `<div class="empty" style="padding:8px"><div class="big">🌿</div><p><b>Gerade ist nichts zu tun.</b></p>${next ? `<p class="small">Als Nächstes ab ${fmt(taskDate(next[0].from))}: ${esc(next[0].t)}</p>` : ''}</div>`}
+    </div>`;
+}
+const partnerCard = t => `<div class="card sage"><div class="sec"><div class="ic">${icon('heart')}</div><div><p class="eyebrow">Für ${esc(who('partner'))}</p><p style="margin:0">${esc(t)}</p></div></div></div>`;
+
+/* --- Heute mit Baby --- */
+function viewTodayBaby() {
+  const a = age(), W = BABY_WEEKS[a.page], done = a.week > 12, name = esc(babyName());
+  return `
+    <p class="muted small" style="margin:8px 0 0">${fmtLong(iso(today()))}</p>
+    <div class="hero"><div><div class="bigweek" aria-hidden="true">${a.months >= 3 ? a.months : a.week}<small>${a.months >= 3 ? 'Monate' : 'Woche'}<br>mit Baby</small></div><h1>${greeting()}</h1><p class="muted" style="margin:0">${name} ${state.twins ? 'sind' : 'ist'} ${a.text}. <button class="etlink" data-act="birth">Angaben ändern</button></p></div></div>
+    ${done ? `<a class="card tint cardlink" href="#/woche/12"><p class="eyebrow">Die ersten zwölf Wochen</p><h3 style="font-size:24px;margin:2px 0 0">Geschafft. Alle.</h3><p class="small" style="margin-top:10px">Aufgaben, Termine und „Ist das normal?“ laufen weiter. Die Wochenseiten könnt ihr jederzeit nachlesen.</p></a>`
+      : `<a class="card tint cardlink" href="#/woche/${a.week}"><p class="eyebrow">Woche ${a.week}</p><h3 style="font-size:24px;margin:2px 0 0">${esc(W.t)}</h3><p class="small" style="margin-top:10px">${esc(W.baby)}</p><span class="small" style="font-weight:800;color:var(--accent-ink)">Diese Woche lesen ›</span></a>`}
+    ${tasksCard()}
+    ${apptCard()}
+    ${done ? '' : partnerCard(W.partner)}
+    ${done ? '' : `<div class="callout"><b>Wann anrufen:</b> ${esc(W.call)}</div>`}
+    <div class="tiles">
+      <a class="tile sage" href="#/normal"><div class="ic">${icon('q')}</div><b>Ist das normal?</b><span>Bei Baby und Mutter, mit Nummern</span></a>
+      <a class="tile sun" href="#/bingo"><div class="ic">${icon('grid')}</div><b>Wochenbett-Bingo</b><span>Kaffee dreimal aufgewärmt?</span></a>
+    </div>
+    <a class="card rose cardlink" href="#/momente/erste"><span class="chev">${icon('next')}</span><div class="sec"><div class="ic">${icon('heart')}</div><div><p class="eyebrow">Erste Male mit Baby</p><p style="margin:0">Das erste Bad, der erste Spaziergang: antippen und festhalten.</p></div></div></a>`;
+}
+
+/* --- Mehr als zwei Wochen über dem Termin, nichts eingetragen: neutral fragen, nicht weiterzählen --- */
+const quietLink = (t = 'Es ist anders gekommen') => `<p class="small center"><button class="linkbtn" data-act="quiet">${t}</button></p>`;
+function viewTodayLate() {
+  return `
+    <p class="muted small" style="margin:8px 0 0">${fmtLong(iso(today()))}</p>
+    <div class="hero"><div><h1>${greeting()}</h1><p class="muted" style="margin:0">Euer errechneter Termin war am ${fmt(state.setup.et)}.</p></div></div>
+    <div class="card"><h3>${state.twins ? 'Sind eure Babys schon da?' : 'Ist euer Baby schon da?'}</h3><p>Dann tragt den Geburtstag ein. Alle Fristen, die U-Untersuchungen und die Wochenseiten richten sich ab da nach dem echten Datum.</p>
+      <button class="btn block" data-act="birth">Geburt eintragen</button></div>
+    <div class="callout"><b>Noch schwanger?</b> Dann ruft bitte heute in der Klinik oder Praxis an, falls ihr dort nicht ohnehin schon engmaschig betreut werdet. Stimmt der Termin nicht, könnt ihr ihn <a href="#/setup">hier ändern</a>.</div>
+    ${apptCard()}
+    ${quietLink()}`;
+}
+
+/* --- Stiller Weg --- */
+function viewQuiet() {
+  return `<div class="hero"><div><h1>${esc(QUIET.title)}</h1><p style="margin:0">${esc(QUIET.text)}</p></div></div>
+    <div class="card"><ul class="list">${QUIET.help.map(([t, d, u]) => `<li class="item"><div class="body"><div class="title">${esc(t)}</div><p class="small" style="margin:4px 0 0">${esc(d)}</p><p class="small" style="margin:4px 0 0"><a href="${u}" ${u.startsWith('tel:') ? '' : 'target="_blank" rel="noopener"'}>${u.startsWith('tel:') ? 'Anrufen' : 'Mehr dazu'} ›</a></p></div></li>`).join('')}</ul></div>
+    <div class="callout"><b>Wann anrufen:</b> ${esc(QUIET.call)}</div>
+    ${apptCard()}
+    <p class="small center muted">Versehentlich hier gelandet? <button class="linkbtn" data-act="unquiet">Rückgängig machen</button></p>`;
+}
+
 function viewToday() {
+  const ph = phase();
+  if (ph === 'ended') return viewQuiet();
+  if (ph === 'baby') return viewTodayBaby();
+  if (ph === 'late') return viewTodayLate();
   const p = preg();
   const wk = Math.min(41, Math.max(4, p.w));
   const [W] = weekData(wk);
-  const tasks = allTasks().map(t => [t, taskStatus(t, p)]).filter(([, s]) => s.g === 'now').sort((a, b) => taskUntil(a[0]) - taskUntil(b[0]));
-  const next = allTasks().map(t => [t, taskStatus(t, p)]).filter(([t, s]) => (s.g === 'soon' || s.g === 'later') && t.from != null && !t.after).sort((a, b) => a[0].from - b[0].from)[0];
-  const appt = state.appts.filter(a => a.date >= iso(today())).sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time))[0];
-  const openQ = appt ? questionsFor(appt).length : 0;
   const daysTxt = p.days > 1 ? `noch ${p.days} Tage bis zum ET` : p.days === 1 ? 'morgen ist ET' : p.days === 0 ? 'heute ist ET' : `${-p.days} Tage über ET${state.twins ? ', bitte in der Klinik melden, falls eure Babys noch nicht da sind' : ', ganz normal'}`;
   const tri = ['', 'Erstes Drittel', 'Zweites Drittel', 'Letztes Drittel'][p.tri];
   return `
     <p class="muted small" style="margin:8px 0 0">${fmtLong(iso(today()))}</p>
     <div class="hero">${ring(p)}<div><p class="eyebrow">${tri}</p><div class="bigweek" aria-hidden="true">${p.w}<span class="plus">+${p.d}</span><small>SSW</small></div><h1>${greeting()}</h1><div class="progress" aria-hidden="true"><span style="width:${(p.pct * 100).toFixed(0)}%"></span></div><p class="muted" style="margin:0">${p.w} Wochen und ${p.d} ${p.d === 1 ? 'Tag' : 'Tage'} schwanger, also in der ${p.w + 1}. Woche · <button class="etlink" data-act="etInfo">${daysTxt}${p.days > 1 ? ` am ${fmt(p.et)}` : ''}</button></p><button class="linkbtn" data-act="sswInfo">${icon('info')} Wie wird gezählt?</button></div></div>
     ${babyCard(wk)}
-    <div class="group-h"><h2>Gerade dran</h2></div>
-    <div class="card">
-      ${tasks.length ? `<ul class="list">${tasks.slice(0, 3).map(([t]) => taskItem(t, p, { compact: true })).join('')}</ul>
-        ${tasks.length > 3 ? `<p class="small" style="margin-top:8px"><a href="#/planen/aufgaben">${tasks.length - 3} weitere ansehen ›</a></p>` : ''}`
-      : `<div class="empty" style="padding:8px"><div class="big">🌿</div><p><b>Gerade ist nichts zu tun.</b></p>${next ? `<p class="small">Als Nächstes ab ${fmt(dateOfWeek(next[0].from))}: ${esc(next[0].t)}</p>` : ''}</div>`}
-    </div>
-    ${appt ? `<a class="card flat cardlink" href="#/planen/termine" data-act="showAppt" data-id="${appt.id}"><span class="chev">${icon('next')}</span><p class="eyebrow">Nächster Termin</p><h3>${esc(appt.title)}</h3><p class="muted small" style="margin:0">${fmtLong(appt.date)}${appt.time ? ', ' + appt.time + ' Uhr' : ''}${openQ ? ` · ${openQ} offene Frage${openQ > 1 ? 'n' : ''}${apptCat(appt) ? ' für ' + esc(apptCat(appt)) : ''}` : ''}</p></a>` : ''}
-    <div class="card sage"><div class="sec"><div class="ic">${icon('heart')}</div><div><p class="eyebrow">Für ${esc(who('partner'))}</p><p style="margin:0">${esc(W.partner)}</p></div></div></div>
+    ${p.w >= (state.twins ? 32 : 36) ? `<button class="card flat cardlink" style="width:100%;text-align:left;font:inherit;color:inherit;cursor:pointer" data-act="birth"><span class="chev">${icon('next')}</span><div class="sec"><div class="ic">${icon('baby')}</div><div><h3 style="margin:0">${state.twins ? 'Sind eure Babys da?' : 'Baby ist da?'}</h3><p class="small muted" style="margin:0">Geburt eintragen, dann schaltet Preggo um.</p></div></div></button>` : ''}
+    ${tasksCard()}
+    ${apptCard()}
+    ${partnerCard(W.partner)}
     ${W.call ? `<div class="callout"><b>Wann anrufen:</b> ${esc(W.call)}</div>` : ''}
     <div class="tiles">
       <a class="tile" href="#/essen"><div class="ic">${icon('food')}</div><b>Darf ich das essen?</b><span>Antwort in einem Satz</span></a>
@@ -210,7 +283,37 @@ function viewToday() {
 }
 
 /* ================= Woche ================= */
+// Mit Baby: #/woche/3 ist Woche 3 mit Baby, #/woche/s24 bleibt SSW 24 zum Nachlesen
+const srcLine = (keys, all, stand) => `Quellen dieser Seite, Stand ${stand}: ${[...new Set(keys)].map(k => all[k]).filter(Boolean).map(([t, u]) => `<a href="${u}" target="_blank" rel="noopener">${esc(t)}</a>`).join(' · ')}`;
+function viewBabyWeek(arg) {
+  const a = age(), n = Math.min(12, Math.max(1, parseInt(arg || a.page, 10) || a.page)), W = BABY_WEEKS[n];
+  const start = babyWeekStart(state.birth.date, n), sec = (ic, h, body, cls = '') => `<div class="card ${cls}"><div class="sec"><div class="ic">${icon(ic)}</div><div><h3>${h}</h3>${body}</div></div></div>`;
+  return `
+    <div class="weekstrip" id="wstrip">${Object.keys(BABY_WEEKS).map(k => `<a href="#/woche/${k}" class="${+k === a.week ? 'cur' : ''}" ${+k === n ? 'aria-current="true"' : ''}><small>Woche</small>${k}</a>`).join('')}</div>
+    <div class="weeknav">
+      <a class="iconbtn" href="#/woche/${n - 1}" aria-label="Vorherige Woche" ${n === 1 ? 'style="visibility:hidden"' : ''}>${icon('back')}</a>
+      <div class="grow"><p class="eyebrow">${n === a.week ? 'Diese Woche mit Baby' : n < a.week ? 'Schon geschafft' : 'Kommt noch'}</p><h1 style="margin:2px 0">Woche ${n}</h1><p class="muted small" style="margin:0">${fmtShort(start)} bis ${fmtShort(addDays(start, 6))}</p></div>
+      <a class="iconbtn" href="#/woche/${n + 1}" aria-label="Nächste Woche" ${n === 12 ? 'style="visibility:hidden"' : ''}>${icon('next')}</a>
+    </div>
+    <h2 class="center" style="margin:14px 0 4px">${esc(W.t)}</h2>
+    ${sec('baby', state.twins ? 'Eure Babys' : 'Baby', `<p>${esc(W.baby)}</p>`)}
+    ${bornEarly(state) ? sec('info', 'Zu früh geboren', `<p>${esc(EARLY_NOTE)}</p>`, 'sun') : ''}
+    ${sec('body', 'Dein Körper', `<p>${esc(W.body)}</p>`)}
+    ${sec('heart', `Für ${esc(who('partner'))}`, `<p>${esc(W.partner)}</p>`, 'sage')}
+    ${sec('cal', 'Was ansteht', `<ul class="dots">${W.up.map(t => `<li>${esc(t)}</li>`).join('')}</ul><p class="small"><a href="#/planen/aufgaben">Zu euren Aufgaben ›</a></p>`)}
+    ${askCard('b' + n, W.ask)}
+    ${sec('info', 'Gut zu wissen', `<p>${esc(W.know)}</p>`, 'sun')}
+    <div class="callout"><b>Wann anrufen:</b> ${esc(W.call)}</div>
+    <p class="small center" style="margin-top:16px"><a href="#/woche/s${Math.min(41, Math.max(4, Math.floor((280 - daysBetween(state.birth.date, state.setup.et)) / 7)))}">Schwangerschaftswochen nachlesen ›</a></p>
+    <p class="disclaimer">Preggo informiert, ersetzt aber keine Hebamme oder Ärztin. Jedes Baby hat sein eigenes Tempo. Bei Unsicherheit lieber einmal zu viel anrufen.<br>${srcLine([...W.src, ...(bornEarly(state) ? ['korr', 'dgk'] : [])], BABY_SOURCES, BABY_STAND)}</p>`;
+}
+const askCard = (w, ask) => `<div class="card"><div class="sec"><div class="ic">${icon('q')}</div><div><h3>Fragen für den Termin</h3><p class="small muted" style="margin:0">Antippen, dann landen sie in eurer Fragenliste unter Planen.</p></div></div>
+      <ul class="list weekq">${ask.map(([t, cat], i) => { const on = weekQOn(t); return `<li><button class="item" data-act="weekQ" data-w="${w}" data-i="${i}" aria-pressed="${on}"><span class="body"><span class="title">${esc(t)}</span><span class="meta">${on ? 'Auf der Liste · ' : ''}für ${esc(cat)}</span></span><span class="qadd">${icon(on ? 'check' : 'plus')}</span></button></li>`; }).join('')}</ul></div>`;
 function viewWeek(arg) {
+  const back = born();
+  if (back && !/^s\d+$/.test(arg || '')) return viewBabyWeek(arg);
+  if (back) arg = arg.slice(1);
+  const link = k => `#/woche/${back ? 's' : ''}${k}`;
   const p = preg();
   const cur = Math.min(41, Math.max(4, p.w));
   const n = Math.min(41, Math.max(4, parseInt(arg || cur, 10) || cur));
@@ -218,13 +321,14 @@ function viewWeek(arg) {
   const myth = MYTHS.find(m => m.q === M.myth);
   const src = { ...WEEK_MORE_SOURCES, ...TWIN_SOURCES };
   const range = `${fmtShort(dateOfWeek(n))} bis ${fmtShort(addDays(dateOfWeek(n), 6))}`;
-  const strip = Object.keys(WEEKS).map(k => `<a href="#/woche/${k}" class="${+k === cur ? 'cur' : ''}" ${+k === n ? 'aria-current="true"' : ''}><small>SSW</small>${k}</a>`).join('');
+  const strip = Object.keys(WEEKS).map(k => `<a href="${link(k)}" class="${!back && +k === cur ? 'cur' : ''}" ${+k === n ? 'aria-current="true"' : ''}><small>SSW</small>${k}</a>`).join('');
   return `
+    ${back ? '<p class="small center"><a href="#/woche">‹ Zurück zu den Wochen mit Baby</a></p>' : ''}
     <div class="weekstrip" id="wstrip">${strip}</div>
     <div class="weeknav">
-      <a class="iconbtn" href="#/woche/${Math.max(4, n - 1)}" aria-label="Vorherige Woche" ${n === 4 ? 'style="visibility:hidden"' : ''}>${icon('back')}</a>
-      <div class="grow"><p class="eyebrow">${n === cur ? 'Diese Woche' : n < cur ? 'Schon geschafft' : 'Kommt noch'}</p><h1 style="margin:2px 0">SSW ${n}</h1><p class="muted small" style="margin:0">${range}</p></div>
-      <a class="iconbtn" href="#/woche/${Math.min(41, n + 1)}" aria-label="Nächste Woche" ${n === 41 ? 'style="visibility:hidden"' : ''}>${icon('next')}</a>
+      <a class="iconbtn" href="${link(Math.max(4, n - 1))}" aria-label="Vorherige Woche" ${n === 4 ? 'style="visibility:hidden"' : ''}>${icon('back')}</a>
+      <div class="grow"><p class="eyebrow">${back ? 'Zum Nachlesen' : n === cur ? 'Diese Woche' : n < cur ? 'Schon geschafft' : 'Kommt noch'}</p><h1 style="margin:2px 0">SSW ${n}</h1><p class="muted small" style="margin:0">${range}</p></div>
+      <a class="iconbtn" href="${link(Math.min(41, n + 1))}" aria-label="Nächste Woche" ${n === 41 ? 'style="visibility:hidden"' : ''}>${icon('next')}</a>
     </div>
     ${babyCard(n, false)}
     ${realSize(n)}
@@ -234,8 +338,7 @@ function viewWeek(arg) {
     <div class="card"><div class="sec"><div class="ic">${icon('body')}</div><div><h3>Körper</h3><p>${esc(W.body)}</p></div></div></div>
     <div class="card sage"><div class="sec"><div class="ic">${icon('heart')}</div><div><h3>Für ${esc(who('partner'))}</h3><p>${esc(W.partner)}</p></div></div></div>
     <div class="card"><div class="sec"><div class="ic">${icon('cal')}</div><div><h3>Vorsorge jetzt</h3><ul class="dots">${M.care.map(t => `<li>${esc(t)}</li>`).join('')}</ul></div></div></div>
-    <div class="card"><div class="sec"><div class="ic">${icon('q')}</div><div><h3>Fragen für den Termin</h3><p class="small muted" style="margin:0">Antippen, dann landen sie in eurer Fragenliste unter Planen.</p></div></div>
-      <ul class="list weekq">${M.ask.map(([t, cat], i) => { const on = weekQOn(t); return `<li><button class="item" data-act="weekQ" data-w="${n}" data-i="${i}" aria-pressed="${on}"><span class="body"><span class="title">${esc(t)}</span><span class="meta">${on ? 'Auf der Liste · ' : ''}für ${esc(cat)}</span></span><span class="qadd">${icon(on ? 'check' : 'plus')}</span></button></li>`; }).join('')}</ul></div>
+    ${back ? '' : askCard(n, M.ask)}
     <div class="card sun"><div class="sec"><div class="ic">${icon('info')}</div><div><h3>Gut zu wissen</h3><p>${esc(W.know)}</p></div></div></div>
     ${myth ? `<div class="card rose"><div class="sec"><div class="ic">${icon('sparkle')}</div><div><h3>Stimmt das?</h3><p style="margin:0 0 6px"><b>„${esc(myth.q)}“</b></p><span class="pill ${VERDICT[myth.v][1]}">${VERDICT[myth.v][0]}</span><p>${esc(myth.a)}</p></div></div></div>` : ''}
     ${W.call ? `<div class="callout"><b>Wann anrufen:</b> ${esc(W.call)}</div>` : ''}
@@ -244,7 +347,7 @@ function viewWeek(arg) {
 // Fragen der Wochenseite: antippen legt sie in die Fragenliste, nochmal antippen nimmt sie wieder raus
 const weekQOn = t => state.questions.some(q => !q.done && q.text === t);
 function toggleWeekQ(w, i) {
-  const [t, cat] = weekData(w)[1].ask[i];
+  const [t, cat] = (w[0] === 'b' ? BABY_WEEKS[w.slice(1)] : weekData(+w)[1]).ask[i];
   if (weekQOn(t)) { state.questions = state.questions.filter(q => !(q.text === t && !q.done)); toast('Von der Fragenliste genommen'); }
   else { state.questions.unshift({ id: uid(), text: t, for: cat, done: false }); toast('Auf der Fragenliste'); }
   save(); route();
@@ -283,20 +386,26 @@ function viewPlan(t) {
     ${body}`;
 }
 function planTasks() {
-  const p = preg();
+  const p = taskPos();
+  if (phase() === 'ended') return `<p class="muted small">Hier stehen nur noch To-dos, die ihr selbst eintragt.</p>${allTasks().length ? `<div class="card"><ul class="list">${allTasks().map(t => taskItem(t, p)).join('')}</ul></div>` : ''}
+    <button class="fab" data-act="addTask" aria-label="Eigenes To-do hinzufügen">${icon('plus')}</button>`;
   const list = allTasks().map(t => [t, taskStatus(t, p)]);
   const by = g => list.filter(([, s]) => s.g === g).sort((a, b) => taskUntil(a[0]) - taskUntil(b[0]) || (a[0].from ?? 0) - (b[0].from ?? 0));
-  const now = by('now'), soon = by('soon'), later = by('later').sort((a, b) => (a[0].from ?? taskUntil(a[0])) - (b[0].from ?? taskUntil(b[0]))), done = by('done');
+  const now = by('now'), soon = by('soon'), later = by('later').sort((a, b) => (a[0].from ?? taskUntil(a[0])) - (b[0].from ?? taskUntil(b[0]))), done = by('done'), old = by('old');
   const sect = (title, arr, hint, open = true) => arr.length ? `<details class="acc" ${open ? 'open' : ''}><summary><span class="grow">${title} <span class="muted small">${arr.length}</span></span>${icon('next', 'chev')}</summary><div class="inner">${hint ? `<p class="small muted">${hint}</p>` : ''}<ul class="list">${arr.map(([t]) => taskItem(t, p)).join('')}</ul></div></details>` : '';
   const hidden = Object.keys(state.tasks.hidden).filter(k => state.tasks.hidden[k]).length;
   return `<p class="muted small">Jede Aufgabe hat ein Zeitfenster: ab wann sie sinnvoll ist und bis wann es entspannt reicht.</p>
     ${now.length ? sect('Jetzt', now, '') : `<div class="card sage"><p style="margin:0"><b>Gerade ist nichts zu tun.</b> Genießt die Zeit.</p></div>`}
-    ${sect('Bald', soon, 'In den nächsten Wochen oder rund um die Geburt.')}
+    ${sect('Bald', soon, born() ? 'In den nächsten Wochen.' : 'In den nächsten Wochen oder rund um die Geburt.')}
     ${sect('Später', later, 'Noch kein Thema. Die App zeigt sie, wenn es so weit ist.', false)}
+    ${sect('Aus der Schwangerschaft', old, 'Hat sich mit der Geburt erledigt oder ist nicht mehr dran. Hier geht nichts verloren.', false)}
     ${sect('Erledigt', done, '', false)}
     ${hidden ? `<p class="small center"><button class="linkbtn" data-act="unhideAll">${hidden} ausgeblendete Aufgabe${hidden > 1 ? 'n' : ''} wieder zeigen</button></p>` : ''}
     <button class="fab" data-act="addTask" aria-label="Eigenes To-do hinzufügen">${icon('plus')}</button>`;
 }
+// Feste Termine: vor der Geburt aus dem ET, danach die Zeitfenster ab dem Geburtstag
+const fixedDates = () => phase() === 'ended' ? [] : born() ? babyMilestones(state)
+  : milestones().map(m => ({ ...m, date: addDays(state.setup.et, m.offset) })).sort((a, b) => a.date.localeCompare(b.date));
 function planAppts() {
   const t = iso(today());
   const sorted = state.appts.slice().sort((a, b) => (a.date + (a.time || '')).localeCompare(b.date + (b.time || '')));
@@ -305,11 +414,10 @@ function planAppts() {
       ${cat ? `<div class="eyebrow">${esc(cat)}</div>` : ''}<div class="title">${esc(a.title)}</div><div class="meta">${icon('cal', '').replace('<svg', '<svg width="15" height="15"')} ${fmtLong(a.date)}${a.time ? ', ' + esc(a.time) + ' Uhr' : ''}${a.place ? ` · ${esc(a.place)}` : ''}${n ? ` · ${n} offene Frage${n > 1 ? 'n' : ''}` : ''}</div>
       ${a.note ? `<p class="small muted" style="margin:6px 0 0">${esc(a.note)}</p>` : ''}</div>
       <button class="iconbtn" data-act="editAppt" data-id="${a.id}" aria-label="Bearbeiten">${icon('edit')}</button></li>`; };
-  const p = preg();
-  const ms = milestones().map(m => ({ ...m, date: addDays(p.et, m.offset) })).filter(m => m.date >= t).sort((a, b) => a.date.localeCompare(b.date));
+  const ms = fixedDates().filter(m => (m.to || m.date) >= t);
   return `
-    ${up.length ? `<div class="card"><ul class="list">${up.map(item).join('')}</ul></div>` : `<div class="card empty"><div class="big">📅</div><p>Noch keine Termine. Tragt Vorsorge, Kurse und Infoabende ein, dann habt ihr beide alles im Blick.</p></div>`}
-    ${ms.length ? `<div class="card flat"><p class="eyebrow">Feste Meilensteine</p><ul class="list">${ms.map(m => `<li class="item"><div class="body"><div class="title">${esc(m.t)}</div><div class="meta">${fmtLong(m.date)}</div></div></li>`).join('')}</ul></div>` : ''}
+    ${up.length ? `<div class="card"><ul class="list">${up.map(item).join('')}</ul></div>` : `<div class="card empty"><div class="big">📅</div><p>${phase() === 'ended' ? 'Keine Termine eingetragen.' : born() ? 'Noch keine Termine. Tragt U-Untersuchungen, Impfungen und den Nachsorgetermin ein, dann habt ihr beide alles im Blick.' : 'Noch keine Termine. Tragt Vorsorge, Kurse und Infoabende ein, dann habt ihr beide alles im Blick.'}</p></div>`}
+    ${ms.length ? `<div class="card flat"><p class="eyebrow">${born() ? 'Feste Zeitfenster' : 'Feste Meilensteine'}</p><ul class="list">${ms.map(m => `<li class="item"><div class="body"><div class="title">${esc(m.t)}</div><div class="meta">${m.to ? `${fmtShort(m.date)} bis ${fmtShort(m.to)}` : fmtLong(m.date)}</div></div></li>`).join('')}</ul>${born() ? '<p class="tiny muted">Gerechnet ab dem Geburtstag. Beim Mutterschutz gilt, was Krankenkasse und Arbeitgeber bestätigen.</p>' : ''}</div>` : ''}
     <button class="btn block line" data-act="exportIcs">${icon('download')} In den Kalender übernehmen</button>
     <p class="tiny muted center" style="margin-top:6px">Erstellt eine Kalenderdatei mit euren Terminen, den Meilensteinen und den Fristen offener Aufgaben. Auf dem iPhone öffnen und „Alle hinzufügen“ tippen.</p>
     ${past.length ? `<details class="acc"><summary><span class="grow">Vergangen <span class="muted small">${past.length}</span></span>${icon('next', 'chev')}</summary><div class="inner"><ul class="list">${past.map(item).join('')}</ul></div></details>` : ''}
@@ -345,6 +453,7 @@ function planContacts() {
 /* ================= Essen ================= */
 function viewFood() {
   return `<h1 style="margin-top:14px">Darf ich das essen?</h1>
+    ${born() ? `<div class="card sun"><p style="margin:0"><b>Diese Liste gilt für die Schwangerschaft.</b> Wer stillt: kein Alkohol, nicht rauchen und höchstens zwei bis drei mittlere Tassen Kaffee am Tag. Alles andere klärt ihr am besten mit der Hebamme. <a href="${BABY_SOURCES.essen[1]}" target="_blank" rel="noopener">Quelle</a></p></div>` : ''}
     <div class="search" style="margin:14px 0">${icon('search')}<input type="search" id="fq" placeholder="z. B. Sushi, Mozzarella, Tiramisu" value="${esc(ui.foodQ)}" aria-label="Lebensmittel suchen" autocomplete="off" enterkeyhint="search"><button class="sclear" data-act="clearSearch" aria-label="Suche leeren" ${ui.foodQ ? '' : 'hidden'}>${icon('x')}</button></div>
     <div id="fcats" ${ui.foodQ ? 'hidden' : ''}><div class="chips" role="group" aria-label="Kategorie">${CATS.map(([k, l]) => `<button class="chip" aria-pressed="${ui.foodCat === k}" data-act="foodCat" data-i="${k}">${l}</button>`).join('')}</div></div>
     <div id="fres">${foodResults()}</div>
@@ -410,19 +519,42 @@ function viewMore() {
     ['namen', 'star', 'Namen finden', 'Treffer nur bei doppeltem Ja', ''],
     ['bingo', 'grid', 'Bullshit-Bingo', 'Für gut gemeinte Sprüche', 'sun']
   ];
+  const grid = l => `<div class="tiles">${l.map(([h, i, t, s, c]) => `<a class="tile ${c}" href="#/${h}"><div class="ic">${icon(i)}</div><b>${t}</b><span>${s}</span></a>`).join('')}</div>`;
+  const ph = phase(), pick = (...ks) => ks.map(k => tiles.find(t => t[0] === k));
+  if (ph === 'baby') {
+    const set = (k, t, s) => { const x = tiles.find(y => y[0] === k); if (t) x[2] = t; x[3] = s; };
+    set('normal', '', 'Bei Baby und Mutter'); set('momente', '', 'Erste Male mit Baby, Fotos'); set('bingo', 'Wochenbett-Bingo', 'Kaffee dreimal aufgewärmt?');
+  }
+  const body = ph === 'ended' ? grid(pick('momente')) : ph === 'baby'
+    ? `${grid(pick('normal', 'momente', 'bingo', 'geld', 'gratis', 'wissen'))}<div class="group-h"><h2>Aus der Schwangerschaft</h2></div>${grid(pick('namen', 'bucket', 'gelueste', 'tasche', 'babyparty', 'wehen'))}` : grid(tiles);
   return `<h1 style="margin-top:14px">Mehr</h1>
-    <div class="tiles">${tiles.map(([h, i, t, s, c]) => `<a class="tile ${c}" href="#/${h}"><div class="ic">${icon(i)}</div><b>${t}</b><span>${s}</span></a>`).join('')}</div>
+    ${body}
     <a class="card flat cardlink" href="#/einstellungen"><span class="chev">${icon('next')}</span><div class="sec"><div class="ic">${icon('gear')}</div><div><h3 style="margin:0">Einstellungen & Teilen</h3><p class="small muted" style="margin:0">${sync.enabled ? 'Konto, ' : ''}Namen, Termin, mit Partner:in teilen</p></div></div></a>`;
 }
 
-function viewNormal() {
+const lvl = (n, mid) => `<details class="acc"><summary><span class="grow">${esc(n.n)}</span>${icon('next', 'chev')}</summary><div class="inner">
+    ${n.g ? `<div class="lvl g"><span class="dot"></span><div><b>Typisch:</b> ${esc(n.g)}</div></div>` : ''}
+    ${n.y ? `<div class="lvl y"><span class="dot"></span><div><b>${mid}:</b> ${esc(n.y)}</div></div>` : ''}
+    ${n.r ? `<div class="lvl r"><span class="dot"></span><div><b>Sofort anrufen:</b> ${esc(n.r)}</div></div>` : ''}
+    ${n.src ? `<p class="tiny muted" style="margin:8px 0 0">Quelle: ${n.src.map(k => BABY_SOURCES[k]).map(([t, u]) => `<a href="${u}" target="_blank" rel="noopener">${esc(t)}</a>`).join(' · ')}</p>` : ''}</div></details>`;
+function viewNormalBaby(tab) {
+  const t = tab === 'mutter' ? 'mutter' : 'baby';
+  const own = [['hebamme', 'Hebamme'], ['kinderarzt', 'Kinderarztpraxis'], ['frauenarzt', 'Frauenarztpraxis']].flatMap(([r, l]) => state.contacts.filter(c => c.role === r && c.phone).slice(0, 1).map(c => [l, c.phone, c.phone.replace(/[^\d+]/g, ''), c.name]));
+  const tel = [...own, ...BABY_PHONES].map(([n, show, dial, note]) => `<li><a class="item" href="tel:${esc(dial)}" style="text-decoration:none;color:inherit"><span class="body"><span class="title">${esc(n)} · ${esc(show)}</span>${note ? `<span class="meta">${esc(note)}</span>` : ''}</span><span style="color:var(--sage-ink)">${icon('phone', 'tel')}</span></a></li>`).join('');
+  return `${top('Ist das normal?')}
+    <div class="card phones" style="padding:4px 18px"><ul class="list">${tel}</ul></div>
+    ${own.length < 2 ? '<p class="tiny muted">Tipp: Speichert Hebamme und Kinderarztpraxis unter Planen, <a href="#/planen/kontakte">Kontakte</a>. Dann stehen sie hier ganz oben.</p>' : ''}
+    <div class="seg" role="tablist">${[['baby', state.twins ? 'Babys' : 'Baby'], ['mutter', 'Mutter']].map(([k, l]) => `<button role="tab" aria-selected="${t === k}" data-act="normalTab" data-tab="${k}">${l}</button>`).join('')}</div>
+    ${(t === 'baby' ? BABY_NORMAL : MUM_NORMAL).map(n => lvl(n, 'Bald ansprechen')).join('')}
+    <div class="card rose" style="margin-top:18px"><p style="margin:0"><b>Im Zweifel immer anrufen.</b> Ihr kennt euer Baby am besten. Ein ungutes Gefühl reicht als Grund.</p></div>
+    <p class="disclaimer">Stand ${BABY_STAND}, die Quelle steht bei jedem Eintrag. Allgemeine Information, keine Diagnose.</p>`;
+}
+function viewNormal(tab) {
+  if (born()) return viewNormalBaby(tab);
   const p = preg();
   const rel = NORMAL.filter(n => p.w >= n.w[0] && p.w <= n.w[1]);
   const rest = NORMAL.filter(n => !rel.includes(n));
-  const item = n => `<details class="acc"><summary><span class="grow">${esc(n.n)}</span>${icon('next', 'chev')}</summary><div class="inner">
-    ${n.g ? `<div class="lvl g"><span class="dot"></span><div><b>Typisch:</b> ${esc(n.g)}</div></div>` : ''}
-    ${n.y ? `<div class="lvl y"><span class="dot"></span><div><b>Beim nächsten Termin ansprechen:</b> ${esc(n.y)}</div></div>` : ''}
-    ${n.r ? `<div class="lvl r"><span class="dot"></span><div><b>Sofort anrufen:</b> ${esc(n.r)}</div></div>` : ''}</div></details>`;
+  const item = n => lvl(n, 'Beim nächsten Termin ansprechen');
   return `${top('Ist das normal?')}
     <p class="muted">Häufige Beschwerden ruhig eingeordnet: <span style="color:var(--sage-ink);font-weight:800">typisch</span>, <span style="color:var(--sun-ink);font-weight:800">ansprechen</span> oder <span style="color:var(--rose-ink);font-weight:800">sofort anrufen</span>.</p>
     <p class="eyebrow" style="margin-top:18px">Häufig in SSW ${p.w}</p>${rel.map(item).join('')}
@@ -529,35 +661,36 @@ function viewBag() {
 }
 
 /* --- Erinnerungen --- */
-const sswOf = d => { const x = 280 - daysBetween(d, state.setup.et); return x < 0 ? 'vor SSW 0' : `SSW ${Math.floor(x / 7)}+${x % 7}`; };
-const firstTitle = k => FIRSTS.flatMap(g => g.items).find(([key]) => key === k)?.[1] || state.moments.customFirsts.find(c => c.id === k)?.t || '';
+const sswOf = d => { if (state.birth?.date && d >= state.birth.date) return `Woche ${babyAge(state.birth.date, d).week} mit Baby`; if (state.ended && d > state.ended.date) return ''; const x = 280 - daysBetween(d, state.setup.et); return x < 0 ? 'vor SSW 0' : `SSW ${Math.floor(x / 7)}+${x % 7}`; };
+const allFirsts = () => born() ? [...BABY_FIRSTS, ...FIRSTS] : FIRSTS;
+const firstTitle = k => [...BABY_FIRSTS, ...FIRSTS].flatMap(g => g.items).find(([key]) => key === k)?.[1] || state.moments.customFirsts.find(c => c.id === k)?.t || '';
 function viewMoments(tab) {
   const t = ['erste', 'briefe', 'fotos', 'buch'].includes(tab) ? tab : 'erste';
-  const m = state.moments;
+  const m = state.moments, ph = phase(), ask = ph === 'preg' || ph === 'late';   // Fotos und Briefe nur in der Schwangerschaft anregen
   const nFirst = Object.keys(m.firsts).length;
   const seg = `<div class="seg no-print" role="tablist">${[['erste', 'Erste Male'], ['briefe', 'Briefe'], ['fotos', 'Bauch'], ['buch', 'Buch']].map(([k, l]) => `<button role="tab" aria-selected="${t === k}" data-act="momTab" data-tab="${k}">${l}</button>`).join('')}</div>`;
   let body = '';
   if (t === 'erste') {
-    const row = (k, title, custom) => { const f = m.firsts[k]; return `<li><button class="first ${f ? 'on' : ''}" data-act="first" data-id="${esc(k)}"><span class="dotc">${f ? icon('check') : ''}</span><span class="body"><span class="title">${esc(title)}</span>${f ? `<span class="meta">${fmtLong(f.d)} · ${sswOf(f.d)}${f.note ? ` · ${esc(f.note)}` : ''}</span>` : ''}</span></button></li>`; };
-    const groups = [...FIRSTS.map(g => ({ g: g.g, items: g.items.map(([k, ti]) => [k, ti]) }))];
+    const row = (k, title, custom) => { const f = m.firsts[k]; return `<li><button class="first ${f ? 'on' : ''}" data-act="first" data-id="${esc(k)}"><span class="dotc">${f ? icon('check') : ''}</span><span class="body"><span class="title">${esc(title)}</span>${f ? `<span class="meta">${[fmtLong(f.d), sswOf(f.d)].filter(Boolean).join(' · ')}${f.note ? ` · ${esc(f.note)}` : ''}</span>` : ''}</span></button></li>`; };
+    const groups = [...allFirsts().map(g => ({ g: g.g, items: g.items.filter(([k]) => ph !== 'ended' || m.firsts[k]) })).filter(g => g.items.length)];
     if (m.customFirsts.length) groups.push({ g: 'Eure eigenen', items: m.customFirsts.map(c => [c.id, c.t, true]) });
-    body = `<p class="muted">${nFirst ? `${nFirst} Momente festgehalten.` : 'Tippt einen Moment an, wenn er passiert ist. Datum und ein Satz dazu reichen.'}</p>
+    body = `<p class="muted">${ph === 'ended' ? (nFirst ? 'Alles, was ihr festgehalten habt.' : 'Hier ist nichts festgehalten.') : nFirst ? `${nFirst} Momente festgehalten.` : 'Tippt einen Moment an, wenn er passiert ist. Datum und ein Satz dazu reichen.'}</p>
       ${groups.map(g => `<div class="group-h"><h2>${esc(g.g)}</h2></div><div class="card" style="padding:4px 18px"><ul class="list">${g.items.map(([k, ti, c]) => row(k, ti, c)).join('')}</ul></div>`).join('')}
       <div class="btnrow"><button class="btn line" data-act="addFirst">${icon('plus')} Eigenen Moment hinzufügen</button></div>`;
   } else if (t === 'briefe') {
     const list = [...m.letters].sort((a, b) => b.d.localeCompare(a.d));
     const w = preg().w;
     const mine = list.some(l => l.w === w);
-    body = `<div class="card tint"><p class="eyebrow">SSW ${w}</p><p style="margin:0 0 12px">${mine ? 'Diese Woche habt ihr schon geschrieben. Noch ein Satz geht immer.' : 'Ein Satz an euer Baby diese Woche? Was ihr gerade fühlt, was passiert ist, was ihr euch wünscht.'}</p>
-      <button class="btn" data-act="addLetter">${icon('edit')} Brief schreiben</button></div>
-      ${list.length ? list.map(l => `<button class="card letter" data-act="editLetter" data-id="${l.id}"><p class="eyebrow">SSW ${l.w} · von ${esc(who(l.by))} · ${fmtShort(l.d)}</p><p class="lt">${esc(l.t)}</p></button>`).join('') : `<div class="empty"><div class="big">💌</div><p>Noch keine Briefe. Der erste ist der schönste.</p></div>`}`;
+    body = `${!ask ? '' : `<div class="card tint"><p class="eyebrow">SSW ${w}</p><p style="margin:0 0 12px">${mine ? 'Diese Woche habt ihr schon geschrieben. Noch ein Satz geht immer.' : 'Ein Satz an euer Baby diese Woche? Was ihr gerade fühlt, was passiert ist, was ihr euch wünscht.'}</p>
+      <button class="btn" data-act="addLetter">${icon('edit')} Brief schreiben</button></div>`}
+      ${list.length ? list.map(l => `<button class="card letter" data-act="editLetter" data-id="${l.id}"><p class="eyebrow">SSW ${l.w} · von ${esc(who(l.by))} · ${fmtShort(l.d)}</p><p class="lt">${esc(l.t)}</p></button>`).join('') : `<div class="empty"><div class="big">💌</div><p>${ask ? 'Noch keine Briefe. Der erste ist der schönste.' : 'Keine Briefe.'}</p></div>`}`;
   } else if (t === 'fotos') {
     const w = preg().w, has = photos.some(p => p.d >= addDays(iso(today()), -6));
-    body = `<div class="card tint"><p class="eyebrow">SSW ${w}</p><p style="margin:0 0 12px">${has ? 'Diese Woche gibt es schon ein Bauchfoto.' : photos.length ? 'Zeit für das Bauchfoto dieser Woche? Das letzte liegt halbtransparent über dem Kamerabild, so trefft ihr Haltung und Ausschnitt wieder.' : 'Jede Woche ein Foto, immer gleich: gleicher Ort, gleiche Haltung, gleiches Licht. Ab dem zweiten Foto hilft die Überblendung.'}</p>
-      <div class="btnrow"><button class="btn" data-act="camera">${icon('camera')} Foto aufnehmen</button><label class="btn ghost" style="cursor:pointer">${icon('upload')} Aus Mediathek<input type="file" accept="image/*" multiple data-act="photoFile" class="sr"></label></div></div>
+    body = `${!ask ? '' : `<div class="card tint"><p class="eyebrow">SSW ${w}</p><p style="margin:0 0 12px">${has ? 'Diese Woche gibt es schon ein Bauchfoto.' : photos.length ? 'Zeit für das Bauchfoto dieser Woche? Das letzte liegt halbtransparent über dem Kamerabild, so trefft ihr Haltung und Ausschnitt wieder.' : 'Jede Woche ein Foto, immer gleich: gleicher Ort, gleiche Haltung, gleiches Licht. Ab dem zweiten Foto hilft die Überblendung.'}</p>
+      <div class="btnrow"><button class="btn" data-act="camera">${icon('camera')} Foto aufnehmen</button><label class="btn ghost" style="cursor:pointer">${icon('upload')} Aus Mediathek<input type="file" accept="image/*" multiple data-act="photoFile" class="sr"></label></div></div>`}
       ${photos.length ? `<div class="pgrid">${photos.map(p => `<button class="ph" data-act="photo" data-id="${p.id}"><img src="${photoUrl(p)}" alt="Bauchfoto ${sswOf(p.d)}" loading="lazy"><span>${sswOf(p.d).replace(/\+\d+$/, '')}<small>${fmtShort(p.d)}</small></span></button>`).join('')}</div>
       <p class="tiny muted">Die Fotos liegen nur in Preggo auf diesem Handy. Mit „In Fotos sichern“ landen sie zusätzlich in eurer Mediathek.</p>`
-      : `<div class="empty"><div class="big">🤰</div><p>Noch keine Bauchfotos.</p></div>`}`;
+      : `<div class="empty"><div class="big">🤰</div><p>${ask ? 'Noch keine Bauchfotos.' : 'Keine Bauchfotos.'}</p></div>`}`;
   } else {
     const items = [
       ...Object.entries(m.firsts).map(([k, f]) => ({ d: f.d, kind: 'first', t: firstTitle(k), note: f.note })),
@@ -610,7 +743,7 @@ function viewBucket() {
   const w = preg().w, left = Math.max(0, 40 - w);
   const row = i => `<li class="item ${i.done ? 'done' : ''}"><input class="check" type="checkbox" ${i.done ? 'checked' : ''} data-act="toggleBucket" data-id="${i.id}" aria-label="${esc(i.t)}"><div class="body"><div class="title">${esc(i.t)}</div>${i.done ? `<div class="meta">erlebt am ${fmtShort(i.d)}</div>` : ''}</div><button class="iconbtn" data-act="delBucket" data-id="${i.id}" aria-label="Löschen">${icon('trash')}</button></li>`;
   return `${top('Bucket-Liste')}
-    <p class="muted">Was wollt ihr zu zweit noch erleben, bevor ihr zu dritt seid? ${left ? `Noch etwa ${left} Wochen Zeit, ganz ohne Druck.` : ''}</p>
+    <p class="muted">${born() ? 'Eure Liste von vor der Geburt. Nachholen zählt auch.' : 'Was wollt ihr zu zweit noch erleben, bevor ihr zu dritt seid?'} ${left && !born() ? `Noch etwa ${left} Wochen Zeit, ganz ohne Druck.` : ''}</p>
     ${b.length ? `<div class="card" style="padding:4px 18px"><ul class="list">${open.map(row).join('')}${done.map(row).join('')}</ul></div>` : `<div class="empty"><div class="big">✨</div><p>Noch leer. Tippt unten eine Idee an oder schreibt eure eigene.</p></div>`}
     <div class="btnrow"><button class="btn" data-act="addBucket">${icon('plus')} Eigener Wunsch</button></div>
     ${ideas.length ? `<p class="eyebrow" style="margin-top:22px">Ideen zum Antippen</p><div class="chips">${ideas.map(t => `<button class="chip" data-act="bucketIdea" data-t="${esc(t)}">+ ${esc(t)}</button>`).join('')}</div>` : ''}`;
@@ -720,13 +853,16 @@ function vote(yes) {
 }
 
 /* --- Bingo --- */
+// Zwei Karten: Sprüche aus der Schwangerschaft (state.bingo) und Wochenbett (state.bingoBaby)
+const bingoKey = () => (ui.bingoTab || (born() ? 'wochenbett' : 'sprueche')) === 'wochenbett' && born() ? 'bingoBaby' : 'bingo';
 function bingoCard() {
-  if (!state.bingo.cells || state.bingo.cells.length !== 24) {
-    const pool = [...BINGO, ...state.bingo.custom].sort(() => Math.random() - .5).slice(0, 24);
-    state.bingo.cells = pool; state.bingo.marked = []; state.bingo.counts = {}; save();
+  const b = state[bingoKey()];
+  if (!b.cells || b.cells.length !== 24) {
+    b.cells = [...(bingoKey() === 'bingoBaby' ? BABY_BINGO : BINGO), ...b.custom].sort(() => Math.random() - .5).slice(0, 24);
+    b.marked = []; b.counts = {}; save();
   }
-  state.bingo.counts ||= {}; state.bingo.tally ||= {};
-  const c = state.bingo.cells.slice(); c.splice(12, 0, '★');
+  b.counts ||= {}; b.tally ||= {};
+  const c = b.cells.slice(); c.splice(12, 0, '★');
   return c;
 }
 function hasBingo(m) {
@@ -736,18 +872,20 @@ function hasBingo(m) {
   lines.push([0, 6, 12, 18, 24], [4, 8, 12, 16, 20]);
   return lines.some(l => l.every(x => set.has(x)));
 }
-function viewBingo() {
-  const cells = bingoCard(), cnt = state.bingo.counts;
-  const top5 = Object.entries(state.bingo.tally).filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1]).slice(0, 5);
-  return `${top('Bullshit-Bingo')}
-    <p class="muted">Für all die gut gemeinten Sprüche. Wer einen hört, tippt das Feld an, jedes weitere Mal zählt mit. Fünf in einer Reihe: Bingo, und ihr dürft euch etwas Schönes gönnen.</p>
-    <div class="bingo">${cells.map((t, i) => i === 12 ? `<button class="free" disabled>Preggo</button>` : `<button aria-pressed="${(cnt[i] || 0) > 0}" data-act="bingo" data-i="${i}" aria-label="${esc(t)}, ${cnt[i] || 0} Mal gehört">${esc(t)}${cnt[i] > 1 ? `<span class="cnt">×${cnt[i]}</span>` : ''}</button>`).join('')}</div>
-    <div class="btnrow"><button class="btn line" data-act="addBingo">${icon('plus')} Eigener Spruch</button><button class="btn ghost" data-act="newBingo">Neue Karte</button></div>
+function viewBingo(tab) {
+  if (tab) ui.bingoTab = tab;
+  const wb = bingoKey() === 'bingoBaby', cells = bingoCard(), b = state[bingoKey()], cnt = b.counts;
+  const top5 = Object.entries(b.tally).filter(([, n]) => n > 0).sort((a, b) => b[1] - a[1]).slice(0, 5);
+  return `${top(wb ? 'Wochenbett-Bingo' : 'Bullshit-Bingo')}
+    ${born() ? `<div class="seg" role="tablist">${[['wochenbett', 'Wochenbett'], ['sprueche', 'Schwangerschaft']].map(([k, l]) => `<button role="tab" aria-selected="${(k === 'wochenbett') === wb}" data-act="bingoTab" data-tab="${k}">${l}</button>`).join('')}</div>` : ''}
+    <p class="muted">${wb ? 'Passiert? Feld antippen. Jedes weitere Mal zählt mit. Fünf in einer Reihe: Bingo, und die andere Person macht die nächste Windel.' : 'Für all die gut gemeinten Sprüche. Wer einen hört, tippt das Feld an, jedes weitere Mal zählt mit. Fünf in einer Reihe: Bingo, und ihr dürft euch etwas Schönes gönnen.'}</p>
+    <div class="bingo">${cells.map((t, i) => i === 12 ? `<button class="free" disabled>Preggo</button>` : `<button aria-pressed="${(cnt[i] || 0) > 0}" data-act="bingo" data-i="${i}" aria-label="${esc(t)}, ${cnt[i] || 0} Mal ${wb ? 'passiert' : 'gehört'}">${esc(t)}${cnt[i] > 1 ? `<span class="cnt">×${cnt[i]}</span>` : ''}</button>`).join('')}</div>
+    <div class="btnrow"><button class="btn line" data-act="addBingo">${icon('plus')} ${wb ? 'Eigenes Feld' : 'Eigener Spruch'}</button><button class="btn ghost" data-act="newBingo">Neue Karte</button></div>
     ${top5.length ? `<div class="group-h"><h2>Eure Hitliste</h2></div><div class="card"><ol class="rules">${top5.map(([t, n]) => `<li><b>${esc(t)}</b> <span class="muted small">· ${n}×</span></li>`).join('')}</ol></div>` : ''}`;
 }
 
 /* --- Einstellungen --- */
-const twinToggle = () => `<label class="twintoggle"><input class="check" type="checkbox" data-act="toggleTwins" ${state.twins ? 'checked' : ''}> <span>Wir erwarten Zwillinge</span></label>`;
+const twinToggle = () => `<label class="twintoggle"><input class="check" type="checkbox" data-act="toggleTwins" ${state.twins ? 'checked' : ''}> <span>${born() ? 'Wir haben Zwillinge' : 'Wir erwarten Zwillinge'}</span></label>`;
 function viewSettings() {
   const p = preg();
   return `${top('Einstellungen')}
@@ -755,8 +893,12 @@ function viewSettings() {
       <div class="row"><label class="f"><span>Schwangere</span><input type="text" id="n_sie" value="${esc(state.people.sie)}" placeholder="Schwangere"></label>
       <label class="f"><span>Partner:in</span><input type="text" id="n_partner" value="${esc(state.people.partner)}" placeholder="Partner:in"></label></div>
       <button class="btn sm" data-act="saveNames">Speichern</button></div>
-    <div class="card"><h3>Geburtstermin</h3><p>ET: <b>${fmt(p.et, { day: 'numeric', month: 'long', year: 'numeric' })}</b> · heute SSW ${p.w}+${p.d}</p><a class="btn sm ghost" href="#/setup">Termin ändern</a></div>
-    <div class="card"><h3>Zwillinge</h3>${twinToggle()}<p class="small muted" style="margin-bottom:0">Passt Wochenseiten, Vorsorge, Fristen, Kliniktasche und Namen an. Ihr könnt jederzeit zurückschalten, eure Einträge bleiben erhalten.</p></div>
+    ${phase() === 'ended' ? `<div class="card"><h3>Preggo ist leise gestellt</h3><p class="small">Es wird nichts gezählt und an nichts erinnert.</p><button class="btn sm ghost" data-act="unquiet">Rückgängig machen</button><p class="small muted" style="margin:12px 0 0">Beginnt irgendwann eine neue Schwangerschaft, tragt ihr <a href="#/setup">hier den neuen Termin</a> ein.</p></div>` : `
+    <div class="card"><h3>Geburt</h3>${state.birth ? `<p>${state.birth.name ? `<b>${esc(state.birth.name)}</b>, g` : 'G'}eboren am <b>${fmt(state.birth.date, { day: 'numeric', month: 'long', year: 'numeric' })}</b></p>${[state.birth.weight, state.birth.length].filter(Boolean).length ? `<p class="small muted">${[state.birth.weight, state.birth.length].filter(Boolean).map(esc).join(' · ')}</p>` : ''}` : `<p class="small">${state.twins ? 'Sind eure Babys da?' : 'Ist euer Baby da?'} Dann rechnen alle Fristen ab dem echten Geburtstag, und Preggo zeigt die ersten zwölf Wochen mit Baby. Was ihr eingetragen habt, bleibt.</p>`}
+      <button class="btn sm ${state.birth ? 'ghost' : ''}" data-act="birth">${state.birth ? 'Ändern' : 'Geburt eintragen'}</button>
+      <p class="small" style="margin:14px 0 0"><button class="linkbtn" data-act="quiet">${state.birth ? 'Preggo leise stellen' : 'Es ist anders gekommen'}</button></p></div>
+    <div class="card"><h3>Geburtstermin</h3><p>ET: <b>${fmt(p.et, { day: 'numeric', month: 'long', year: 'numeric' })}</b> ${phase() === 'preg' ? ` · heute SSW ${p.w}+${p.d}` : ''}</p><a class="btn sm ghost" href="#/setup">Termin ändern</a></div>
+    <div class="card"><h3>Zwillinge</h3>${twinToggle()}<p class="small muted" style="margin-bottom:0">Passt Wochenseiten, Vorsorge, Fristen, Kliniktasche und Namen an. Ihr könnt jederzeit zurückschalten, eure Einträge bleiben erhalten.</p></div>`}
     ${accountCard()}
     ${sync.acct.hid ? `<div class="card"><h3>Sicherung als Datei</h3><p class="small">Alles inklusive Bauchfotos als eine Datei, zum Aufbewahren. Ein Import wird mit eurem gemeinsamen Stand zusammengeführt.</p>` : `<div class="card"><h3>Mit Partner:in teilen</h3>
       <p class="small">Preggo speichert alles nur auf diesem Gerät. Um euren Stand zu teilen, exportiert eine Datei und schickt sie euch, zum Beispiel per AirDrop oder Messenger. Auf dem anderen Handy importieren und „Zusammenführen“ wählen, dann kommen eure Aufgaben, Termine, Fragen, Kontakte, Namen-Stimmen und Bauchfotos zusammen. Mit vielen Fotos wird die Datei ein paar MB groß.</p>`}
@@ -768,7 +910,7 @@ function viewSettings() {
 
 /* ================= ICS ================= */
 function ics() {
-  const p = preg();
+  const pos = taskPos();
   const stamp = new Date().toISOString().replace(/[-:]/g, '').replace(/\.\d+/, '');
   const escI = s => String(s).replace(/\\/g, '\\\\').replace(/;/g, '\\;').replace(/,/g, '\\,').replace(/\n/g, '\\n');
   const day = d => d.replace(/-/g, '');
@@ -783,9 +925,9 @@ function ics() {
     lines.push('END:VEVENT'); ev.push(lines.join('\r\n'));
   };
   state.appts.forEach(a => add(a.id, a.title, a.date, a.time, a.note, a.place));
-  milestones().forEach(m => add(m.id, m.t, addDays(p.et, m.offset), '', 'Preggo-Meilenstein'));
-  allTasks().filter(t => !state.tasks.done[t.id] && t.until && !t.after && dateOfWeek(t.until) >= iso(today()))
-    .forEach(t => add('task-' + t.id, 'Spätestens: ' + t.t, dateOfWeek(t.until), '', (t.why || '') + ' (Zuständig: ' + who(state.tasks.who[t.id] || t.who) + ')'));
+  fixedDates().forEach(m => add(m.id, m.t + (m.to ? ` (bis ${fmtShort(m.to)})` : ''), m.date, '', 'Preggo-Meilenstein'));
+  allTasks().filter(t => !state.tasks.done[t.id] && t.until && (born() || !t.after) && taskStatus(t, pos).g !== 'old' && taskDate(t.until) >= iso(today()))
+    .forEach(t => add('task-' + t.id, 'Spätestens: ' + t.t, taskDate(t.until), '', (t.why || '') + ' (Zuständig: ' + who(state.tasks.who[t.id] || t.who) + ')'));
   state.tasks.custom.filter(t => !state.tasks.done[t.id] && t.due && t.due >= iso(today()))
     .forEach(t => add('task-' + t.id, 'Spätestens: ' + t.t, t.due, '', 'Eigenes To-do (Zuständig: ' + who(state.tasks.who[t.id] || t.who) + ')'));
   return ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Preggo//DE', 'CALSCALE:GREGORIAN', 'X-WR-CALNAME:Preggo', ...ev, 'END:VCALENDAR'].join('\r\n');
@@ -809,6 +951,27 @@ function customTaskSheet(old) {
       save(); route();
     } });
 }
+// Geburt eintragen oder ändern. Preggo schaltet nie von selbst um.
+function birthSheet() {
+  const b = state.birth, z = state.twins;
+  sheet({ title: b ? 'Angaben zur Geburt' : z ? 'Eure Babys sind da' : 'Baby ist da', submit: b ? 'Speichern' : 'Eintragen', deleteLabel: 'Eintrag entfernen',
+    body: b ? '' : '<p class="small" style="margin-top:0">Ab jetzt zählt der echte Geburtstag. Alles, was ihr in der Schwangerschaft eingetragen habt, bleibt da.</p>',
+    fields: [{ name: 'date', label: 'Geboren am', type: 'date', required: true, value: b?.date || iso(today()) },
+      { name: 'name', label: z ? 'Namen (optional)' : 'Name (optional)', value: b?.name },
+      { name: 'weight', label: 'Gewicht (optional)', value: b?.weight, placeholder: z ? 'z. B. 2400 g und 2550 g' : 'z. B. 3400 g' },
+      { name: 'length', label: 'Länge (optional)', value: b?.length, placeholder: z ? 'z. B. 46 cm und 47 cm' : 'z. B. 51 cm' }],
+    onSubmit: d => {
+      if (!d.date || d.date > iso(today()) || daysBetween(d.date, state.setup.et) > 140 || daysBetween(state.setup.et, d.date) > 60) { toast('Das Datum passt nicht zum errechneten Termin, bitte prüfen'); return false; }
+      state.birth = Object.fromEntries(Object.entries(d).filter(([, v]) => v)); save();
+      if (b) { route(); toast('Gespeichert'); } else { go('#/heute'); scrollTo(0, 0); toast('Willkommen auf der Welt! 💛'); }
+    },
+    onDelete: b ? () => { state.birth = null; save(); route(); toast('Eintrag entfernt', () => { state.birth = b; save(); route(); }); } : null });
+}
+function quietSheet() {
+  sheet({ title: 'Preggo leise stellen', submit: 'Leise stellen',
+    body: `<p style="margin-top:0">Ist die Schwangerschaft zu Ende gegangen oder ist euer Baby gestorben, hört Preggo auf zu zählen und zeigt keine Aufgaben und keine Hinweise mehr.</p><p>Es wird nichts gelöscht. Ihr könnt es jederzeit rückgängig machen.${sync.acct.hid ? ' Es gilt für beide Handys.' : ''}</p>`,
+    onSubmit: () => { state.ended = { date: iso(today()) }; save(); go('#/heute'); scrollTo(0, 0); } });
+}
 function cycleWho(id) {
   const t = allTasks().find(x => x.id === id);
   const cur = state.tasks.who[id] || t?.who || 'beide';
@@ -817,7 +980,7 @@ function cycleWho(id) {
 }
 // Kategorien wie bei den Fragen. Ein Termin zeigt die offenen Fragen seiner Kategorie und die „für alle“.
 const Q_CATS = ['Hebamme', 'Praxis', 'Klinik', 'Kinderarzt'];
-const APPT_SUGG = [['Vorsorge', 'Praxis'], ['Ultraschall', 'Praxis'], ['Hebamme', 'Hebamme'], ['Kurs', 'Hebamme'], ['Infoabend Klinik', 'Klinik']];
+const apptSugg = () => phase() === 'ended' ? [] : born() ? [['U-Untersuchung', 'Kinderarzt'], ['Impfung', 'Kinderarzt'], ['Hebamme', 'Hebamme'], ['Nachsorge', 'Praxis'], ['Rückbildung', 'Hebamme']] : [['Vorsorge', 'Praxis'], ['Ultraschall', 'Praxis'], ['Hebamme', 'Hebamme'], ['Kurs', 'Hebamme'], ['Infoabend Klinik', 'Klinik']];
 // Termine von vor der Kategorie bekommen eine aus dem Titel geratene, bis man sie einmal speichert
 function apptCat(a) {
   if (typeof a.for === 'string') return a.for;
@@ -855,7 +1018,7 @@ function apptSheet(a = {}) {
   const isNew = !a.id;
   sheet({
     title: isNew ? 'Neuer Termin' : 'Termin bearbeiten', submit: isNew ? 'Hinzufügen' : 'Speichern',
-    body: isNew ? `<div class="chips" style="margin-top:0">${APPT_SUGG.map(([t, c]) => `<button type="button" class="chip" data-fill="${t}" data-cat="${c}">${t}</button>`).join('')}</div>` : '',
+    body: isNew ? `<div class="chips" style="margin-top:0">${apptSugg().map(([t, c]) => `<button type="button" class="chip" data-fill="${t}" data-cat="${c}">${t}</button>`).join('')}</div>` : '',
     fields: [
       { name: 'title', label: 'Was?', value: a.title, required: true, placeholder: 'z. B. Vorsorge bei der Praxis' },
       { name: 'for', label: 'Kategorie', hint: 'Wie bei den Fragen. Der Termin zeigt dann die passenden offenen Fragen.', type: 'select', value: isNew ? '' : apptCat(a), options: [['', 'Allgemein, alle Fragen'], ...Q_CATS.map(c => [c, c])] },
@@ -889,7 +1052,12 @@ document.addEventListener('click', e => {
   const el = e.target.closest('[data-act]'); if (!el) return;
   const act = el.dataset.act, id = el.dataset.id;
   switch (act) {
-    case 'saveSetup': { const r = setupEt(); if (!r) { toast('Bitte ein Datum wählen'); $('#sdate').focus(); return; } state.setup = { ...r, method: ui.setupMethod }; state.twins = $('#s_twins').checked; state.people.sie = $('#s_sie').value.trim(); state.people.partner = $('#s_partner').value.trim(); save(); go('#/heute'); break; }
+    case 'saveSetup': { const r = setupEt(); if (!r) { toast('Bitte ein Datum wählen'); $('#sdate').focus(); return; } if (state.ended) { state.ended = null; state.birth = null; } state.setup = { ...r, method: ui.setupMethod }; state.twins = $('#s_twins').checked; state.people.sie = $('#s_sie').value.trim(); state.people.partner = $('#s_partner').value.trim(); save(); go('#/heute'); break; }
+    case 'birth': birthSheet(); break;
+    case 'quiet': quietSheet(); break;
+    case 'unquiet': state.ended = null; save(); go('#/heute'); break;
+    case 'normalTab': go('#/normal/' + el.dataset.tab); break;
+    case 'bingoTab': go('#/bingo/' + el.dataset.tab); break;
     case 'cancelSetup': history.back(); break;
     case 'cycleWho': e.preventDefault(); cycleWho(id); break;
     case 'planTab': go('#/planen/' + el.dataset.tab); break;
@@ -923,7 +1091,7 @@ document.addEventListener('click', e => {
     case 'showAppt': e.preventDefault(); showAppt(state.appts.find(a => a.id === id)); break;
     case 'editAppt': apptSheet(state.appts.find(a => a.id === id)); break;
     case 'exportIcs': download('preggo-termine.ics', ics(), 'text/calendar'); toast('Kalenderdatei erstellt'); break;
-    case 'weekQ': toggleWeekQ(+el.dataset.w, +el.dataset.i); break;
+    case 'weekQ': toggleWeekQ(el.dataset.w, +el.dataset.i); break;
     case 'delQ': { const i = state.questions.findIndex(q => q.id === id), old = state.questions[i]; state.questions.splice(i, 1); save(); route(); toast('Frage gelöscht', () => { state.questions.splice(i, 0, old); save(); route(); }); break; }
     case 'addContact': contactSheet(); break;
     case 'editContact': contactSheet(state.contacts.find(c => c.id === id)); break;
@@ -955,15 +1123,15 @@ document.addEventListener('click', e => {
       route(); break; }
     case 'delPair': { const i = state.names.pairs.findIndex(p => p.id === id), old = state.names.pairs[i]; state.names.pairs.splice(i, 1); save(); route(); toast('Paar gelöscht', () => { state.names.pairs.splice(i, 0, old); save(); route(); }); break; }
     case 'bingo': {
-      const i = +el.dataset.i, b = state.bingo, text = b.cells[i > 12 ? i - 1 : i];
+      const i = +el.dataset.i, b = state[bingoKey()], wb = bingoKey() === 'bingoBaby', text = b.cells[i > 12 ? i - 1 : i];
       const had = hasBingo(Object.keys(b.counts).filter(k => b.counts[k] > 0).map(Number));
       b.counts[i] = (b.counts[i] || 0) + 1; b.tally[text] = (b.tally[text] || 0) + 1; save(); route();
       const undo = () => { b.counts[i]--; b.tally[text]--; save(); route(); };
-      if (!had && hasBingo(Object.keys(b.counts).filter(k => b.counts[k] > 0).map(Number))) toast('BINGO! 🎉 Zeit für ein Eis.', undo);
-      else toast(b.counts[i] > 1 ? `Schon ${b.counts[i]}× gehört` : 'Gehört!', undo);
+      if (!had && hasBingo(Object.keys(b.counts).filter(k => b.counts[k] > 0).map(Number))) toast(wb ? 'BINGO! 🎉 Windeldienst ist abgegeben.' : 'BINGO! 🎉 Zeit für ein Eis.', undo);
+      else toast(b.counts[i] > 1 ? `Schon ${b.counts[i]}× ${wb ? 'passiert' : 'gehört'}` : wb ? 'Willkommen im Club' : 'Gehört!', undo);
       break; }
-    case 'newBingo': state.bingo.cells = null; save(); route(); break;
-    case 'addBingo': sheet({ title: 'Eigener Spruch', submit: 'Hinzufügen', fields: [{ name: 't', label: 'Was habt ihr gehört?', required: true }], onSubmit: d => { if (!d.t) return false; state.bingo.custom.push(d.t); const i = Math.floor(Math.random() * 24); if (state.bingo.cells) { state.bingo.cells[i] = d.t; delete state.bingo.counts[i >= 12 ? i + 1 : i]; } save(); route(); } }); break;
+    case 'newBingo': state[bingoKey()].cells = null; save(); route(); break;
+    case 'addBingo': { const b = state[bingoKey()], wb = bingoKey() === 'bingoBaby'; sheet({ title: wb ? 'Eigenes Feld' : 'Eigener Spruch', submit: 'Hinzufügen', fields: [{ name: 't', label: wb ? 'Was ist passiert?' : 'Was habt ihr gehört?', required: true }], onSubmit: d => { if (!d.t) return false; b.custom.push(d.t); const i = Math.floor(Math.random() * 24); if (b.cells) { b.cells[i] = d.t; delete b.counts[i >= 12 ? i + 1 : i]; } save(); route(); } }); break; }
     case 'saveNames': state.people.sie = $('#n_sie').value.trim(); state.people.partner = $('#n_partner').value.trim(); save(); toast('Gespeichert'); break;
     case 'exportData': exportData(); break;
     case 'login': loginSheet(); break;
