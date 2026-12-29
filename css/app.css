@@ -403,3 +403,8 @@ ul.dots li::marker{color:var(--accent)}
 .fruit.two svg{position:absolute;width:50px;height:50px;left:6px;top:8px}
 .fruit.two svg+svg{left:29px;top:28px}
 .twintoggle{display:flex;gap:12px;align-items:center;min-height:44px;margin:8px 0;font-weight:700;cursor:pointer}
+
+/* Nach der Geburt */
+.phones svg.tel{width:22px;height:22px;flex:none}
+/* Stiller Weg: Woche und Essen ausblenden */
+body.quiet nav.tabs a[data-tab=woche],body.quiet nav.tabs a[data-tab=essen]{display:none}
