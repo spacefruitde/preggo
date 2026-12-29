@@ -1,6 +1,6 @@
 // Preggo Plus in der Web-App: gleiche Zählgrenzen wie in der nativen App (preggo-app, src/lib/limits.ts).
 // Kaufen geht nur in der App (App Store / Google Play). Plus gilt für den ganzen Haushalt,
-// die Web-App fragt es mit Konto über my_plus ab (sync.js). Freundescodes lassen sich hier einlösen.
+// die Web-App fragt es mit Konto über my_plus ab (sync.js). Plus-Codes lassen sich hier einlösen.
 import * as sync from './sync.js';
 import { state } from './core.js';
 import { FEATURES } from './features.js';

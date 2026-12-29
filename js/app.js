@@ -95,10 +95,10 @@ function plusSheet(f) {
     <ul class="perks">${PERKS.map(t => `<li>${icon('check')}<span>${esc(t)}</span></li>`).join('')}</ul>
     <p class="small muted">Darf ich das essen?, Ist das normal?, Wann anrufen und eure aktuelle Woche bleiben immer gratis.</p>
     ${on ? '' : `<div class="card sun"><p style="margin:0 0 8px"><b>Einmal 19,99 € für die ganze Schwangerschaft.</b> Kein Abo, nichts zu kündigen. Gilt bis ${end}, also 3 Monate nach eurem Geburtstermin.</p><p style="margin:0 0 8px">Oder <b>2,99 € im Monat</b>, jederzeit kündbar.</p><p class="small" style="margin:0">Gilt für euren ganzen Haushalt. Kaufen geht in der Preggo-App für iPhone und Android, mit Konto habt ihr Plus danach auch hier.</p></div>`}
-    ${acc ? '' : `<p class="small">Freundescodes gelten für euren Haushalt, dafür braucht ihr ein Konto.</p><button type="button" class="btn line block" data-act="login" onclick="this.closest('dialog').close()">Anmelden oder Konto erstellen</button>`}
+    ${acc ? '' : `<p class="small">Plus-Codes gelten für euren Haushalt, dafür braucht ihr ein Konto.</p><button type="button" class="btn line block" data-act="login" onclick="this.closest('dialog').close()">Anmelden oder Konto erstellen</button>`}
     <p class="err small" role="alert"></p>
     <p class="tiny muted center"><a href="https://preggoapp.de/agb/" target="_blank" rel="noopener">AGB</a> · <a href="https://preggoapp.de/datenschutz/" target="_blank" rel="noopener">Datenschutz</a></p>`,
-    fields: acc ? [{ name: 'code', label: 'Freundescode', placeholder: 'z. B. FREUNDE2027' }] : [],
+    fields: acc ? [{ name: 'code', label: 'Plus-Code', placeholder: 'z. B. PREGGO2027' }] : [],
     submit: 'Code einlösen',
     onSubmit: acc ? (x, dlg) => {
       if (!x.code) return false;
@@ -946,7 +946,7 @@ function viewSettings() {
       <p class="small" style="margin:14px 0 0"><button class="linkbtn" data-act="quiet">${state.birth ? 'Preggo leise stellen' : 'Es ist anders gekommen'}</button></p></div>
     <div class="card"><h3>Geburtstermin</h3><p>ET: <b>${fmt(p.et, { day: 'numeric', month: 'long', year: 'numeric' })}</b> ${phase() === 'preg' ? ` · heute SSW ${p.w}+${p.d}` : ''}</p><a class="btn sm ghost" href="#/setup">Termin ändern</a></div>
     <div class="card"><h3>Zwillinge</h3>${twinToggle()}<p class="small muted" style="margin-bottom:0">Passt Wochenseiten, Vorsorge, Fristen, Kliniktasche und Namen an. Ihr könnt jederzeit zurückschalten, eure Einträge bleiben erhalten.</p></div>
-    <div class="card"><h3>Preggo Plus</h3><p class="small">${hasPlus() ? `Ihr habt Plus${plusSource() === 'monthly' ? ' im Monatsabo' : plusUntil() && plusUntil() !== 'infinity' ? ` bis ${fmtYear(plusUntil())}` : ''}. Gilt für euren ganzen Haushalt.` : 'Für euch beide zusammen: mehr Namen, Bauchfotos, Vorblättern und alles ohne Grenze. Einmal für die ganze Schwangerschaft oder monatlich. Freundescodes löst du hier ein.'}</p>
+    <div class="card"><h3>Preggo Plus</h3><p class="small">${hasPlus() ? `Ihr habt Plus${plusSource() === 'monthly' ? ' im Monatsabo' : plusUntil() && plusUntil() !== 'infinity' ? ` bis ${fmtYear(plusUntil())}` : ''}. Gilt für euren ganzen Haushalt.` : 'Für euch beide zusammen: mehr Namen, Bauchfotos, Vorblättern und alles ohne Grenze. Einmal für die ganze Schwangerschaft oder monatlich. Plus-Codes löst du hier ein.'}</p>
       <button class="btn sm ghost" data-act="plus">${hasPlus() ? 'Details' : 'Plus ansehen oder Code einlösen'}</button></div>`}
     ${accountCard()}
     ${sync.acct.hid ? `<div class="card"><h3>Sicherung als Datei</h3><p class="small">Alles inklusive Bauchfotos als eine Datei, zum Aufbewahren. Ein Import wird mit eurem gemeinsamen Stand zusammengeführt.</p>` : `<div class="card"><h3>Mit Partner:in teilen</h3>
