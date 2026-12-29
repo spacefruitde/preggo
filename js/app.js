@@ -15,6 +15,7 @@ import { FIRSTS, BUCKET_IDEAS, CRAVING_IDEAS } from './data/moments.js';
 import { WHY } from './data/food-why.js';
 import { mergeState } from './merge.js';
 import * as sync from './sync.js';
+import { PRESETS, exportSections, presetPicks, exportName, buildExport } from './export-doc.js';
 import { photos, photoUrl, loadPhotos, putPhoto, delPhoto, clearPhotos, sharePhoto, exportPhotos, importPhotos, addFromFile, openCamera } from './photos.js';
 
 const app = $('#app');
@@ -40,16 +41,17 @@ const routes = {
   bucket: () => viewBucket(),
   gelueste: () => viewCravings(),
   einstellungen: () => viewSettings(),
+  export: () => viewExport(),
   setup: () => viewSetup()
 };
-const TAB_OF = { heute: 'heute', woche: 'woche', planen: 'planen', essen: 'essen', mehr: 'mehr', normal: 'mehr', bingo: 'mehr', namen: 'mehr', tasche: 'mehr', wehen: 'mehr', geld: 'mehr', gratis: 'mehr', babyparty: 'mehr', wissen: 'mehr', momente: 'mehr', bucket: 'mehr', gelueste: 'mehr', einstellungen: 'mehr' };
+const TAB_OF = { heute: 'heute', woche: 'woche', planen: 'planen', essen: 'essen', mehr: 'mehr', normal: 'mehr', bingo: 'mehr', namen: 'mehr', tasche: 'mehr', wehen: 'mehr', geld: 'mehr', gratis: 'mehr', babyparty: 'mehr', wissen: 'mehr', momente: 'mehr', bucket: 'mehr', gelueste: 'mehr', einstellungen: 'mehr', export: 'mehr' };
 
 /* ================= Schwanger, Baby da oder stiller Weg ================= */
 const phase = () => lifePhase(state, iso(today()));
 const born = () => phase() === 'baby';
 const age = () => babyAge(state.birth.date, iso(today()));
 // Auf dem stillen Weg bleibt nur, was nichts zählt und an nichts erinnert
-const QUIET_ROUTES = ['heute', 'planen', 'mehr', 'momente', 'einstellungen', 'setup'];
+const QUIET_ROUTES = ['heute', 'planen', 'mehr', 'momente', 'einstellungen', 'export', 'setup'];
 const babyName = () => state.birth?.name || (state.twins ? 'Eure Babys' : 'Euer Baby');
 
 function route() {
@@ -68,7 +70,7 @@ function route() {
 }
 const after = {};
 const go = h => { if (location.hash === h) route(); else location.hash = h; };
-window.addEventListener('hashchange', () => { route(); scrollTo(0, 0); const m = location.hash.match(/^#\/geld\/(\w+)$/); if (m) document.getElementById('g-' + m[1])?.scrollIntoView(); });
+window.addEventListener('hashchange', () => { if (!location.hash.startsWith('#/export')) ui.exp = null; route(); scrollTo(0, 0); const m = location.hash.match(/^#\/geld\/(\w+)$/); if (m) document.getElementById('g-' + m[1])?.scrollIntoView(); });
 
 const top = (title, back = '#/mehr', extra = '') => `<div class="top"><a class="iconbtn" href="${back}" aria-label="Zurück">${icon('back')}</a><div class="grow"></div>${extra}</div><h1>${title}</h1>`;
 
@@ -529,7 +531,8 @@ function viewMore() {
     ? `${grid(pick('normal', 'momente', 'bingo', 'geld', 'gratis', 'wissen'))}<div class="group-h"><h2>Aus der Schwangerschaft</h2></div>${grid(pick('namen', 'bucket', 'gelueste', 'tasche', 'babyparty', 'wehen'))}` : grid(tiles);
   return `<h1 style="margin-top:14px">Mehr</h1>
     ${body}
-    <a class="card flat cardlink" href="#/einstellungen"><span class="chev">${icon('next')}</span><div class="sec"><div class="ic">${icon('gear')}</div><div><h3 style="margin:0">Einstellungen & Teilen</h3><p class="small muted" style="margin:0">${sync.enabled ? 'Konto, ' : ''}Namen, Termin, mit Partner:in teilen</p></div></div></a>`;
+    <a class="card flat cardlink" href="#/einstellungen"><span class="chev">${icon('next')}</span><div class="sec"><div class="ic">${icon('gear')}</div><div><h3 style="margin:0">Einstellungen & Teilen</h3><p class="small muted" style="margin:0">${sync.enabled ? 'Konto, ' : ''}Namen, Termin, mit Partner:in teilen</p></div></div></a>
+    <a class="card flat cardlink" href="#/export"><span class="chev">${icon('next')}</span><div class="sec"><div class="ic">${icon('download')}</div><div><h3 style="margin:0">Als PDF exportieren</h3><p class="small muted" style="margin:0">Eure Einträge, ihr wählt aus, was hineinkommt</p></div></div></a>`;
 }
 
 const lvl = (n, mid) => `<details class="acc"><summary><span class="grow">${esc(n.n)}</span>${icon('next', 'chev')}</summary><div class="inner">
@@ -904,8 +907,50 @@ function viewSettings() {
       <p class="small">Preggo speichert alles nur auf diesem Gerät. Um euren Stand zu teilen, exportiert eine Datei und schickt sie euch, zum Beispiel per AirDrop oder Messenger. Auf dem anderen Handy importieren und „Zusammenführen“ wählen, dann kommen eure Aufgaben, Termine, Fragen, Kontakte, Namen-Stimmen und Bauchfotos zusammen. Mit vielen Fotos wird die Datei ein paar MB groß.</p>`}
       <div class="btnrow"><button class="btn" data-act="exportData">${icon('share')} Exportieren</button><label class="btn ghost" style="cursor:pointer">${icon('upload')} Importieren<input type="file" accept=".json,application/json" data-act="importData" class="sr"></label></div></div>
     <div class="card"><h3>Datenschutz</h3><p class="small">${sync.acct.hid ? 'Eure Daten und Fotos liegen in eurem eigenen Supabase-Projekt in Frankfurt und sind nur für eure beiden Konten lesbar. Keine Analyse-Tools, keine Werbung.' : 'Ohne Konto bleibt alles auf diesem Gerät. Keine Analyse-Tools, keine Werbung. Die App lädt nichts von Dritten nach. Löscht ihr die App oder die Browserdaten, sind auch die Daten weg, also ab und zu exportieren.'}</p>
+      <div class="btnrow"><a class="btn sm ghost" href="#/export">Als PDF exportieren</a></div>
       <button class="btn sm danger" data-act="resetAll">Alle Daten löschen</button></div>
     <p class="disclaimer">Preggo informiert, ersetzt aber keine Hebamme oder Ärztin. Inhalte sind Entwürfe nach öffentlichen Quellen, Stand Dezember 2026.</p>`;
+}
+
+/* ================= Export als PDF ================= */
+// Auswahl gilt, bis man die Seite verlässt. Layout und Bereiche: export-doc.js, dieselbe Datei wie in der nativen App.
+function exportCtx() {
+  const p = taskPos(), groups = { now: [], soon: [], later: [], done: [], old: [] }; // old: abgelaufen, bleibt draußen
+  allTasks().map(t => [t, taskStatus(t, p)]).sort((a, b) => taskUntil(a[0]) - taskUntil(b[0]))
+    .forEach(([t, st]) => groups[st.g].push({ t: t.t, who: who(state.tasks.who[t.id] || t.who || 'beide'), label: st.label }));
+  return { s: state, today: iso(today()), photos: photos.map(x => ({ id: x.id, d: x.d, src: photoUrl(x) })), tasks: groups,
+    bag: bagGroups(BAG, state.twins), apptCat, FIRSTS, BABY_FIRSTS, CONTACT_ROLES, PARTY_STEPS, FREEBIES };
+}
+function viewExport() {
+  const c = exportCtx(), all = exportSections(c), show = all.filter(x => x.n || x.always), empty = all.filter(x => !x.n && !x.always);
+  ui.exp ||= presetPicks(c, 'alles');
+  const same = k => { const a = presetPicks(c, k); return a.length === ui.exp.length && a.every(x => ui.exp.includes(x)); };
+  const cur = PRESETS.find(([k]) => same(k))?.[0];
+  return `${top('Als PDF')}
+    <p class="muted">Ein ordentliches Dokument mit euren Einträgen, zum Ausdrucken, Mitnehmen oder Aufheben. Was hineinkommt, entscheidet ihr.</p>
+    <div class="chips">${PRESETS.filter(([k]) => presetPicks(c, k).length).map(([k, l]) => `<button class="chip" aria-pressed="${cur === k}" data-act="expPreset" data-k="${k}">${l}</button>`).join('')}</div>
+    <div class="card" style="padding:4px 18px"><ul class="list">${show.map(x => `<li class="item"><input class="check" type="checkbox" id="x_${x.id}" ${ui.exp.includes(x.id) ? 'checked' : ''} data-act="expPick" data-id="${x.id}"><label class="body" for="x_${x.id}" style="cursor:pointer"><div class="title">${esc(x.title)}</div><div class="meta">${esc(x.sub)}</div></label></li>`).join('')}</ul></div>
+    ${empty.length ? `<p class="small muted">Noch ohne Einträge: ${empty.map(x => esc(x.title)).join(', ')}.</p>` : ''}
+    <button class="btn block" data-act="printExport" ${ui.exp.length ? '' : 'disabled'}>${icon('download')} PDF erstellen</button>
+    <p class="tiny muted" style="margin-top:10px">Es öffnet sich der Druckdialog. Am Computer wählt ihr dort „Als PDF sichern“, auf dem Handy teilt oder sichert ihr die Vorschau. Das Dokument entsteht auf diesem Gerät und wird nirgends hochgeladen.</p>`;
+}
+// Das Dokument steckt in einem Shadow Root, damit die Styles der App nicht hineinwirken. Es bleibt bis zum nächsten
+// Antippen stehen, weil iOS „afterprint“ meldet, bevor die Vorschau fertig ist.
+async function printExport() {
+  const c = exportCtx(), x = buildExport(c, ui.exp), title = document.title;
+  $('#print')?.remove();
+  const el = document.createElement('div'), page = document.createElement('style');
+  el.id = 'print'; page.textContent = x.page;
+  const root = el.attachShadow({ mode: 'open' });
+  root.innerHTML = `<style>${x.css}</style>${x.body}`;
+  el.prepend(page); document.body.append(el);
+  document.body.classList.add('printing');
+  await Promise.all([...root.querySelectorAll('img')].map(i => i.decode().catch(() => {})));
+  await Promise.all(['600 20px Fraunces', '400 14px Nunito', '700 14px Nunito', '800 14px Nunito'].map(f => document.fonts.load(f))).catch(() => {});
+  const done = () => { el.remove(); document.body.classList.remove('printing'); document.title = title; removeEventListener('pointerdown', done, true); removeEventListener('hashchange', done); };
+  addEventListener('pointerdown', done, true); addEventListener('hashchange', done);
+  document.title = exportName(c); // wird zum Dateinamen
+  window.print();
 }
 
 /* ================= ICS ================= */
@@ -1134,6 +1179,8 @@ document.addEventListener('click', e => {
     case 'addBingo': { const b = state[bingoKey()], wb = bingoKey() === 'bingoBaby'; sheet({ title: wb ? 'Eigenes Feld' : 'Eigener Spruch', submit: 'Hinzufügen', fields: [{ name: 't', label: wb ? 'Was ist passiert?' : 'Was habt ihr gehört?', required: true }], onSubmit: d => { if (!d.t) return false; b.custom.push(d.t); const i = Math.floor(Math.random() * 24); if (b.cells) { b.cells[i] = d.t; delete b.counts[i >= 12 ? i + 1 : i]; } save(); route(); } }); break; }
     case 'saveNames': state.people.sie = $('#n_sie').value.trim(); state.people.partner = $('#n_partner').value.trim(); save(); toast('Gespeichert'); break;
     case 'exportData': exportData(); break;
+    case 'expPreset': ui.exp = presetPicks(exportCtx(), el.dataset.k); route(); break;
+    case 'printExport': printExport(); break;
     case 'login': loginSheet(); break;
     case 'invite': inviteSheet(); break;
     case 'logout': sheet({ title: 'Abmelden?', body: '<p>Die Daten bleiben auf diesem Gerät, werden aber nicht mehr mit dem Server und Partner:in abgeglichen. Auf dem Server bleibt alles erhalten.</p>', submit: 'Abmelden', onSubmit: () => { sync.signOut().then(() => { route(); toast('Abgemeldet'); }); } }); break;
@@ -1149,6 +1196,7 @@ document.addEventListener('change', e => {
   if (act === 'method') { ui.setupMethod = el.value; const d = $('#sdate')?.value, c = $('#scycle')?.value; route(); if (d) { $('#sdate').value = d; } if (c && $('#scycle')) $('#scycle').value = c; updatePreview(); }
   if (el.id === 'sdate' || el.id === 'scycle') updatePreview();
   if (act === 'toggleTask') { state.tasks.done[id] = el.checked; if (!el.checked) delete state.tasks.done[id]; save(); setTimeout(route, el.checked ? 350 : 0); if (el.checked) toast('Erledigt 🌿', () => { delete state.tasks.done[id]; save(); route(); }); }
+  if (act === 'expPick') { ui.exp = el.checked ? [...ui.exp, id] : ui.exp.filter(x => x !== id); route(); $('#x_' + id)?.focus({ preventScroll: true }); }
   if (act === 'toggleTwins') { state.twins = el.checked; save(); toast(el.checked ? 'Zwillings-Modus ist an 💛' : 'Zwillings-Modus ist aus'); }
   if (act === 'toggleQ') { const q = state.questions.find(x => x.id === id); q.done = el.checked; save(); setTimeout(route, 250); }
   if (act === 'toggleBucket') { const b = state.bucket.find(x => x.id === id); b.done = el.checked; b.d = el.checked ? iso(today()) : null; save(); setTimeout(route, 300); if (el.checked) toast('Erlebt ✨'); }
