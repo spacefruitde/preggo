@@ -6,6 +6,8 @@ const DEFAULT = {
   twins: false,              // Zwillings-Modus, siehe data/twins.js
   birth: null,               // { date, name, weight, length } sobald das Baby da ist, siehe data/baby.js
   ended: null,               // { date }: stiller Weg, die App zählt nicht mehr
+  loss: { facts: {}, log: [], hcg: [] },   // Verlauf nach einer Fehlgeburt, siehe data/loss.js
+  past: [],                  // frühere Schwangerschaften, siehe data/loss.js
   people: { sie: '', partner: '' },
   tasks: { done: {}, who: {}, hidden: {}, custom: [] },
   appts: [], questions: [], contacts: [],
