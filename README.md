@@ -11,6 +11,7 @@ Statische PWA ohne Build-Schritt. Ohne Konto bleiben alle Daten lokal im Browser
 - **Planen:** ca. 50 Aufgaben mit Zeitfenstern (Jetzt, Bald, Später, Erledigt), Zuständigkeit, eigene To-dos; Termine mit Kalender-Export (.ics) inkl. Meilensteinen; Fragenliste; Kontakte mit Anruf-Knopf
 - **Essen:** ca. 490 Lebensmittel, Gewürze, Tees, Getränke und Gerichte in 15 Kategorien und Gerichte mit Antwort in einem Satz, Kategorien, 5 Regeln, „Schon gegessen, was nun?“ mit Folgefragen
 - **Mehr:** Ist das normal? (3 Stufen), Mythen & Sorgen (Faktencheck und häufige Sorgen erklärt), Geld & Behörden (Elterngeld, Versicherungen, Sparen fürs Kind), Gratis fürs Baby (Babyclubs und Willkommenspakete), Babyparty-Planer, Erinnerungen (Erste Male, Briefe ans Baby, Erinnerungsbuch als PDF), Bucket-Liste zu zweit, Gelüste-Hitliste, Kliniktasche, Wehen-Timer, Namen-Swipe für zwei, Bullshit-Bingo
+- **Suche:** eine Suche über Inhalte und eigene Einträge, nur auf dem Gerät (`js/search.js`, dieselbe Datei wie `src/lib/search.js` der nativen App). Kommende Wochen erscheinen ohne Text, auf dem stillen Weg nur Eigenes und Hilfe. Test: `node tests/search.test.mjs`
 - **Als PDF:** gestaltetes Dokument mit allen Einträgen, Bereiche einzeln wählbar (`js/export-doc.js`, dieselbe Datei wie `src/lib/export-doc.js` der nativen App)
 - **Teilen:** Export/Import als Datei, mit Zusammenführen
 

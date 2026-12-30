@@ -408,3 +408,24 @@ ul.dots li::marker{color:var(--accent)}
 .phones svg.tel{width:22px;height:22px;flex:none}
 /* Stiller Weg: Woche und Essen ausblenden */
 body.quiet nav.tabs a[data-tab=woche],body.quiet nav.tabs a[data-tab=essen]{display:none}
+
+/* Globale Suche */
+.dateline{display:flex;align-items:center;justify-content:space-between;margin-right:-10px}
+.dateline p{margin:0}
+.h1row{display:flex;align-items:center;justify-content:space-between;margin:14px -10px 0 0}
+.h1row h1{margin:0}
+.searchlink{display:flex;align-items:center;gap:10px;width:100%;min-height:54px;margin:14px 0;padding:0 14px;border:0;border-radius:999px;background:var(--surface);box-shadow:var(--shadow);font:inherit;color:var(--muted);text-align:left;cursor:pointer}
+.searchlink svg{width:20px;height:20px}
+.group-h>svg{width:20px;height:20px;color:var(--muted)}
+.hits{padding:4px 18px}
+.hit{width:100%;border:0;border-bottom:0;background:none;font:inherit;color:inherit;text-align:left;cursor:pointer;align-items:center;gap:10px}
+.hits li+li{border-top:1px solid var(--line)}
+.hit .title,.hit .hs{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
+.hit .title{-webkit-line-clamp:3}
+.hit .hs{font-size:14px;line-height:1.5;color:var(--muted);margin-top:3px}
+.hit .chev{width:20px;height:20px;flex:none;color:var(--muted)}
+.hit mark{background:none;color:var(--accent-ink);font-weight:800}
+.hits>.linkbtn{padding:12px 0;border-top:1px solid var(--line);width:100%}
+.found{scroll-margin:16px;animation:found 2.4s ease-out}
+@keyframes found{0%,55%{background:var(--accent-soft);box-shadow:0 0 0 8px var(--accent-soft);border-radius:12px}}
+@media (prefers-reduced-motion:reduce){.found{animation-timing-function:step-end}}
