@@ -136,7 +136,8 @@ export async function fetchPlus() {
   const next = data?.until ? { until: data.until, source: data.source, monthly: !!data.monthly } : null;
   const changed = JSON.stringify(next) !== JSON.stringify(acct.plus);
   acct.plus = next; localStorage.setItem('preggo.plus', JSON.stringify(next));
-  if (changed) ui.changed();
+  const adm = await sb.rpc('am_admin').then(r => r.data === true, () => false);
+  if (changed || adm !== !!acct.admin) { acct.admin = adm; ui.changed(); }
 }
 export async function redeemPlus(code) {
   const { data, error } = await sb.rpc('redeem_plus_code', { p_code: code.trim() });
@@ -147,7 +148,7 @@ export async function redeemPlus(code) {
 
 function detach() {
   channel?.unsubscribe(); channel = null;
-  Object.assign(acct, { user: null, hid: null, code: null, members: 0, plus: null });
+  Object.assign(acct, { user: null, hid: null, code: null, members: 0, plus: null, admin: false });
   localStorage.removeItem('preggo.plus');
   meta = {}; saveMeta();
   setStatus('off');

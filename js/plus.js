@@ -29,7 +29,12 @@ export const PERKS = [
 ];
 
 export const plusUntil = () => sync.acct.plus?.until || null;
+// Admin-Schalter (nur Konten in der Tabelle admins): Plus zum Testen auf diesem Gerät an ('on') oder aus ('off')
+export const plusOverride = () => { const v = sync.acct.admin ? localStorage.getItem('preggo.plusOverride') : null; return v === 'on' || v === 'off' ? v : null; };
+export const setPlusOverride = v => { v ? localStorage.setItem('preggo.plusOverride', v) : localStorage.removeItem('preggo.plusOverride'); };
 export const hasPlus = () => {
+  const o = plusOverride();
+  if (o) return o === 'on';
   if (!PAYWALL_ACTIVE) return true;
   if (state.ended) return true;   // stiller Weg: keine Grenzen, keine Paywall, keine Plus-Hinweise
   const u = plusUntil();
@@ -44,13 +49,14 @@ export const freeLeft = (k, used) => {
   return `<p class="tiny muted center"><button class="linkbtn freeleft" data-act="plus" data-f="${k}">${text}</button></p>`;
 };
 
-// Einmalkauf für die Schwangerschaft: 3 Monate nach dem Geburtstermin, mindestens 1, höchstens 12 Monate ab Kauf.
+// Einmalkauf für die Schwangerschaft: 3 Monate nach dem Geburtstermin, mindestens 1, höchstens 24 Monate ab Kauf.
+// Nach dem stillen Weg gilt er so für die nächste Schwangerschaft weiter, nach einer Geburt zählt das Geburtsdatum.
 // Gleiche Regel wie pregnancyUntil in der nativen App (src/lib/limits.ts) und plus_pregnancy_until in Supabase.
 const addMonths = (d, m) => { const x = new Date(d); x.setMonth(x.getMonth() + m); return x; };
 export function pregnancyUntil(bought, et, born) {
   const b = new Date(bought), base = born || et;
   const end = base ? addMonths(new Date(base + 'T23:59:59'), 3) : addMonths(b, 12);
-  const min = addMonths(b, 1), max = addMonths(b, 12);
+  const min = addMonths(b, 1), max = addMonths(b, 24);
   return end < min ? min : end > max ? max : end;
 }
 export const plusSource = () => hasPlus() ? (sync.acct.plus?.source || null) : null;

@@ -15,7 +15,7 @@ import { FIRSTS, BUCKET_IDEAS, CRAVING_IDEAS } from './data/moments.js';
 import { WHY } from './data/food-why.js';
 import { mergeState } from './merge.js';
 import * as sync from './sync.js';
-import { LIMITS, LIMIT_TEXT, PERKS, can, hasPlus, plusUntil, freeLeft, pregnancyUntil, plusSource, plusMonthly } from './plus.js';
+import { LIMITS, LIMIT_TEXT, PERKS, can, hasPlus, plusUntil, freeLeft, pregnancyUntil, plusSource, plusMonthly, plusOverride, setPlusOverride } from './plus.js';
 import { FEATURES } from './features.js';
 import { PRESETS, exportSections, presetPicks, exportName, buildExport } from './export-doc.js';
 import { photos, photoUrl, loadPhotos, putPhoto, delPhoto, clearPhotos, sharePhoto, exportPhotos, importPhotos, addFromFile, openCamera } from './photos.js';
@@ -94,7 +94,7 @@ function plusSheet(f) {
     ${on && src !== 'monthly' && plusMonthly() ? '<div class="card sun"><p style="margin:0">Euer Monatsabo läuft noch weiter. Kündigt es, sonst zahlt ihr doppelt. Wer es abgeschlossen hat, kündigt es in den Abo-Einstellungen von App Store oder Google Play.</p></div>' : ''}
     <ul class="perks">${PERKS.map(t => `<li>${icon('check')}<span>${esc(t)}</span></li>`).join('')}</ul>
     <p class="small muted">Darf ich das essen?, Ist das normal?, Wann anrufen und eure aktuelle Woche bleiben immer gratis.</p>
-    ${on ? '' : `<div class="card sun"><p style="margin:0 0 8px"><b>Einmal 19,99 € für die ganze Schwangerschaft.</b> Kein Abo, nichts zu kündigen. Gilt bis ${end}, also 3 Monate nach eurem Geburtstermin.</p><p style="margin:0 0 8px">Oder <b>2,99 € im Monat</b>, jederzeit kündbar.</p><p class="small" style="margin:0">Gilt für euren ganzen Haushalt. Kaufen geht in der Preggo-App für iPhone und Android, mit Konto habt ihr Plus danach auch hier.</p></div>`}
+    ${on ? '' : `<div class="card sun"><p style="margin:0 0 8px"><b>Einmal 19,99 € für die ganze Schwangerschaft.</b> Kein Abo, nichts zu kündigen. Gilt bis ${end}, also 3 Monate nach eurem Geburtstermin. Kommt es anders, nehmt ihr ihn in eure nächste Schwangerschaft mit.</p><p style="margin:0 0 8px">Oder <b>2,99 € im Monat</b>, jederzeit kündbar.</p><p class="small" style="margin:0">Gilt für euren ganzen Haushalt. Kaufen geht in der Preggo-App für iPhone und Android, mit Konto habt ihr Plus danach auch hier.</p></div>`}
     ${acc ? '' : `<p class="small">Plus-Codes gelten für euren Haushalt, dafür braucht ihr ein Konto.</p><button type="button" class="btn line block" data-act="login" onclick="this.closest('dialog').close()">Anmelden oder Konto erstellen</button>`}
     <p class="err small" role="alert"></p>
     <p class="tiny muted center"><a href="https://preggoapp.de/agb/" target="_blank" rel="noopener">AGB</a> · <a href="https://preggoapp.de/datenschutz/" target="_blank" rel="noopener">Datenschutz</a></p>`,
@@ -948,6 +948,9 @@ function viewSettings() {
     <div class="card"><h3>Zwillinge</h3>${twinToggle()}<p class="small muted" style="margin-bottom:0">Passt Wochenseiten, Vorsorge, Fristen, Kliniktasche und Namen an. Ihr könnt jederzeit zurückschalten, eure Einträge bleiben erhalten.</p></div>
     <div class="card"><h3>Preggo Plus</h3><p class="small">${hasPlus() ? `Ihr habt Plus${plusSource() === 'monthly' ? ' im Monatsabo' : plusUntil() && plusUntil() !== 'infinity' ? ` bis ${fmtYear(plusUntil())}` : ''}. Gilt für euren ganzen Haushalt.` : 'Für euch beide zusammen: mehr Namen, Bauchfotos, Vorblättern und alles ohne Grenze. Einmal für die ganze Schwangerschaft oder monatlich. Plus-Codes löst du hier ein.'}</p>
       <button class="btn sm ghost" data-act="plus">${hasPlus() ? 'Details' : 'Plus ansehen oder Code einlösen'}</button></div>`}
+    ${sync.acct.admin ? `<div class="card"><h3>Admin</h3><label class="twintoggle"><input class="check" type="checkbox" data-act="togglePlusOverride" ${hasPlus() ? 'checked' : ''}> <span>Plus-Modus</span></label>
+      <p class="small muted">Nur für dich sichtbar. Schaltet Plus auf diesem Gerät an oder aus, damit du beide Varianten testen kannst. Käufe und Codes bleiben, wie sie sind.</p>
+      ${plusOverride() ? '<button class="btn sm ghost" data-act="plusOverrideReset">Echten Stand zeigen</button>' : ''}</div>` : ''}
     ${accountCard()}
     ${sync.acct.hid ? `<div class="card"><h3>Sicherung als Datei</h3><p class="small">Alles inklusive Bauchfotos als eine Datei, zum Aufbewahren. Ein Import wird mit eurem gemeinsamen Stand zusammengeführt.</p>` : `<div class="card"><h3>Mit Partner:in teilen</h3>
       <p class="small">Preggo speichert alles nur auf diesem Gerät. Um euren Stand zu teilen, exportiert eine Datei und schickt sie euch, zum Beispiel per AirDrop oder Messenger. Auf dem anderen Handy importieren und „Zusammenführen“ wählen, dann kommen eure Aufgaben, Termine, Fragen, Kontakte, Namen-Stimmen und Bauchfotos zusammen. Mit vielen Fotos wird die Datei ein paar MB groß.</p>`}
@@ -1143,6 +1146,7 @@ document.addEventListener('click', e => {
   const el = e.target.closest('[data-act]'); if (!el) return;
   const act = el.dataset.act, id = el.dataset.id;
   switch (act) {
+    case 'plusOverrideReset': setPlusOverride(null); route(); toast('Echter Plus-Stand'); break;
     case 'saveSetup': { const r = setupEt(); if (!r) { toast('Bitte ein Datum wählen'); $('#sdate').focus(); return; } if (state.ended) { state.ended = null; state.birth = null; } state.setup = { ...r, method: ui.setupMethod }; state.twins = $('#s_twins').checked; state.people.sie = $('#s_sie').value.trim(); state.people.partner = $('#s_partner').value.trim(); save(); go('#/heute'); break; }
     case 'birth': birthSheet(); break;
     case 'quiet': quietSheet(); break;
@@ -1244,6 +1248,7 @@ document.addEventListener('change', e => {
   if (el.id === 'sdate' || el.id === 'scycle') updatePreview();
   if (act === 'toggleTask') { state.tasks.done[id] = el.checked; if (!el.checked) delete state.tasks.done[id]; save(); setTimeout(route, el.checked ? 350 : 0); if (el.checked) toast('Erledigt 🌿', () => { delete state.tasks.done[id]; save(); route(); }); }
   if (act === 'expPick') { ui.exp = el.checked ? [...ui.exp, id] : ui.exp.filter(x => x !== id); route(); $('#x_' + id)?.focus({ preventScroll: true }); }
+  if (act === 'togglePlusOverride') { setPlusOverride(el.checked ? 'on' : 'off'); route(); toast(el.checked ? 'Plus-Modus ist an' : 'Plus-Modus ist aus'); }
   if (act === 'toggleTwins') { state.twins = el.checked; save(); toast(el.checked ? 'Zwillings-Modus ist an 💛' : 'Zwillings-Modus ist aus'); }
   if (act === 'toggleQ') { const q = state.questions.find(x => x.id === id); q.done = el.checked; save(); setTimeout(route, 250); }
   if (act === 'toggleBucket') { const b = state.bucket.find(x => x.id === id); b.done = el.checked; b.d = el.checked ? iso(today()) : null; save(); setTimeout(route, 300); if (el.checked) toast('Erlebt ✨'); }
