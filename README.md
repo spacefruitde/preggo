@@ -28,6 +28,8 @@ Statische PWA ohne Build-Schritt. Ohne Konto bleiben alle Daten lokal im Browser
 - „Baby ist da“ (Heute ab SSW 36, bei Zwillingen ab 32, und immer in den Einstellungen) setzt `state.birth`. Die App schaltet nie von selbst um. Ab dann zählen alle Fristen ab dem echten Geburtstag, Aufgaben aus der Schwangerschaft rücken in eine eigene Gruppe.
 - Mehr als zwei Wochen über dem Termin ohne Eintrag: Die App zählt nicht weiter, sondern fragt neutral nach.
 - Stiller Weg (`state.ended`): keine Zählung, keine Aufgaben, keine Hinweise, nur Hilfsangebote. Jederzeit rückgängig.
+- Nach einer Fehlgeburt (`state.loss`, `js/data/loss.js`): Eintragen unter Einstellungen > „Schwangerschaft verloren“. Danach lassen sich Angaben, Tage und hCG-Werte für den Kontrolltermin festhalten, dazu Fragen für Praxis und Hebamme und ein PDF. Preggo deutet keine Werte, nur bei starker Blutung, starken Schmerzen oder ab 38 °C steht dort „heute noch anrufen“.
+- Neue Schwangerschaft (`#/setup/neu`): legt den bisherigen Stand in `state.past` ab und fängt frisch an. Namen, Kontakte, Bucket-Liste und kommende Termine gehen mit. Unter „Frühere Schwangerschaften“ ansehen, wieder öffnen oder löschen. Test: `node tests/loss.test.mjs`
 - Inhalte und Rechnung liegen in `js/data/baby.js`, in der nativen App dieselbe Datei unter `src/content/baby.js`. Jede Aussage nennt ihre Quelle. Test: `node tests/baby.test.mjs`
 
 ## Zwillinge

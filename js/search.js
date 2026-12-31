@@ -8,10 +8,12 @@
 //        tasks     [{ t, label }]                fixed    [{ t, date, to }]
 //        guide     [{ t, calm, body }]           bag      [{ title, items: [{ id, t }] }]
 //        firsts    [[id, Titel]]                 roles    [[id, Rolle]]
+//        loss      nur auf dem stillen Weg: { facts: [[Name, Wert]], rows: [{ t, s }], ask: [{ t, items: [[Frage, für wen]] }], info: [{ t, a }] }
 // Ein Treffer: { g Gruppe, t Titel, s Text, v Essens-Urteil, soon kommt noch, go Ziel }
 //   go: { p Seite, tab Reiter, id Eintrag, f Titel, der auf der Zielseite aufgeklappt und gezeigt wird }
 // Bewusst nicht durchsuchbar: Briefe ans Baby (kommen raus), einzelne Namensstimmen (sonst verrät die Suche, was der andere
-// gewählt hat) und die Väter-Reise (bleibt privat). Auf dem stillen Weg gibt es nur eigene Einträge und Hilfe, keine Inhalte.
+// gewählt hat) und die Väter-Reise (bleibt privat). Auf dem stillen Weg gibt es nur eigene Einträge, Hilfe und
+// was zum Verlust gehört, keine anderen Inhalte. Nach einem Neuanfang ist aus früheren Schwangerschaften nichts mehr zu finden, nur die Seite dazu.
 
 export const norm = s => String(s ?? '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ß/g, 'ss');
 const flat = s => ` ${norm(s).replace(/[^a-z0-9]+/g, ' ').trim()} `;
@@ -22,7 +24,7 @@ const text = a => a.filter(Boolean).join(' ');
 
 // Reihenfolge gilt bei gleich guten Treffern
 export const GROUPS = [
-  ['eigen', 'Eure Einträge', 'heart'], ['bereich', 'Bereiche', 'grid'], ['hilfe', 'Hilfe', 'phone'], ['essen', 'Darf ich das essen?', 'food'],
+  ['eigen', 'Eure Einträge', 'heart'], ['bereich', 'Bereiche', 'grid'], ['hilfe', 'Hilfe', 'phone'], ['verlust', 'Gut zu wissen', 'book'], ['fragen', 'Fragen für den Termin', 'q'], ['essen', 'Darf ich das essen?', 'food'],
   ['normal', 'Ist das normal?', 'q'], ['sorgen', 'Sorgen erklärt', 'book'], ['mythen', 'Mythen', 'sparkle'], ['aufgaben', 'Aufgaben', 'plan'],
   ['geld', 'Geld & Behörden', 'euro'], ['gratis', 'Gratis fürs Baby', 'gift'], ['termine', 'Feste Termine', 'cal'], ['wochen', 'Woche für Woche', 'week'],
   ['tasche', 'Kliniktasche', 'bag'], ['erste', 'Erste Male', 'heart'], ['party', 'Babyparty', 'cake']
@@ -68,11 +70,21 @@ export function buildIndex(D, ctx) {
 
   const page = ([p, t, alt, tab]) => add('bereich', t, { p, tab }, { alt });
   PAGES_ALWAYS.forEach(page);
+  if (s.past?.length) page(['frueher', 'Frühere Schwangerschaften', 'früher archiv']);
+  if (quiet || baby) page(['neu', 'Neue Schwangerschaft eintragen', 'wieder schwanger neu anfangen neuer termin']);
   if (quiet) {
+    page(['verlust', 'Für den nächsten Termin', 'kontrolltermin verlauf blutung schmerzen temperatur fieber hcg rhesus fehlgeburt verlust fragen']);
+    const { facts, rows, ask, info } = ctx.loss, own = new Set(s.questions.map(q => q.text));
+    for (const [k, v] of facts) add('eigen', k, { p: 'verlust' }, { s: v, alt: v, own: 1 });
+    for (const r of rows) add('eigen', r.t, { p: 'verlust', f: r.t }, { s: r.s, alt: r.s, own: 1 });
+    for (const x of info) add('verlust', x.t, { p: 'verlust', f: x.t }, { s: x.a, x: x.a });
+    for (const [q, c] of ask.flatMap(g => g.items)) if (!own.has(q)) add('fragen', q, { p: 'verlust', f: q }, { s: `Vorschlag für ${c}`, alt: c });
     for (const [t, d] of D.QUIET.help) add('hilfe', t, { p: 'heute', f: t }, { s: d, x: d });
     return out;
   }
   PAGES.forEach(page);
+  if (baby) add('bereich', 'Preggo leise stellen', { p: 'einstellungen', f: 'Euer Baby ist gestorben' }, { alt: 'baby gestorben tod verlust sternenkind' });
+  else add('bereich', 'Fehlgeburt oder Verlust eintragen', { p: 'einstellungen', f: 'Schwangerschaft verloren' }, { alt: 'verloren totgeburt sternenkind gestorben leise stellen' });
   if (ctx.partner) add('bereich', 'Vater werden', { p: 'vater' }, { alt: 'papa vaterbild' });
 
   for (const i of s.bucket) add('eigen', i.t, { p: 'bucket', f: i.t }, { s: join('Bucket-Liste', i.done && 'erlebt'), own: 1 });

@@ -6,8 +6,14 @@ export function mergeState(a, b) {
   const byId = (x = [], y = []) => { const m = new Map(x.map(i => [i.id, i])); y.forEach(i => m.set(i.id, { ...m.get(i.id), ...i })); return [...m.values()]; };
   const orMap = (x = {}, y = {}) => { const r = { ...x }; for (const k in y) r[k] = r[k] || y[k]; return r; };
   const bySt = (x = [], y = []) => { const m = new Map(x.map(i => [i.s, i])); y.forEach(i => m.has(i.s) || m.set(i.s, i)); return [...m.values()].sort((p, q) => p.s - q.s); };
+  // Steckt der eine Stand noch in einer Schwangerschaft, die beim anderen schon abgelegt ist, zählt nur der neuere
+  const filed = (x, y) => !!y.setup?.et && x.setup?.et !== y.setup.et && (x.past || []).some(p => p.setup?.et === y.setup.et);
+  if (filed(a, b)) return { ...a, past: byId(a.past, b.past) };
+  if (filed(b, a)) return { ...b, past: byId(b.past, a.past) };
   return {
     ...a,
+    past: byId(a.past, b.past),
+    loss: { facts: { ...b.loss?.facts, ...a.loss?.facts }, log: byId(a.loss?.log, b.loss?.log), hcg: byId(a.loss?.hcg, b.loss?.hcg) },
     setup: a.setup || b.setup,
     twins: !!(a.twins || b.twins),
     birth: a.birth || b.birth || null,

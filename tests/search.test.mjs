@@ -10,6 +10,7 @@ import { TASKS } from '../js/data/tasks.js';
 import { WEEKS } from '../js/data/weeks.js';
 import { WEEK_MORE } from '../js/data/week-more.js';
 import { bagGroups } from '../js/data/twins.js';
+import { lossAsk, lossFacts, lossInfo } from '../js/data/loss.js';
 import { buildIndex, search, marks, IDEAS } from '../js/search.js';
 
 const D = { FOODS, NORMAL, BABY_NORMAL, MUM_NORMAL, MYTHS, WORRIES, FREEBIES, PARTY_STEPS, PARTY_IDEAS, QUIET };
@@ -25,7 +26,8 @@ const firsts = FIRSTS.flatMap(g => g.items);
 const ctx = (phase, x = {}) => ({ s, phase, today: '2026-12-30', roles: CONTACT_ROLES, firsts, week: 12, babyWeek: 0, babyWeeks: [], weeks: Object.keys(WEEKS).map(n => ({ n: +n, W: WEEKS[n], M: WEEK_MORE[n] })),
   tasks: TASKS.map(t => ({ t, label: 'x' })), fixed: [], guide: [...GUIDE, ...GUIDE_FAMILY], bag: bagGroups(BAG, false), ...x });
 const preg = buildIndex(D, ctx('preg')), baby = buildIndex(D, ctx('baby', { babyWeek: 3, babyWeeks: Object.entries(BABY_WEEKS).map(([n, W]) => ({ n: +n, W })), firsts: [...BABY_FIRSTS.flatMap(g => g.items), ...firsts] }));
-const quiet = buildIndex(D, { s, phase: 'ended', today: '2026-12-30', roles: CONTACT_ROLES, firsts });
+const ls = { ...s, setup: { et: '2027-07-01' }, ended: { date: '2026-12-20' }, loss: { facts: { bleed: '2026-12-18', rh: 'neg' }, log: [], hcg: [] } };
+const quiet = buildIndex(D, { s: ls, phase: 'ended', today: '2026-12-30', roles: CONTACT_ROLES, firsts, loss: { facts: lossFacts(ls), rows: [{ t: 'Samstag, 19. Dezember', s: 'Blutung: stark' }], ask: lossAsk(ls), info: lossInfo(ls) } });
 const first = (ix, q) => { const g = search(ix, q).groups[0]; return g && [g.k, g.hits[0].t]; };
 const hits = (ix, q) => search(ix, q).groups.flatMap(g => g.hits);
 
@@ -49,8 +51,14 @@ assert.ok(hits(baby, 'Fieber').some(h => h.g === 'normal' && ['baby', 'mutter'].
 assert.ok(hits(preg, 'Emil').length); assert.equal(hits(preg, 'Theodora').length, 0); assert.equal(hits(preg, 'Briefinhalt').length, 0);
 assert.ok(!hits(preg, 'Vater werden').some(h => h.go.p === 'vater'));
 // Stiller Weg: nur Eigenes, Hilfe und erreichbare Seiten
-assert.ok(quiet.every(e => ['eigen', 'bereich', 'hilfe'].includes(e.g) && ['planen', 'momente', 'einstellungen', 'export', 'termin', 'heute'].includes(e.go.p)));
+assert.ok(quiet.every(e => ['eigen', 'bereich', 'hilfe', 'verlust', 'fragen'].includes(e.g) && ['verlust', 'neu', 'planen', 'momente', 'einstellungen', 'export', 'termin', 'heute'].includes(e.go.p)));
 assert.ok(hits(quiet, 'Feindiagnostik').length); assert.equal(hits(quiet, 'Sushi').length, 0);
+// Nach einem Verlust: Eigenes zuerst, dazu Vorschläge und Wissenswertes. Davor nur der Weg zum Eintragen, nach dem Neuanfang nur die Seite „Früher“
+assert.deepEqual(first(quiet, 'Rhesus'), ['eigen', 'Rhesusfaktor']); assert.equal(hits(quiet, 'stark')[0].t, 'Samstag, 19. Dezember');
+assert.ok(hits(quiet, 'krankgeschrieben').some(h => h.g === 'fragen')); assert.ok(hits(quiet, 'Standesamt').some(h => h.g === 'verlust'));
+assert.ok(hits(preg, 'Fehlgeburt').some(h => h.go.p === 'einstellungen')); assert.ok(!preg.some(e => ['verlust', 'neu', 'frueher'].includes(e.go.p)));
+assert.ok(hits(baby, 'wieder schwanger').some(h => h.go.p === 'neu'));
+const again = buildIndex(D, ctx('preg', { s: { ...s, past: [ls] } })); assert.deepEqual(hits(again, 'frühere').filter(h => h.go.p === 'frueher').length, 1); assert.ok(!again.some(e => e.go.p === 'verlust'));
 for (const q of ['', ' ', 'a', '???', '<b>']) assert.ok(Array.isArray(search(preg, q).groups));
 assert.deepEqual(marks('Roher Käse geht', 'kase'), [['Roher ', false], ['Käse', true], [' geht', false]]);
 console.log(`ok, ${preg.length} Einträge`);
