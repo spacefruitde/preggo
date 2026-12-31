@@ -306,5 +306,5 @@ export const QUIET = {
     ['Beratung', 'Schwangerschaftsberatungsstellen begleiten auch nach einem Verlust, kostenlos und vertraulich.', 'https://www.familienplanung.de/beratung/beratungsstelle-finden/'],
     ['Jemand zum Reden, jetzt', 'Telefonseelsorge 0800 111 0 111, rund um die Uhr und kostenlos.', 'tel:08001110111']
   ],
-  call: 'Bei starker Blutung, Fieber ab 38 °C oder starken Schmerzen bitte sofort in der Praxis oder Klinik anrufen, im Notfall 112.'
+  call: 'Bei starker Blutung, starken Schmerzen, Fieber ab 38 °C, übel riechendem Ausfluss oder wenn dir schwindelig wird, bitte sofort in der Praxis oder Klinik anrufen, im Notfall 112. Stark heißt: mehr als zwei Binden in einer Stunde, länger als zwei Stunden.'
 };

@@ -3,6 +3,7 @@
 //   s        App-Stand (state)              today    heute als ISO-Datum
 //   photos   [{ id, d }]                    tasks    { now, soon, later, done }, je [{ t, who, label }]
 //   bag      [{ title, items: [{ id, t }] }]  apptCat  Termin -> Kategorie
+//   loss     lossReport(state) aus data/loss.js, nur auf dem stillen Weg
 //   FIRSTS, CONTACT_ROLES, PARTY_STEPS, FREEBIES, BABY_FIRSTS (sobald es die Momente mit Baby gibt)
 // Nach der Geburt (s.birth) steht das Baby im Kopf statt der SSW. Ist s.ended gesetzt, zählt das Dokument nichts mehr.
 // Nicht enthalten und bewusst so: die Väter-Reise. Sie liegt nur auf dem Handy des Partners und bleibt privat.
@@ -46,6 +47,7 @@ const partySteps = c => [...c.PARTY_STEPS, ...c.s.party.custom];
 // n = Zahl der Einträge, sub = Zeile in der Auswahl. always = auch ohne eigene Einträge als Vorlage nützlich.
 // off = nie vorausgewählt.
 const SECTIONS = [
+  { id: 'verlauf', title: 'Verlauf', n: c => { const l = c.loss; return l ? l.facts.length + l.log.length + l.hcg.length : 0; }, sub: (n, c) => [c.loss.facts.length && 'Angaben', c.loss.log.length && n1(c.loss.log.length, 'Tag', 'Tage'), c.loss.hcg.length && n1(c.loss.hcg.length, 'hCG-Wert', 'hCG-Werte')].filter(Boolean).join(', '), html: course },
   { id: 'termine', title: 'Termine', n: c => c.s.appts.length, sub: n => n1(n, 'Termin', 'Termine') + ' mit Ort und Notizen', html: appts },
   { id: 'fragen', title: 'Fragen', n: c => c.s.questions.length, sub: n => n1(n, 'Frage', 'Fragen') + ', mit Platz für Antworten', html: questions },
   { id: 'kontakte', title: 'Kontakte', n: c => c.s.contacts.length, sub: n => n1(n, 'Kontakt', 'Kontakte'), html: contacts },
@@ -68,7 +70,7 @@ const SECTIONS = [
 
 export const PRESETS = [
   ['alles', 'Alles', null],
-  ['termin', 'Für den Termin', ['termine', 'fragen', 'wehen']],
+  ['termin', 'Für den Termin', ['verlauf', 'termine', 'fragen', 'wehen']],
   ['erinnerungen', 'Erinnerungen', ['namen', 'erste', 'fotos', 'briefe', 'bucket', 'gelueste', 'bingo', 'wochenbett']]
 ];
 /** Bereiche für die Auswahl: { id, title, sub, n, always, off } */
@@ -91,6 +93,12 @@ const group = (head, rows) => rows.length ? [`<div class="keep">${head}${rows[0]
 const tags = list => [`<div class="tags">${list.map(n => `<span>${esc(n)}</span>`).join('')}</div>`];
 
 /* ---------- Bereiche, jeder liefert eine Liste von Blöcken ---------- */
+function course(c) {
+  const l = c.loss, tr = (a, b, d) => `<div class="tr"><span>${esc(a)}</span><span>${esc(b)}</span><span>${esc(d)}</span></div>`;
+  return [...cols(l.facts.map(([k, v]) => `<div class="card"><i class="eye">${esc(k)}</i><b>${esc(v)}</b></div>`), 2),
+    ...(l.hcg.length ? group(sub('hCG-Werte in U/l'), l.hcg.map(x => tr(fmt(x.d), x.v, x.n || ''))) : []),
+    ...(l.log.length ? group(sub('Tag für Tag'), l.log.map(x => row(`<span class="d">${esc(fmt(x.d, { day: 'numeric' }))}<i>${esc(fmt(x.d, { month: 'short' }))}</i></span>`, x.meta || 'Notiz', '', x.n))) : [])];
+}
 function appts(c) {
   const all = [...c.s.appts].sort((a, b) => (a.date + (a.time || '')).localeCompare(b.date + (b.time || '')));
   const one = a => row(`<span class="d">${esc(fmt(a.date, { day: 'numeric' }))}<i>${esc(fmt(a.date, { month: 'short' }))}</i></span>`, a.title,
