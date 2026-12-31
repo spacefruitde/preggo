@@ -18,6 +18,7 @@ import { WHY } from './data/food-why.js';
 import { mergeState } from './merge.js';
 import * as sync from './sync.js';
 import { PRESETS, exportSections, presetPicks, exportName, buildExport } from './export-doc.js';
+import { norm, buildIndex, search, marks, IDEAS } from './search.js';
 import { photos, photoUrl, loadPhotos, putPhoto, delPhoto, clearPhotos, sharePhoto, exportPhotos, importPhotos, addFromFile, openCamera } from './photos.js';
 
 const app = $('#app');
@@ -46,16 +47,17 @@ const routes = {
   verlust: () => viewLoss(),
   frueher: () => viewPast(),
   export: a => viewExport(a),
+  suche: () => viewSearch(),
   setup: a => viewSetup(a)
 };
-const TAB_OF = { heute: 'heute', woche: 'woche', planen: 'planen', essen: 'essen', mehr: 'mehr', normal: 'mehr', bingo: 'mehr', namen: 'mehr', tasche: 'mehr', wehen: 'mehr', geld: 'mehr', gratis: 'mehr', babyparty: 'mehr', wissen: 'mehr', momente: 'mehr', bucket: 'mehr', gelueste: 'mehr', einstellungen: 'mehr', export: 'mehr', verlust: 'heute', frueher: 'mehr' };
+const TAB_OF = { heute: 'heute', woche: 'woche', planen: 'planen', essen: 'essen', mehr: 'mehr', normal: 'mehr', bingo: 'mehr', namen: 'mehr', tasche: 'mehr', wehen: 'mehr', geld: 'mehr', gratis: 'mehr', babyparty: 'mehr', wissen: 'mehr', momente: 'mehr', bucket: 'mehr', gelueste: 'mehr', einstellungen: 'mehr', export: 'mehr', suche: 'mehr', verlust: 'heute', frueher: 'mehr' };
 
 /* ================= Schwanger, Baby da oder stiller Weg ================= */
 const phase = () => lifePhase(state, iso(today()));
 const born = () => phase() === 'baby';
 const age = () => babyAge(state.birth.date, iso(today()));
 // Auf dem stillen Weg bleibt nur, was nichts zählt und an nichts erinnert
-const QUIET_ROUTES = ['heute', 'planen', 'mehr', 'momente', 'einstellungen', 'export', 'setup', 'verlust', 'frueher'];
+const QUIET_ROUTES = ['heute', 'planen', 'mehr', 'momente', 'einstellungen', 'export', 'suche', 'setup', 'verlust', 'frueher'];
 const babyName = () => state.birth?.name || (state.twins ? 'Eure Babys' : 'Euer Baby');
 
 function route() {
@@ -74,7 +76,7 @@ function route() {
 }
 const after = {};
 const go = h => { if (location.hash === h) route(); else location.hash = h; };
-window.addEventListener('hashchange', () => { if (!location.hash.startsWith('#/export')) ui.exp = null; route(); scrollTo(0, 0); const m = location.hash.match(/^#\/geld\/(\w+)$/); if (m) document.getElementById('g-' + m[1])?.scrollIntoView(); });
+window.addEventListener('hashchange', () => { if (!location.hash.startsWith('#/export')) ui.exp = null; route(); scrollTo(0, 0); showFocus(); const m = location.hash.match(/^#\/geld\/(\w+)$/); if (m) document.getElementById('g-' + m[1])?.scrollIntoView(); });
 
 const top = (title, back = '#/mehr', extra = '') => `<div class="top"><a class="iconbtn" href="${back}" aria-label="Zurück">${icon('back')}</a><div class="grow"></div>${extra}</div><h1>${title}</h1>`;
 
@@ -200,6 +202,8 @@ function babyCard(wk, link = true) {
     ${link ? `<p class="small" style="margin-top:12px">${esc(W.baby)}</p><span class="small" style="font-weight:800;color:var(--accent-ink)">Diese Woche lesen ›</span>` : ''}
   </${link ? 'a' : 'div'}>`;
 }
+const searchBtn = () => `<button class="iconbtn" data-act="openSearch" aria-label="In Preggo suchen">${icon('search')}</button>`;
+const dateLine = () => `<div class="dateline"><p class="muted small">${phase() === 'ended' ? '' : fmtLong(iso(today()))}</p>${searchBtn()}</div>`;
 function greeting() {
   const h = new Date().getHours();
   const n = [state.people.sie, state.people.partner].filter(Boolean).join(' & ');
@@ -227,7 +231,7 @@ const partnerCard = t => `<div class="card sage"><div class="sec"><div class="ic
 function viewTodayBaby() {
   const a = age(), W = BABY_WEEKS[a.page], done = a.week > 12, name = esc(babyName());
   return `
-    <p class="muted small" style="margin:8px 0 0">${fmtLong(iso(today()))}</p>
+    ${dateLine()}
     <div class="hero"><div><div class="bigweek" aria-hidden="true">${a.months >= 3 ? a.months : a.week}<small>${a.months >= 3 ? 'Monate' : 'Woche'}<br>mit Baby</small></div><h1>${greeting()}</h1><p class="muted" style="margin:0">${name} ${state.twins ? 'sind' : 'ist'} ${a.text}. <button class="etlink" data-act="birth">Angaben ändern</button></p></div></div>
     ${done ? `<a class="card tint cardlink" href="#/woche/12"><p class="eyebrow">Die ersten zwölf Wochen</p><h3 style="font-size:24px;margin:2px 0 0">Geschafft. Alle.</h3><p class="small" style="margin-top:10px">Aufgaben, Termine und „Ist das normal?“ laufen weiter. Die Wochenseiten könnt ihr jederzeit nachlesen.</p></a>`
       : `<a class="card tint cardlink" href="#/woche/${a.week}"><p class="eyebrow">Woche ${a.week}</p><h3 style="font-size:24px;margin:2px 0 0">${esc(W.t)}</h3><p class="small" style="margin-top:10px">${esc(W.baby)}</p><span class="small" style="font-weight:800;color:var(--accent-ink)">Diese Woche lesen ›</span></a>`}
@@ -246,7 +250,7 @@ function viewTodayBaby() {
 const quietLink = (t = LOSS_ENTRY.link) => `<p class="small center"><button class="linkbtn" data-act="quiet">${t}</button></p>`;
 function viewTodayLate() {
   return `
-    <p class="muted small" style="margin:8px 0 0">${fmtLong(iso(today()))}</p>
+    ${dateLine()}
     <div class="hero"><div><h1>${greeting()}</h1><p class="muted" style="margin:0">Euer errechneter Termin war am ${fmt(state.setup.et)}.</p></div></div>
     <div class="card"><h3>${state.twins ? 'Sind eure Babys schon da?' : 'Ist euer Baby schon da?'}</h3><p>Dann tragt den Geburtstag ein. Alle Fristen, die U-Untersuchungen und die Wochenseiten richten sich ab da nach dem echten Datum.</p>
       <button class="btn block" data-act="birth">Geburt eintragen</button></div>
@@ -257,7 +261,7 @@ function viewTodayLate() {
 
 /* --- Stiller Weg --- */
 function viewQuiet() {
-  return `<div class="hero"><div><h1>${esc(QUIET.title)}</h1><p style="margin:0">${esc(QUIET.text)}</p></div></div>
+  return `${dateLine()}<div class="hero"><div><h1>${esc(QUIET.title)}</h1><p style="margin:0">${esc(QUIET.text)}</p></div></div>
     ${!state.birth && lossAlert(state, iso(today())) ? `<div class="callout"><b>Bitte nicht abwarten.</b> ${esc(ALERT_TEXT)}</div>` : ''}
     ${chevCard('#/verlust', 'plan', 'Für den nächsten Termin', lossCount() || (state.birth ? 'Fragen für Praxis und Hebamme' : 'Blutung, Werte und Fragen festhalten'), 'sage')}
     ${apptCard()}
@@ -352,7 +356,7 @@ function viewToday() {
   const daysTxt = p.days > 1 ? `noch ${p.days} Tage bis zum ET` : p.days === 1 ? 'morgen ist ET' : p.days === 0 ? 'heute ist ET' : `${-p.days} Tage über ET${state.twins ? ', bitte in der Klinik melden, falls eure Babys noch nicht da sind' : ', ganz normal'}`;
   const tri = ['', 'Erstes Drittel', 'Zweites Drittel', 'Letztes Drittel'][p.tri];
   return `
-    <p class="muted small" style="margin:8px 0 0">${fmtLong(iso(today()))}</p>
+    ${dateLine()}
     <div class="hero">${ring(p)}<div><p class="eyebrow">${tri}</p><div class="bigweek" aria-hidden="true">${p.w}<span class="plus">+${p.d}</span><small>SSW</small></div><h1>${greeting()}</h1><div class="progress" aria-hidden="true"><span style="width:${(p.pct * 100).toFixed(0)}%"></span></div><p class="muted" style="margin:0">${p.w} Wochen und ${p.d} ${p.d === 1 ? 'Tag' : 'Tage'} schwanger, also in der ${p.w + 1}. Woche · <button class="etlink" data-act="etInfo">${daysTxt}${p.days > 1 ? ` am ${fmt(p.et)}` : ''}</button></p><button class="linkbtn" data-act="sswInfo">${icon('info')} Wie wird gezählt?</button></div></div>
     ${babyCard(wk)}
     ${p.w >= (state.twins ? 32 : 36) ? `<button class="card flat cardlink" style="width:100%;text-align:left;font:inherit;color:inherit;cursor:pointer" data-act="birth"><span class="chev">${icon('next')}</span><div class="sec"><div class="ic">${icon('baby')}</div><div><h3 style="margin:0">${state.twins ? 'Sind eure Babys da?' : 'Baby ist da?'}</h3><p class="small muted" style="margin:0">Geburt eintragen, dann schaltet Preggo um.</p></div></div></button>` : ''}
@@ -466,7 +470,7 @@ const PLAN_TABS = [['aufgaben', 'Aufgaben'], ['termine', 'Termine'], ['fragen', 
 function viewPlan(t) {
   ui.planTab = PLAN_TABS.some(([k]) => k === t) ? t : ui.planTab;
   const body = { aufgaben: planTasks, termine: planAppts, fragen: planQuestions, kontakte: planContacts }[ui.planTab]();
-  return `<h1 style="margin-top:14px">Planen</h1>
+  return `<div class="h1row"><h1>Planen</h1>${searchBtn()}</div>
     <div class="seg" role="tablist">${PLAN_TABS.map(([k, l]) => `<button role="tab" aria-selected="${k === ui.planTab}" data-act="planTab" data-tab="${k}">${l}</button>`).join('')}</div>
     ${body}`;
 }
@@ -547,7 +551,6 @@ function viewFood() {
       <div class="inner"><ol class="rules">${RULES.map(([t, d]) => `<li><b>${esc(t)}.</b> ${esc(d)}</li>`).join('')}</ol></div></details>
     <p class="disclaimer">Quellen: ${FOOD_SOURCES.map(([t, u]) => `<a href="${u}" target="_blank" rel="noopener">${esc(t)}</a>`).join(' · ')}. Allgemeine Information, keine medizinische Beratung.</p>`;
 }
-const norm = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ß/g, 'ss');
 function foodResults() {
   const q = norm(ui.foodQ.trim());
   let list = FOODS;
@@ -558,7 +561,7 @@ function foodResults() {
     list = pop.map(n => FOODS.find(f => f.n === n)).filter(Boolean);
   }
   const lbl = { ja: 'Ja', wenn: 'Ja, wenn …', nein: 'Lieber nicht' };
-  if (!list.length) return `<div class="card empty"><p><b>Nicht in der Liste.</b> Die 5 Regeln unten helfen fast immer weiter. Im Zweifel: durchgegart, pasteurisiert, frisch.</p></div>`;
+  if (!list.length) return `<div class="card empty"><p><b>Nicht in der Liste.</b> Die 5 Regeln unten helfen fast immer weiter. Im Zweifel: durchgegart, pasteurisiert, frisch.</p>${searchAll(ui.foodQ)}</div>`;
   return `${!q && !ui.foodCat ? `<p class="eyebrow" style="margin:14px 4px 0">Häufig gefragt · ${FOODS.length} Einträge insgesamt</p>` : `<p class="eyebrow" style="margin:14px 4px 0">${list.length} Treffer</p>`}<div class="card">${list.map(f => `<div class="food tap" data-act="food" data-id="${f.id}" role="button" tabindex="0">
       <div class="name"><span style="flex:1">${esc(f.n)}</span><span class="verdict ${f.v}">${lbl[f.v]}</span></div>
       <p>${esc(f.a)}</p>
@@ -589,6 +592,64 @@ function showEaten(f) {
   sheet({ title: f.n + ' gegessen?', body: `<div class="card sage" style="margin-top:0"><p style="margin:0"><b>Erst mal durchatmen.</b> Das passiert sehr vielen und geht fast immer gut.</p></div>${body}<p class="tiny muted" style="margin-top:14px">Allgemeine Information, keine Diagnose. Bei Unsicherheit die Praxis oder Hebamme anrufen.</p>` });
 }
 
+/* ================= Suche ================= */
+const searchAll = q => q ? `<p class="center"><button class="linkbtn" data-act="openSearch" data-q="${esc(q)}">${icon('search')} In ganz Preggo suchen</button></p>` : '';
+function searchCtx() {
+  const ph = phase(), t = iso(today()), p = taskPos();
+  return { s: state, phase: ph, today: t, roles: CONTACT_ROLES,
+    firsts: [...(state.birth ? BABY_FIRSTS : []), ...FIRSTS].flatMap(g => g.items),
+    ...(ph === 'ended' ? { loss: { facts: state.birth ? [] : lossFacts(state), ask: lossAsk(state), info: lossInfo(state),
+      rows: state.birth ? [] : [...lossLog(state).map(x => ({ t: fmtLong(x.d), s: [x.meta, x.n].filter(Boolean).join(' · ') })), ...lossHcg(state).map(x => ({ t: `${x.v} U/l`, s: ['hCG-Wert', fmtLong(x.d), x.n].filter(Boolean).join(' · ') }))] } } : {
+      weeks: Object.keys(WEEKS).map(n => { const [W, M] = weekData(+n); return { n: +n, W, M }; }), week: Math.min(41, Math.max(4, preg().w)),
+      babyWeeks: ph === 'baby' ? Object.entries(BABY_WEEKS).map(([n, W]) => ({ n: +n, W })) : [], babyWeek: ph === 'baby' ? age().week : 0,
+      tasks: allTasks().filter(x => !x.custom).map(x => { const st = taskStatus(x, p); return { t: x, label: st.g === 'done' ? 'erledigt' : st.label }; }),
+      fixed: fixedDates().filter(m => (m.to || m.date) >= t), guide: [...(state.twins ? [TWIN_GUIDE] : []), ...GUIDE, ...GUIDE_FAMILY], bag: bagGroups(BAG, state.twins) }) };
+}
+const SEARCH_DATA = { FOODS, NORMAL, BABY_NORMAL, MUM_NORMAL, MYTHS, WORRIES, FREEBIES, PARTY_STEPS, PARTY_IDEAS, QUIET };
+function viewSearch() {
+  ui.sIndex = buildIndex(SEARCH_DATA, searchCtx());
+  return `<div class="top"><button class="iconbtn" data-act="backSearch" aria-label="Zurück">${icon('back')}</button><div class="grow"></div></div><h1>Suche</h1>
+    <div class="search" style="margin:12px 0">${icon('search')}<input type="search" id="sq" placeholder="${phase() === 'ended' ? 'Eure Einträge durchsuchen' : 'z. B. Sushi, Elterngeld, Hebamme'}" value="${esc(ui.sQ || '')}" aria-label="In Preggo suchen" autocomplete="off" enterkeyhint="search"><button class="sclear" data-act="clearSearch" aria-label="Suche leeren" ${ui.sQ ? '' : 'hidden'}>${icon('x')}</button></div>
+    <div id="sres">${searchResults()}</div>`;
+}
+function searchResults() {
+  const q = (ui.sQ || '').trim(), ph = phase(), quiet = ph === 'ended';
+  if (q.length < 2) {
+    const ideas = IDEAS[ph === 'late' ? 'preg' : ph];
+    return `<p class="muted">${quiet ? 'Durchsucht eure Einträge, Fragen für den nächsten Termin und Hilfe.' : 'Durchsucht alles auf einmal: Lebensmittel, Beschwerden, Aufgaben, Wochen, Geld und eure eigenen Einträge.'}</p>
+      ${ideas.length ? `<p class="eyebrow" style="margin-top:18px">Zum Beispiel</p><div class="chips">${ideas.map(t => `<button class="chip" data-act="searchIdea" data-t="${esc(t)}">${esc(t)}</button>`).join('')}</div>` : ''}`;
+  }
+  const r = search(ui.sIndex, q);
+  ui.sHits = [];
+  const bold = t => marks(t, q).map(([x, on]) => on ? `<mark>${esc(x)}</mark>` : esc(x)).join('');
+  const lbl = { ja: 'Ja', wenn: 'Ja, wenn …', nein: 'Lieber nicht' };
+  const row = h => `<li><button class="item hit" data-act="hit" data-i="${ui.sHits.push(h) - 1}"><span class="body"><span class="title">${bold(h.t)}</span>${h.s ? `<span class="hs">${bold(h.s)}</span>` : ''}</span>${h.v ? `<span class="verdict ${h.v}">${lbl[h.v]}</span>` : h.soon ? '<span class="pill">kommt noch</span>' : icon('next', 'chev')}</button></li>`;
+  const group = g => { const all = ui.sOpen?.has(g.k) || g.hits.length <= 5, hits = all ? g.hits : g.hits.slice(0, 4);
+    return `<div class="group-h">${icon(g.icon)}<h2>${esc(g.title)}</h2><span class="count">${g.hits.length}</span></div><div class="card hits"><ul class="list">${hits.map(row).join('')}</ul>${all ? '' : `<button class="linkbtn" data-act="moreHits" data-k="${g.k}">Alle ${g.hits.length} zeigen</button>`}</div>`; };
+  const ask = `<div class="card rose" style="margin-top:18px"><p style="margin:0">${quiet ? '<b>Beschwerden?</b> Ruft in der Praxis oder Klinik an.' : '<b>Beschwerden, die euch Sorgen machen?</b> Nicht lange suchen, lieber anrufen: Hebamme, Praxis oder Kreißsaal.'} Notruf <a href="tel:112">112</a>, Bereitschaftsdienst <a href="tel:116117">116 117</a>.</p></div>`;
+  if (!r.n) return `<div class="empty"><div class="big">🔍</div><p><b>Dazu steht hier noch nichts.</b></p><p>Probiert ein anderes Wort oder merkt es euch als Frage für den nächsten Termin.</p></div>
+    <div class="btnrow"><button class="btn line" data-act="askSearch">${icon('plus')} Auf die Fragenliste</button></div>${ask}`;
+  return `<p class="eyebrow" style="margin:14px 4px 0" role="status">${r.loose ? 'Nicht alles zusammen gefunden, aber das hier' : `${r.n} Treffer`}</p>${r.groups.map(group).join('')}${ask}`;
+}
+function openHit({ go: g }) {
+  if (g.p === 'food') return foodSheet(FOODS.find(f => f.id === g.id));
+  if (g.p === 'termin') return showAppt(state.appts.find(a => a.id === g.id));
+  ui.focus = g.f || null;
+  if (g.p === 'neu') return go('#/setup/neu');
+  go(`#/${[g.p, g.tab || g.id].filter(Boolean).join('/')}`);
+}
+// Nach dem Sprung aus der Suche: Eintrag aufklappen, hinscrollen, kurz hervorheben
+function showFocus() {
+  const f = ui.focus; ui.focus = null;
+  if (!f) return;
+  const same = sel => $$(sel, app).find(x => x.textContent.trim() === f.trim()), el = same('summary .grow, .title') || same('.card > h3'); if (!el) return;
+  const box = el.closest('.item, .first, .acc') || el.closest('.card') || el;
+  for (let d = el.closest('details'); d; d = d.parentElement.closest('details')) d.open = true;
+  const more = box.matches('.item') && box.querySelector('details.more'); if (more) more.open = true;
+  box.classList.add('found');
+  box.scrollIntoView({ block: box.matches('.acc') ? 'start' : 'center' });
+}
+
 /* ================= Mehr ================= */
 function viewMore() {
   const tiles = [
@@ -615,6 +676,7 @@ function viewMore() {
   const body = ph === 'ended' ? grid(pick('verlust', 'momente')) : ph === 'baby'
     ? `${grid(pick('normal', 'momente', 'bingo', 'geld', 'gratis', 'wissen'))}<div class="group-h"><h2>Aus der Schwangerschaft</h2></div>${grid(pick('namen', 'bucket', 'gelueste', 'tasche', 'babyparty', 'wehen'))}` : grid(tiles);
   return `<h1 style="margin-top:14px">Mehr</h1>
+    <button class="searchlink" data-act="openSearch">${icon('search')}<span>In Preggo suchen</span></button>
     ${body}
     ${ph === 'ended' || ph === 'baby' ? chevCard('#/setup/neu', 'sparkle', NEXT.title, 'Neuen Termin eintragen und neu anfangen', 'flat') : ''}
     ${state.past.length ? chevCard('#/frueher', 'book', 'Frühere Schwangerschaften', state.past.map(pastTitle).join(', '), 'flat') : ''}
@@ -714,14 +776,14 @@ function wissenResults() {
   const q = norm(ui.wissenQ || '');
   if (ui.wissenTab === 'sorgen') {
     const list = WORRIES.filter(w => !q || norm([w.t, w.what, w.often, w.check, w.help, w.calm].join(' ')).includes(q));
-    if (!list.length) return `<p class="muted" style="text-align:center;margin:24px 0">Dazu haben wir noch nichts. Notiert es euch für die nächste Vorsorge.</p>`;
+    if (!list.length) return `<p class="muted" style="text-align:center;margin:24px 0">Dazu haben wir noch nichts. Notiert es euch für die nächste Vorsorge.</p>${searchAll(ui.wissenQ)}`;
     const row = (l, t) => t ? `<p class="small" style="margin:10px 0 0"><b>${l}</b><br>${esc(t)}</p>` : '';
     return list.map(w => `<details class="acc"><summary><span class="grow">${esc(w.t)}</span>${icon('next', 'chev')}</summary><div class="inner">
       ${w.calm ? `<p class="small" style="background:var(--sage-soft);color:var(--sage-ink);padding:8px 12px;border-radius:12px;margin:0"><b>Beruhigung:</b> ${esc(w.calm)}</p>` : ''}
       ${row('Was ist das?', w.what)}${row('Wie häufig?', w.often)}${row('Wie wird es erkannt?', w.check)}${row('Was hilft?', w.help)}${srcLinks(w.src)}${/^Fehlgeburt|Windei/.test(w.t) && !born() ? `<p class="small" style="margin:12px 0 0">Ist es euch passiert? <button class="linkbtn" data-act="quiet">${LOSS_ENTRY.link}</button></p>` : ''}</div></details>`).join('');
   }
   const list = MYTHS.filter(m => !q || norm(m.q + ' ' + m.a).includes(q));
-  if (!list.length) return `<p class="muted" style="text-align:center;margin:24px 0">Diesen Spruch kennen wir noch nicht. Ab damit ins Bingo.</p>`;
+  if (!list.length) return `<p class="muted" style="text-align:center;margin:24px 0">Diesen Spruch kennen wir noch nicht. Ab damit ins Bingo.</p>${searchAll(ui.wissenQ)}`;
   return list.map(m => { const [l, c] = VERDICT[m.v]; return `<details class="acc"><summary><span class="grow">„${esc(m.q)}“</span><span class="pill ${c}">${l}</span></summary><div class="inner"><p class="small" style="margin:0">${esc(m.a)}</p>${srcLinks(m.src)}</div></details>`; }).join('');
 }
 function viewWissen(tab) {
@@ -1248,6 +1310,13 @@ document.addEventListener('click', e => {
     case 'foodCat': { const i = el.dataset.i; ui.foodCat = ui.foodCat === i ? null : i; $$('[data-act=foodCat]').forEach(b => b.setAttribute('aria-pressed', b.dataset.i === ui.foodCat)); $('#fres').innerHTML = foodResults(); break; }
     case 'eaten': showEaten(FOODS.find(f => f.id === id)); break;
     case 'clearSearch': { const inp = el.parentElement.querySelector('input'); inp.value = ''; inp.dispatchEvent(new Event('input', { bubbles: true })); inp.focus(); break; }
+    // Ohne hashchange, damit das Feld noch im Fingertipp den Fokus bekommt und die Tastatur aufgeht
+    case 'openSearch': ui.sQ = el.dataset.q || ''; ui.sOpen = null; history.pushState(null, '', '#/suche'); route(); scrollTo(0, 0); $('#sq').focus(); break;
+    case 'backSearch': if (history.length > 1) history.back(); else go('#/heute'); break;
+    case 'searchIdea': ui.sQ = el.dataset.t; route(); break;
+    case 'moreHits': (ui.sOpen ||= new Set()).add(el.dataset.k); $('#sres').innerHTML = searchResults(); break;
+    case 'hit': openHit(ui.sHits[+el.dataset.i]); break;
+    case 'askSearch': state.questions.unshift({ id: uid(), text: ui.sQ.trim(), for: '', done: false }); save(); ui.focus = ui.sQ.trim(); go('#/planen/fragen'); toast('Steht auf der Fragenliste'); break;
     case 'food': foodSheet(FOODS.find(f => f.id === id)); break;
     case 'addBag': sheet({ title: 'Eigenes für die Tasche', submit: 'Hinzufügen', fields: [{ name: 't', label: 'Was soll mit?', required: true }], onSubmit: d => { if (!d.t) return false; state.bag.custom.push({ id: 'b' + uid(), t: d.t }); save(); route(); } }); break;
     case 'partyDate': sheet({ title: 'Wann feiert ihr?', fields: [{ name: 'date', label: 'Datum', type: 'date', value: state.party.date }], onSubmit: d => { state.party.date = d.date; save(); route(); } }); break;
@@ -1311,12 +1380,13 @@ document.addEventListener('change', e => {
   if (act === 'photoFile' && el.files.length) Promise.all([...el.files].map(addFromFile)).then(() => { route(); toast(el.files.length > 1 ? 'Fotos hinzugefügt. Datum prüfen per Antippen.' : 'Foto hinzugefügt. Datum prüfen per Antippen.'); }, () => toast('Dieses Bild kann Preggo nicht lesen'));
 });
 document.addEventListener('keydown', e => {
-  if (e.key === 'Enter' && (e.target.id === 'fq' || e.target.id === 'wq')) { e.preventDefault(); e.target.blur(); }
+  if (e.key === 'Enter' && ['fq', 'wq', 'sq'].includes(e.target.id)) { e.preventDefault(); e.target.blur(); }
   if ((e.key === 'Enter' || e.key === ' ') && e.target.classList?.contains('tap')) { e.preventDefault(); e.target.click(); }
 });
 document.addEventListener('input', e => {
   const sc = e.target.parentElement?.querySelector?.('.sclear'); if (sc) sc.hidden = !e.target.value;
   if (e.target.id === 'sdate' || e.target.id === 'scycle') updatePreview();
+  if (e.target.id === 'sq') { ui.sQ = e.target.value; ui.sOpen = null; $('#sres').innerHTML = searchResults(); }
   if (e.target.id === 'wq') { ui.wissenQ = e.target.value; $('#wres').innerHTML = wissenResults(); }
   if (e.target.id === 'fq') { ui.foodQ = e.target.value; if (ui.foodQ && ui.foodCat) { ui.foodCat = null; $$('[data-act=foodCat]').forEach(b => b.setAttribute('aria-pressed', 'false')); } $('#fcats').hidden = !!ui.foodQ; $('#fres').innerHTML = foodResults(); }
 });
