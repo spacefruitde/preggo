@@ -80,5 +80,5 @@ export const GUIDE_SOURCES = [
   ['§ 4 BEEG: Bezugsdauer und gleichzeitiger Bezug', 'https://www.gesetze-im-internet.de/beeg/__4.html'],
   ['familienportal.de: Elternzeit', 'https://familienportal.de/familienportal/familienleistungen/elternzeit'],
   ['familienportal.de: Mutterschaftsleistungen', 'https://familienportal.de/familienportal/familienleistungen/mutterschaftsleistungen'],
-  ['Familienkasse: Kindergeld', 'https://www.arbeitsagentur.de/familie-und-kinder/kindergeld']
+  ['Familienkasse: Kindergeld', 'https://www.arbeitsagentur.de/familie-und-kinder/infos-rund-um-kindergeld']
 ];

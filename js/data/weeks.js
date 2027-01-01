@@ -46,5 +46,5 @@ export const WEEKS = {
 export const SOURCES_WEEK = [
   ['familienplanung.de: Schwangerschaft Woche für Woche', 'https://www.familienplanung.de/schwangerschaft/'],
   ['G-BA: Mutterschafts-Richtlinien (Vorsorge)', 'https://www.g-ba.de/richtlinien/19/'],
-  ['RKI/STIKO: Impfungen in der Schwangerschaft', 'https://www.rki.de/DE/Themen/Infektionskrankheiten/Impfen/Impfungen-A-Z/Schwangerschaft/schwangerschaft-node.html']
+  ['RKI/STIKO: Impfungen in der Schwangerschaft', 'https://www.rki.de/DE/Themen/Infektionskrankheiten/Impfen/Impfthemen-A-Z/S/Schwangerschaft-Stillen.html']
 ];

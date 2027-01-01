@@ -10,8 +10,8 @@ const plusDays = (iso, n) => new Date(Date.parse(iso + 'T12:00:00Z') + n * DAY).
 
 export const LOSS_STAND = 'Dezember 2026';
 export const LOSS_SOURCES = {
-  awmf: ['AWMF: Frühe Fehlgeburt, Informationsblatt für Patientinnen', 'https://register.awmf.org/assets/guidelines/015-076p1_S2k_Frueher-Schwangerschaftsverlust-im-1-Trimenon_2024-10.pdf'],
-  mayo: ['Mayo Clinic: Pregnancy loss', 'https://www.mayoclinic.org/diseases-conditions/pregnancy-loss-miscarriage/diagnosis-treatment/drc-20354304'],
+  awmf: ['AWMF: Frühe Fehlgeburt, Informationsblatt für Patientinnen (Juni 2025)', 'https://register.awmf.org/assets/guidelines/015-076p1_S2k_Frueher-Schwangerschaftsverlust-im-1-Trimenon_2025-06.pdf'],
+  mayo: ['Mayo Clinic: Fehlgeburt, Behandlung (englisch)', 'https://www.mayoclinic.org/diseases-conditions/pregnancy-loss-miscarriage/diagnosis-treatment/drc-20354304'],
   stern: ['Familienportal: Eltern von Sternenkindern', 'https://familienportal.de/familienportal/lebenslagen/schwangerschaft-geburt/gesundheit-und-beratung/unterstuetzung-und-informationen-fuer-eltern-von-sternenkindern-200288'],
   pstv: ['Personenstandsverordnung § 31', 'https://www.gesetze-im-internet.de/pstv/__31.html'],
   gesund: ['gesund.bund.de: Fehlgeburt', 'https://gesund.bund.de/wege-im-gesundheitswesen/schwangerschaft-und-geburt/schwangerschaft/fehlgeburt']

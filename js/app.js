@@ -394,7 +394,7 @@ function viewBabyWeek(arg) {
     ${sec('info', 'Gut zu wissen', `<p>${esc(W.know)}</p>`, 'sun')}
     <div class="callout"><b>Wann anrufen:</b> ${esc(W.call)}</div>
     <p class="small center" style="margin-top:16px"><a href="#/woche/s${Math.min(41, Math.max(4, Math.floor((280 - daysBetween(state.birth.date, state.setup.et)) / 7)))}">Schwangerschaftswochen nachlesen ›</a></p>
-    <p class="disclaimer">Preggo informiert, ersetzt aber keine Hebamme oder Ärztin. Jedes Baby hat sein eigenes Tempo. Bei Unsicherheit lieber einmal zu viel anrufen.<br>${srcLine([...W.src, ...(bornEarly(state) ? ['korr', 'dgk'] : [])], BABY_SOURCES, BABY_STAND)}</p>`;
+    <p class="disclaimer">Preggo informiert, ersetzt aber keine Hebamme oder Ärztin. Jedes Baby hat sein eigenes Tempo. Bei Unsicherheit lieber einmal zu viel anrufen.<br>${srcLine([...W.src, ...(bornEarly(state) ? ['korr', 'stiko', 'frueh'] : [])], BABY_SOURCES, BABY_STAND)}</p>`;
 }
 const askCard = (w, ask) => `<div class="card"><div class="sec"><div class="ic">${icon('q')}</div><div><h3>Fragen für den Termin</h3><p class="small muted" style="margin:0">Antippen, dann landen sie in eurer Fragenliste unter Planen.</p></div></div>
       <ul class="list weekq">${ask.map(([t, cat], i) => { const on = weekQOn(t); return `<li><button class="item" data-act="weekQ" data-w="${w}" data-i="${i}" aria-pressed="${on}"><span class="body"><span class="title">${esc(t)}</span><span class="meta">${on ? 'Auf der Liste · ' : ''}für ${esc(cat)}</span></span><span class="qadd">${icon(on ? 'check' : 'plus')}</span></button></li>`; }).join('')}</ul></div>`;
