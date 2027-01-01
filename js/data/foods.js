@@ -152,7 +152,7 @@ export const EATEN = {
 };
 
 export const FOOD_SOURCES = [
-  ['Netzwerk Gesund ins Leben: Ernährung in der Schwangerschaft', 'https://www.gesund-ins-leben.de/fuer-familien/schwangerschaft/'],
+  ['Netzwerk Gesund ins Leben: Ernährung in der Schwangerschaft', 'https://www.gesund-ins-leben.de/fuer-familien/fit-durch-die-schwangerschaft/'],
   ['BfR: Sicher verpflegt, besonders empfindliche Personengruppen (2024)', 'https://www.bfr.bund.de/cm/350/sicher-verpflegt-besonders-empfindliche-personengruppen-in-gemeinschaftseinrichtungen.pdf'],
   ['BfR: Schutz vor Listerien, Verbrauchertipps', 'https://www.bfr.bund.de/cm/350/verbrauchertipps-schutz-vor-lebensmittelinfektionen-mit-listerien.pdf'],
   ['familienplanung.de: Ernährung', 'https://www.familienplanung.de/schwangerschaft/']

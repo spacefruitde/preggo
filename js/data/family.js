@@ -13,7 +13,7 @@ export const GUIDE_FAMILY = [
 ];
 export const GUIDE_FAMILY_SOURCES = [
   ['Verbraucherzentrale: Welche Versicherung brauche ich?', 'https://www.verbraucherzentrale.de/wissen/geld-versicherungen/weitere-versicherungen/welche-versicherung-brauche-ich-12605'],
-  ['Verbraucherzentrale: Kinderinvalidität', 'https://www.verbraucherzentrale.de/wissen/geld-versicherungen/weitere-versicherungen/versicherung-gegen-kinderinvaliditaet-10619'],
+  ['Verbraucherzentrale: Kinderinvalidität', 'https://www.verbraucherzentrale.de/wissen/geld-versicherungen/weitere-versicherungen/versicherung-gegen-kinderinvaliditaet-darum-ist-sie-wichtig-10619'],
   ['§ 828 BGB', 'https://www.gesetze-im-internet.de/bgb/__828.html'],
   ['gesund.bund.de: Begleitperson', 'https://gesund.bund.de/begleitperson-im-krankenhaus'],
   ['§ 198 VVG: Kindernachversicherung', 'https://www.gesetze-im-internet.de/vvg_2008/__198.html'],
