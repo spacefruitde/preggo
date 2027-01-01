@@ -2,7 +2,7 @@
 // In beiden Apps identisch halten (Web: js/data/twins.js, nativ: src/content/twins.js).
 // Die Funktionen unten legen die Zwillings-Fassung über die normalen Inhalte. IDs bleiben gleich, damit Häkchen beim Umschalten erhalten bleiben.
 export const TWIN_SOURCES = {
-  zwawmf: ['AWMF-Leitlinie Zwillingsschwangerschaften (2020, Gültigkeit abgelaufen)', 'https://register.awmf.org/assets/guidelines/015-087l_S2e_Ueberwachung-Betreuung-Zwillingsschwangerschaften_2020-05.pdf'],
+  zwawmf: ['AWMF-Leitlinie Zwillingsschwangerschaften (2020, Gültigkeit abgelaufen)', 'https://register.awmf.org/de/leitlinien/detail/015-087'],
   zwisuog: ['ISUOG-Leitlinie Ultraschall bei Zwillingen (2025, englisch)', 'https://pmc.ncbi.nlm.nih.gov/articles/PMC11788470/'],
   zwnice: ['NICE-Leitlinie Zwillinge und Drillinge (2024, englisch)', 'https://www.nice.org.uk/guidance/ng137'],
   zwgba: ['G-BA: Mutterschafts-Richtlinien (in Kraft seit 25.08.2026)', 'https://www.g-ba.de/richtlinien/19/'],
@@ -14,7 +14,7 @@ export const TWIN_SOURCES = {
   zwgv: ['gesundheit.gv.at: Zwillinge und Mehrlinge', 'https://www.gesundheit.gv.at/leben/eltern/geburt/zwillinge-mehrlinge.html'],
   zwuke: ['UKE Hamburg: Feto-fetales Transfusionssyndrom', 'https://www.uke.de/dateien/zentren/universitaeres-perinatalzentrum-hamburg/flyer-2021/202108_flyer_feto-fetales-transfusions-syndrom.pdf'],
   zwwt: ['Grantz u. a. 2016: Wachstum von Zwillingen (englisch)', 'https://pmc.ncbi.nlm.nih.gov/articles/PMC4967402'],
-  zwschlaf: ['AWMF-Leitlinie Prävention des Plötzlichen Säuglingstods (2022)', 'https://register.awmf.org/assets/guideline_bkp/063-002l_S1_Praevention-des-Ploetzlichen-Sauuglingstods_2022-12.pdf'],
+  zwschlaf: ['AWMF-Leitlinie Prävention des Plötzlichen Säuglingstods (2022)', 'https://register.awmf.org/de/leitlinien/detail/063-002'],
   zwtk: ['TK: Schwanger fliegen', 'https://www.tk.de/techniker/gesundheit-foerdern/reisen/reisen-ohne-risiko/schwanger-fliegen-2007310'],
   zwverbot: ['§ 16 Mutterschutzgesetz: Ärztliches Beschäftigungsverbot', 'https://www.gesetze-im-internet.de/muschg_2018/__16.html'],
   zwfam: ['familienportal.de: Zwillinge und Mehrlinge', 'https://familienportal.de/familienportal/lebenslagen/schwangerschaft-geburt/zwillinge-mehrlinge'],

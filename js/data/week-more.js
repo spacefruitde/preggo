@@ -26,7 +26,7 @@ export const WEEK_MORE_SOURCES = {
   famportal: ['Familienportal des Bundes: Mutterschaftsleistungen', 'https://www.familienportal.de/familienportal/familienleistungen/mutterschaftsleistungen'],
   dak: ['DAK: B-Streptokokken-Test', 'https://www.dak.de/dak/leistungen/schwangerschaft-und-geburt/schwangerschaftsuntersuchungen/b-streptokokken-test-so-schuetzen-sie-ihr-ungeborenes-kind_11414'],
   igel: ['IGeL-Monitor: Streptokokken-Test', 'https://igel-monitor.de/fileadmin/user_upload/Merkblatt_Streptokokken-Test.pdf'],
-  awmf: ['AWMF-Leitlinie Geburtseinleitung (2021)', 'https://register.awmf.org/assets/guidelines/015-088ladd_S2k_Geburtseinleitung_2021-04.pdf'],
+  awmf: ['AWMF-Leitlinie Geburtseinleitung (2021)', 'https://register.awmf.org/de/leitlinien/detail/015-088'],
   sport: ['familienplanung.de: Sport in der Schwangerschaft', 'https://www.familienplanung.de/schwangerschaft/gesundheit-und-ernaehrung/sport/'],
   oedeme: ['familienplanung.de: Ödeme', 'https://www.familienplanung.de/schwangerschaft/die-schwangerschaft/beschwerden-und-krankheiten/beschwerden/oedeme/'],
   embryotox: ['Embryotox (Charité)', 'https://www.embryotox.de/'],
@@ -42,7 +42,7 @@ export const WEEK_MORE_SOURCES = {
   elternzeit: ['Familienportal des Bundes: Wann und wie muss ich Elternzeit beantragen?', 'https://familienportal.de/familienportal/familienleistungen/elternzeit/faq/wann-und-wie-muss-ich-elternzeit-beantragen--124810'],
   elterngeld: ['Familienportal des Bundes: Wie kann ich Elterngeld beantragen?', 'https://familienportal.de/familienportal/familienleistungen/elterngeld/faq/wie-kann-ich-elterngeld-beantragen--124762'],
   tommys: ['Tommy’s / NHS: Weniger Kindsbewegungen (deutsch, geprüft 01/2026)', 'https://www.walsallhealthcare.nhs.uk/wp-content/uploads/2026/07/Reduced-Fetal-Movement-German.pdf'],
-  nsw: ['NSW Health: Schlafposition in der späten Schwangerschaft', 'https://www.health.nsw.gov.au/kidsfamilies/MCFhealth/maternity/Pages/side-sleeping-clinicians.aspx'],
+  nhsschlaf: ['NHS: Müdigkeit und Schlafposition in der Schwangerschaft', 'https://www.nhs.uk/pregnancy/common-symptoms/tiredness/'],
   gesunderl: ['gesund.bund.de: Was ist in der Schwangerschaft erlaubt?', 'https://gesund.bund.de/schwangerschaft-erlaubt'],
   ble: ['Netzwerk Gesund ins Leben (BLE): Energiebedarf in der Schwangerschaft', 'https://www.gesund-ins-leben.de/fileadmin/resources/import/pdf/vortrag_he_schwangerschaft_2020_1_energie.pdf'],
   barmer: ['BARMER: Schwangerschaftsmythen', 'https://www.barmer.de/gesundheit-verstehen/familie/schwangerschaft/gesunde-schwangerschaft/schwangerschaftsmythen-1054064'],
@@ -55,7 +55,7 @@ export const WEEK_MORE_SOURCES = {
   hd: ['Universitätsklinikum Heidelberg: Früher Schwangerschaftsverlust', 'https://klinikum.uni-heidelberg.de/fileadmin/frauenklinik/Sonstige_Dateien/frueher_Schwangerschaftsverlust.pdf'],
   gvat: ['gesundheit.gv.at: Verhütung nach der Geburt', 'https://www.gesundheit.gv.at/leben/eltern/nach-der-geburt/verhuetung-nach-geburt.html'],
   usbaby: ['Ärzteblatt: Ultraschall in der Schwangerschaft, was erlaubt ist', 'https://www.aerzteblatt.de/news/ultraschall-in-der-schwangerschaft-was-erlaubt-und-was-verboten-ist-f2fca01b-2201-4bd5-8f5d-4716bdb396ff'],
-  mond: ['Londero u. a. 2024: Mond, Sonne und Geburtenrate (BMC)', 'https://bmcpregnancychildbirth.biomedcentral.com/articles/10.1186/s12884-024-06654-1'],
+  mond: ['Londero u. a. 2024: Mond, Sonne und Geburtenrate (BMC)', 'https://link.springer.com/article/10.1186/s12884-024-06654-1'],
   haar: ['Costigan u. a. 2006: Sodbrennen und Haare (Birth)', 'https://pubmed.ncbi.nlm.nih.gov/17150070/'],
   utah: ['University of Utah Health: Sodbrennen und Babyhaare', 'https://healthcare.utah.edu/healthfeed/2026/08/pregnancy-heartburn-why-it-happens-and-why-it-has-nothing-do-your-babys-hair'],
   pstg: ['§ 20 Personenstandsgesetz: Anzeige durch Einrichtungen', 'https://www.gesetze-im-internet.de/pstg/__20.html'],
@@ -102,7 +102,7 @@ export const WEEK_MORE_SOURCES = {
   nhsdamm: ['NHS: Episiotomy and perineal tears', 'https://www.nhs.uk/pregnancy/labour-and-birth/episiotomy-and-perineal-tears/'],
   nhsgrowth: ['West Hertfordshire NHS: Monitoring your baby’s growth', 'https://www.westhertshospitals.nhs.uk/maternity-microsite/your-pregnancy/monitoring-your-babys-growth'],
   cochrangst: ['Cochrane: Nicht-medikamentöse Hilfe bei Angst vor der Geburt', 'https://www.cochrane.org/de/evidence/CD013321_non-pharmacological-interventions-fear-childbirth-tocophobia-pregnancy'],
-  awmfzw: ['AWMF-Leitlinie Zwillingsschwangerschaften (2020)', 'https://register.awmf.org/assets/guidelines/015-087l_S2e_Ueberwachung-Betreuung-Zwillingsschwangerschaften_2020-05.pdf'],
+  awmfzw: ['AWMF-Leitlinie Zwillingsschwangerschaften (2020)', 'https://register.awmf.org/de/leitlinien/detail/015-087'],
 };
 
 export const WEEK_MORE = {
@@ -272,7 +272,7 @@ export const WEEK_MORE = {
     care: ['Anti-D-Spritze bei Rhesus-negativ zwischen 27+0 und 29+6, außer der Bluttest hat gezeigt, dass das Baby auch Rhesus-negativ ist (bei Zwillingen wird dieser Test nicht empfohlen).', 'Wer mit dem Baby zusammenlebt oder es betreut und seit über 10 Jahren keine Keuchhusten-Impfung hatte, sollte sich bis etwa 4 Wochen vor ET impfen lassen.'],
     ask: [['In welcher Lage soll ich ab jetzt am besten schlafen?', 'Hebamme'], ['Sind meine Impfungen im Mutterpass vollständig?', 'Praxis']],
     myth: 'Auf dem Rücken schlafen ist gefährlich.',
-    src: ['fp7', 'gba', 'rkip', 'oedeme', 'msdf', 'msdk', 'nsw']
+    src: ['fp7', 'gba', 'rkip', 'oedeme', 'msdf', 'msdk', 'nhsschlaf']
   },
   28: {
     can: 'Es reagiert auf Licht, das durch die Bauchdecke dringt.',
